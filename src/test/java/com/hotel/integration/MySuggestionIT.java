@@ -80,7 +80,17 @@ class MySuggestionIT extends ItFixtures {
                 .andExpect(content().string(containsString("Gợi ý phòng theo mức giá")))
                 .andExpect(content().string(containsString("Đăng nhập để theo dõi phòng đã đặt")))
                 .andExpect(content().string(not(containsString("Phòng bạn đã đặt"))))
-                .andExpect(content().string(containsString("Gợi ý cho tôi")));
+                .andExpect(content().string(containsString("Gợi ý cho tôi")))
+                // Cot phai khi chua bam goi y: tom tat lua chon, chon nhanh, cach chon phong
+                .andExpect(content().string(containsString("Lựa chọn của bạn")))
+                .andExpect(content().string(containsString("Trăng mật view biển")))
+                .andExpect(content().string(containsString("purpose=COUPLE")))
+                .andExpect(content().string(containsString("Chúng tôi chọn phòng thế nào?")));
+        // Bam chon nhanh -> ra ket qua, khong con cot tom tat
+        mockMvc.perform(get("/rooms/suggest").param("guests", "2").param("purpose", "COUPLE").param("view", "SEA")
+                        .param("priorities", "BATHTUB", "BALCONY"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Lựa chọn của bạn"))));
 
         // Da dang nhap, chua dat: chao + goi y, khong co phong da dat
         User fresh = persistUser(UserRole.CUSTOMER, CustomerType.NEW);

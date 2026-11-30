@@ -157,6 +157,48 @@
         @media (prefers-reduced-motion: reduce) {
             .stay-ticket, .tier-card, .past-item, .tier-photo img { transition: none; }
         }
+        /* Cot phai khi chua co ket qua */
+        .sg-aside { position: sticky; top: 1rem; display: flex; flex-direction: column; gap: 1.4rem; }
+        .sg-box { background: var(--paper); border: var(--line); border-radius: 16px; box-shadow: var(--pop); padding: 1.2rem 1.3rem; }
+        .sg-box-head { display: flex; gap: .8rem; align-items: flex-start; margin-bottom: .6rem; }
+        .sg-icon { flex: 0 0 44px; height: 44px; display: grid; place-items: center; font-size: 1.25rem; background: var(--sun);
+                   border: var(--line); border-radius: 12px; transform: rotate(-4deg); }
+        .sg-title { font-size: 1.25rem; margin: 0; }
+        .sg-sub { font-size: .88rem; color: var(--ink-soft); margin-top: .15rem; }
+        .sg-list { margin: 0; }
+        .sg-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .5rem 0; border-bottom: 1.5px dashed #d3e8f5; }
+        .sg-row:last-child { border-bottom: 0; }
+        .sg-row dt { font-weight: 600; font-size: .9rem; color: var(--ink-soft); white-space: nowrap; }
+        .sg-row dt i { color: var(--baby-deep); margin-right: .2rem; }
+        .sg-row dd { margin: 0; text-align: right; font-weight: 700; font-size: .92rem; }
+        .sg-row dd .sg-chip { display: inline-block; margin: .1rem 0 .1rem .3rem; padding: .08rem .55rem; border: 1.5px solid var(--ink);
+                              border-radius: 99px; background: var(--baby-soft); font-size: .8rem; }
+        .sg-row dd.empty { color: #9ab0c4; font-weight: 600; font-style: italic; }
+        .sg-row.done dt i { color: #2e9e5e; }
+        .sg-progress { display: flex; align-items: center; gap: .7rem; margin-top: .6rem; font-size: .8rem; font-weight: 800; }
+        .sg-progress-bar { flex: 1; height: 8px; border: 1.5px solid var(--ink); border-radius: 99px; overflow: hidden; background: var(--paper); }
+        .sg-progress-bar span { display: block; height: 100%; width: 0; background: #7fd8a4; transition: width .25s; }
+        .sg-presets { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+        body.eaut a.sg-preset { display: grid; grid-template-columns: 34px 1fr; column-gap: .55rem; align-items: center; padding: .65rem .8rem; text-decoration: none; color: var(--ink);
+                                background: var(--baby-soft); border: var(--line); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink);
+                                transition: transform .15s, box-shadow .15s; }
+        body.eaut a.sg-preset:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); color: var(--ink); }
+        .sg-preset i { grid-row: span 2; font-size: 1.45rem; text-align: center; }
+        .sg-preset b { font-size: .95rem; line-height: 1.25; }
+        .sg-preset small { font-size: .78rem; color: var(--ink-soft); font-weight: 600; }
+        body.eaut a.sp-love { background: #ffe1e7; } .sp-love i { color: #d6455d; }
+        body.eaut a.sp-family { background: #c9f0d8; } .sp-family i { color: #2e9e5e; }
+        body.eaut a.sp-friends { background: #fff0cc; } .sp-friends i { color: #c68a00; }
+        .sp-work i { color: var(--baby-deep); }
+        .sg-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
+        .sg-steps li { display: flex; flex-direction: column; gap: .35rem; align-items: flex-start; }
+        .sg-steps li > span { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; font-family: var(--display); font-weight: 700;
+                              background: var(--baby); border: 1.5px solid var(--ink); border-radius: 50%; }
+        .sg-steps b { display: block; font-size: .92rem; }
+        .sg-steps small { display: block; font-size: .8rem; color: var(--ink-soft); line-height: 1.35; }
+        @media (max-width: 991.98px) { .sg-aside { position: static; } }
+        @media (max-width: 767.98px) { .sg-steps { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 575.98px) { .sg-presets { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body class="eaut" th:style="'--page-bg: url(' + @{/page-images/danhsachphong.jpg} + ')'">
@@ -438,9 +480,59 @@
         </div>
 
         <div class="col-lg-7" id="ket-qua">
-            <div th:if="${result == null}" class="bg-white p-4 rounded shadow-sm text-muted">
-                <i class="bi bi-arrow-left-circle me-1"></i><span th:text="#{suggest.empty}">Chọn câu trả lời rồi bấm «Gợi ý cho tôi».</span>
-            </div>
+            <!-- Chua bam goi y: tom tat lua chon (cap nhat ngay) + chon nhanh + cach chon phong; dinh theo khi cuon form -->
+            <aside th:if="${result == null}" class="sg-aside">
+                <section class="sg-box" id="sg-summary">
+                    <div class="sg-box-head">
+                        <span class="sg-icon"><i class="bi bi-clipboard-check"></i></span>
+                        <div>
+                            <h3 class="sg-title" th:text="#{suggest.side.summary}">Lựa chọn của bạn</h3>
+                            <div class="sg-sub"><i class="bi bi-arrow-left-circle me-1"></i><span th:text="#{suggest.empty}">Chọn câu trả lời rồi bấm «Gợi ý cho tôi».</span></div>
+                        </div>
+                    </div>
+                    <dl class="sg-list">
+                        <div class="sg-row" data-q="guests"><dt><i class="bi bi-people"></i> <span th:text="#{suggest.side.q.guests}">Số người</span></dt><dd></dd></div>
+                        <div class="sg-row" data-q="purpose"><dt><i class="bi bi-compass"></i> <span th:text="#{suggest.side.q.purpose}">Chuyến đi</span></dt><dd></dd></div>
+                        <div class="sg-row" data-q="budget"><dt><i class="bi bi-wallet2"></i> <span th:text="#{suggest.side.q.budget}">Ngân sách</span></dt><dd></dd></div>
+                        <div class="sg-row" data-q="view"><dt><i class="bi bi-binoculars"></i> <span th:text="#{suggest.side.q.view}">Cảnh nhìn</span></dt><dd></dd></div>
+                        <div class="sg-row" data-q="priorities"><dt><i class="bi bi-stars"></i> <span th:text="#{suggest.side.q.priorities}">Quan tâm</span></dt><dd></dd></div>
+                        <div class="sg-row" data-q="dates"><dt><i class="bi bi-calendar3"></i> <span th:text="#{suggest.side.q.dates}">Ngày ở</span></dt><dd></dd></div>
+                    </dl>
+                    <div class="sg-progress"><div class="sg-progress-bar"><span id="sg-bar"></span></div>
+                        <span id="sg-count" th:attr="data-tpl=#{suggest.side.answered}"></span></div>
+                    <button type="submit" form="suggest-form" class="btn btn-primary w-100 mt-3"><i class="bi bi-magic me-1"></i><span th:text="#{suggest.submit}">Gợi ý cho tôi</span></button>
+                    <span id="sg-none" class="d-none" th:text="#{suggest.side.none}">Chưa chọn</span>
+                </section>
+
+                <section class="sg-box">
+                    <h3 class="sg-title mb-1" th:text="#{suggest.side.quick}">Chọn nhanh theo kiểu chuyến đi</h3>
+                    <p class="sg-sub mb-3" th:text="#{suggest.side.quickLead}">Bấm 1 lần, xem ngay phòng hợp.</p>
+                    <div class="sg-presets">
+                        <a class="sg-preset sp-love" th:href="@{'/rooms/suggest?guests=2&purpose=COUPLE&view=SEA&priorities=BATHTUB&priorities=BALCONY#ket-qua'}">
+                            <i class="bi bi-heart-fill"></i><b th:text="#{suggest.preset.honeymoon}">Trăng mật view biển</b>
+                            <small th:text="#{suggest.preset.honeymoonSub}">2 người · bồn tắm · ban công</small></a>
+                        <a class="sg-preset sp-family" th:href="@{'/rooms/suggest?guests=4&purpose=FAMILY&view=ANY&priorities=SPACIOUS&priorities=LIVING_ROOM#ket-qua'}">
+                            <i class="bi bi-balloon-heart"></i><b th:text="#{suggest.preset.family}">Gia đình có trẻ nhỏ</b>
+                            <small th:text="#{suggest.preset.familySub}">4 người · rộng rãi · sofa</small></a>
+                        <a class="sg-preset sp-friends" th:href="@{'/rooms/suggest?guests=4&purpose=FRIENDS&budget=1500000&view=ANY&priorities=BUDGET#ket-qua'}">
+                            <i class="bi bi-cash-coin"></i><b th:text="#{suggest.preset.friends}">Nhóm bạn tiết kiệm</b>
+                            <small th:text="#{suggest.preset.friendsSub}">4 người · đến 1,5 triệu / đêm</small></a>
+                        <a class="sg-preset sp-work" th:href="@{'/rooms/suggest?guests=1&purpose=BUSINESS&budget=1500000&view=ANY&priorities=KING_BED#ket-qua'}">
+                            <i class="bi bi-briefcase"></i><b th:text="#{suggest.preset.business}">Công tác gọn nhẹ</b>
+                            <small th:text="#{suggest.preset.businessSub}">1 người · Wi-Fi · giường King</small></a>
+                    </div>
+                </section>
+
+                <section class="sg-box">
+                    <h3 class="sg-title mb-2" th:text="#{suggest.side.how}">Chúng tôi chọn phòng thế nào?</h3>
+                    <ol class="sg-steps">
+                        <li><span>1</span><div><b th:text="#{suggest.how.1}">Đủ chỗ</b><small th:text="#{suggest.how.1sub}"></small></div></li>
+                        <li><span>2</span><div><b th:text="#{suggest.how.2}">Hợp túi tiền</b><small th:text="#{suggest.how.2sub}"></small></div></li>
+                        <li><span>3</span><div><b th:text="#{suggest.how.3}">Đúng ý thích</b><small th:text="#{suggest.how.3sub}"></small></div></li>
+                        <li><span>4</span><div><b th:text="#{suggest.how.4}">Còn phòng</b><small th:text="#{suggest.how.4sub}"></small></div></li>
+                    </ol>
+                </section>
+            </aside>
 
             <th:block th:if="${result != null}">
                 <div th:if="${preferenceSaved}" class="alert alert-success small py-2"><i class="bi bi-check-circle me-1"></i><span th:text="#{suggest.saved}"></span></div>
@@ -496,5 +588,63 @@
 </main>
 
 <div th:replace="~{fragments/footer :: footer}"></div>
+<script>
+// Tom tat lua chon ben phai: doc form, cap nhat ngay khi khach bam
+(function () {
+    var form = document.getElementById('suggest-form');
+    var box = document.getElementById('sg-summary');
+    if (!form || !box) { return; }
+    var none = document.getElementById('sg-none').textContent;
+    function labelOf(input) {
+        var l = form.querySelector('label[for="' + input.id + '"]');
+        return l ? l.textContent.trim() : input.value;
+    }
+    function checked(name) {
+        return Array.prototype.slice.call(form.querySelectorAll('input[name="' + name + '"]:checked')).map(labelOf);
+    }
+    function dm(v) { if (!v) { return ''; } var p = v.split('-'); return p[2] + '/' + p[1]; }
+    function render() {
+        var g = form.querySelector('input[name="guests"]').value;
+        var ci = form.querySelector('input[name="checkIn"]').value;
+        var co = form.querySelector('input[name="checkOut"]').value;
+        var vals = {
+            guests: g ? [g] : [],
+            purpose: checked('purpose'),
+            budget: checked('budget'),
+            view: checked('view'),
+            priorities: checked('priorities'),
+            dates: ci && co ? [dm(ci) + ' → ' + dm(co)] : (ci ? [dm(ci)] : [])
+        };
+        var rows = box.querySelectorAll('.sg-row');
+        var done = 0;
+        rows.forEach(function (row) {
+            var q = row.getAttribute('data-q');
+            var v = vals[q] || [];
+            var dd = row.querySelector('dd');
+            dd.textContent = '';
+            dd.classList.toggle('empty', v.length === 0);
+            row.classList.toggle('done', v.length > 0);
+            if (v.length === 0) { dd.textContent = none; return; }
+            done++;
+            if (q === 'priorities') {
+                v.forEach(function (t) {
+                    var c = document.createElement('span');
+                    c.className = 'sg-chip';
+                    c.textContent = t;
+                    dd.appendChild(c);
+                });
+            } else {
+                dd.textContent = v.join(', ');
+            }
+        });
+        document.getElementById('sg-bar').style.width = (done * 100 / rows.length) + '%';
+        var count = document.getElementById('sg-count');
+        count.textContent = count.getAttribute('data-tpl').replace('{0}', done).replace('{1}', rows.length);
+    }
+    form.addEventListener('change', render);
+    form.addEventListener('input', render);
+    render();
+})();
+</script>
 </body>
 </html>
