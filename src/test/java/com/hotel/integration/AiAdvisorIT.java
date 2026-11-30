@@ -76,10 +76,11 @@ class AiAdvisorIT extends ItFixtures {
         b.setGuestName("Nguyễn Văn Bí Mật");
         bookingRepository.save(b);
         expenseService.create(Expense.Category.PAYROLL, "Lương", BigDecimal.valueOf(900_000), Expense.Recurrence.MONTHLY,
-                null, YearMonth.now(), null, "test");
+                null, YearMonth.from(LocalDate.now().minusDays(3)), null, "test");
 
         FakeGateway g = new FakeGateway();
         AiAdvisorService advisor = advisor(g);
+        // Cung thang voi chi phi (dau thang: 3 ngay truoc la thang truoc)
         YearMonth m = YearMonth.from(LocalDate.now().minusDays(3));
         advisor.analyze(m, "Kế toán A");
 

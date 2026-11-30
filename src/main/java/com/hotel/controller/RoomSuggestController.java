@@ -39,6 +39,14 @@ public class RoomSuggestController {
 
     private com.hotel.service.TripPlanService tripPlanService;
 
+    private com.hotel.service.MySuggestionService mySuggestionService;
+
+    // Dau trang: phong khach da dat (neu co) + goi y theo 3 muc gia
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setMySuggestionService(com.hotel.service.MySuggestionService mySuggestionService) {
+        this.mySuggestionService = mySuggestionService;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setTripPlanService(com.hotel.service.TripPlanService tripPlanService) {
         this.tripPlanService = tripPlanService;
@@ -83,6 +91,15 @@ public class RoomSuggestController {
         model.addAttribute("allPriorities", GuestPreference.Priority.values());
         model.addAttribute("budgets", BUDGETS);
         model.addAttribute("loggedInCustomer", customer);
+        if (mySuggestionService != null) {
+            GuestPreference pref = customer ? service.preferenceOf(user.getUser().getId()).orElse(null) : null;
+            model.addAttribute("mine", mySuggestionService.overview(customer ? user.getUser().getId() : null, pref));
+            if (customer) {
+                String name = user.getUser().getFullName();
+                // Goi ten (chu cuoi trong ho ten Viet)
+                model.addAttribute("myName", name == null || name.isBlank() ? null : name.trim().substring(name.trim().lastIndexOf(' ') + 1));
+            }
+        }
 
         if (guests == null) {
             // Chua tra loi: dien san so thich da luu (neu co)

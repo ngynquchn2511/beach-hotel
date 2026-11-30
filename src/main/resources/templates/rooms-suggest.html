@@ -21,6 +21,142 @@
         .reason { font-size: .9rem; }
         .reason.bad { color: #9a5b00; }
         .suggest-card.best { border: 2px solid #2a78d6; }
+        /* ===== Gợi ý của tôi ===== */
+        .my-hi { display: block; font-size: .45em; font-style: italic; color: var(--baby-deep); margin-bottom: .2rem; }
+        .my-section { margin-bottom: 3rem; }
+        .my-sec-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem; }
+        .my-kicker { font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--baby-deep); }
+        .my-sec-title { font-size: clamp(1.5rem, 2.6vw, 2rem); margin: .15rem 0 0; }
+        .my-sec-lead { color: var(--ink-soft); margin: .35rem 0 0; }
+        .my-stats { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+        .my-chip { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; font-size: .86rem; padding: .3rem .75rem;
+                   border: var(--line); border-radius: 99px; background: var(--baby-soft); }
+        .my-chip-sun { background: var(--sun); }
+        .my-chip-sun i { color: #d6455d; }
+        body.eaut a.my-link { font-weight: 700; text-decoration: none; white-space: nowrap; }
+        body.eaut a.my-link:hover { text-decoration: underline; }
+        .my-label { font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: .6rem; }
+        .my-empty { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: 1.1rem 1.25rem; border: 1.5px dashed var(--baby-deep);
+                    border-radius: 14px; background: var(--baby-soft); font-weight: 600; }
+        .my-empty i { font-size: 1.4rem; color: var(--baby-deep); }
+
+        /* Vé phòng sắp tới: ảnh | thông tin | cuống vé đếm ngược */
+        .stay-ticket { position: relative; display: grid; grid-template-columns: 170px 1fr 150px; background: var(--paper);
+                       border: var(--line); border-radius: 16px; box-shadow: var(--pop); margin-bottom: 1.1rem; overflow: hidden;
+                       transition: transform .2s, box-shadow .2s; }
+        .stay-ticket:hover { transform: translate(-2px, -2px); box-shadow: var(--pop-hover); }
+        .stay-ticket.is-live { box-shadow: 5px 5px 0 #7fd8a4; }
+        .stay-photo { border-right: var(--line); background: var(--baby-soft); min-height: 150px; }
+        .stay-photo img, .past-photo img, .tier-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .stay-noimg { width: 100%; height: 100%; min-height: inherit; display: grid; place-items: center; font-size: 2rem; color: var(--baby-deep);
+                      background: repeating-linear-gradient(45deg, var(--baby-soft) 0 10px, #f4faff 10px 20px); }
+        .stay-main { padding: 1rem 1.2rem; min-width: 0; }
+        .stay-status { display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+                       padding: .18rem .55rem; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--baby-soft); }
+        .stay-status.st-CONFIRMED { background: #bdeccf; }
+        .stay-status.st-PENDING { background: var(--sun); }
+        .stay-status.st-CHECKED_IN { background: var(--baby); }
+        .stay-name { font-size: 1.3rem; margin: .45rem 0 .25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .stay-meta { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .86rem; color: var(--ink-soft); font-weight: 600; }
+        .stay-dates { display: flex; align-items: center; gap: .75rem; margin-top: .8rem; }
+        .stay-dates small { display: block; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); }
+        .stay-dates strong { font-size: 1rem; text-transform: capitalize; }
+        .stay-arrow { flex: 1; min-width: 60px; text-align: center; font-size: .75rem; font-weight: 700; color: var(--baby-deep); position: relative; }
+        .stay-arrow::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed var(--baby); z-index: 0; }
+        .stay-arrow span { position: relative; z-index: 1; background: var(--paper); padding: 0 .4rem; }
+        .stay-stub { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+                     padding: 1rem .75rem; background: var(--baby-soft); border-left: 2px dashed var(--ink); }
+        .stay-ticket.is-live .stay-stub { background: #e3f7ea; }
+        /* khuyết vé ở chỗ xé */
+        .stay-stub::before, .stay-stub::after { content: ''; position: absolute; left: -12px; width: 22px; height: 22px; border-radius: 50%;
+                                                background: var(--paper); border: var(--line); }
+        .stay-stub::before { top: -12px; }
+        .stay-stub::after { bottom: -12px; }
+        .stub-big { font-family: var(--display); font-size: 2.6rem; font-weight: 700; line-height: 1; }
+        .stub-word { font-family: var(--display); font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+        .stub-sub { font-size: .8rem; font-weight: 700; color: var(--ink-soft); margin-top: .2rem; }
+        .stub-tiny { font-size: .72rem; font-weight: 700; color: var(--ink-soft); margin-top: .25rem; }
+        .stub-bar { width: 90%; height: 8px; border: 1.5px solid var(--ink); border-radius: 99px; background: var(--paper); margin-top: .5rem; overflow: hidden; }
+        .stub-bar span { display: block; height: 100%; background: #7fd8a4; }
+
+        /* Đã ở: polaroid nhỏ */
+        .past-list { display: flex; flex-direction: column; gap: .9rem; }
+        .past-item { display: flex; gap: .9rem; align-items: center; padding: .6rem; background: var(--paper); border: var(--line);
+                     border-radius: 12px; box-shadow: 4px 4px 0 var(--baby); transition: transform .2s; }
+        .past-item.tilt-l { transform: rotate(-.5deg); }
+        .past-item.tilt-r { transform: rotate(.5deg); }
+        .past-item:hover { transform: rotate(0) translate(-2px, -2px); }
+        .past-photo { flex: 0 0 88px; height: 72px; border: var(--line); border-radius: 8px; overflow: hidden; background: var(--baby-soft); min-height: 72px; }
+        .past-body { min-width: 0; flex: 1; }
+        .past-name { font-family: var(--display); font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .past-when { font-size: .82rem; color: var(--ink-soft); font-weight: 600; }
+        .past-actions { display: flex; align-items: center; gap: .75rem; margin-top: .4rem; flex-wrap: wrap; }
+        body.eaut a.past-review { font-size: .85rem; font-weight: 700; text-decoration: none; }
+        .past-review i { color: #e0a100; }
+
+        /* Thẻ 3 mức giá */
+        .tier-row { padding-top: .9rem; }
+        .tier-card { --tier: var(--baby-soft); --tier-ink: var(--ink); position: relative; height: 100%; display: flex; flex-direction: column;
+                     background: var(--paper); border: var(--line); border-radius: 18px; box-shadow: var(--pop); padding: 1.1rem;
+                     transition: transform .2s, box-shadow .2s; }
+        .tier-card:hover { transform: translate(-3px, -3px); box-shadow: var(--pop-hover); }
+        .tier-BUDGET { --tier: #c9f0d8; }
+        .tier-STANDARD { --tier: var(--baby); }
+        .tier-PREMIUM { --tier: var(--sun); }
+        .tier-card.is-hl { box-shadow: 7px 7px 0 var(--ink); }
+        .tier-card.is-hl:hover { box-shadow: 10px 10px 0 var(--ink); }
+        .tier-ribbon { position: absolute; top: -15px; left: 50%; transform: translateX(-50%) rotate(-1.5deg); white-space: nowrap;
+                       background: var(--ink); color: var(--paper); font-size: .78rem; font-weight: 800; letter-spacing: .04em;
+                       padding: .32rem .9rem; border-radius: 99px; box-shadow: 3px 3px 0 var(--tier); z-index: 2; }
+        .tier-head { display: flex; align-items: center; gap: .75rem; }
+        .tier-icon { flex: 0 0 48px; height: 48px; display: grid; place-items: center; font-size: 1.35rem; background: var(--tier);
+                     border: var(--line); border-radius: 12px; transform: rotate(-4deg); }
+        .tier-name { font-family: var(--display); font-weight: 700; font-size: 1.35rem; line-height: 1.1; }
+        .tier-range { font-size: .82rem; font-weight: 700; color: var(--ink-soft); }
+        .tier-note { font-size: .88rem; color: var(--ink-soft); margin: .6rem 0 .8rem; min-height: 2.6em; }
+        .tier-photo { position: relative; display: block; height: 190px; border: var(--line); border-radius: 12px; overflow: hidden; background: var(--baby-soft); }
+        .tier-photo img { transition: transform .5s; }
+        .tier-card:hover .tier-photo img { transform: scale(1.05); }
+        .tier-flags { position: absolute; left: .55rem; top: .55rem; right: .55rem; display: flex; flex-wrap: wrap; gap: .35rem; }
+        .flag { font-size: .72rem; font-weight: 800; padding: .2rem .5rem; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--paper); color: var(--ink); }
+        .flag-stayed { background: var(--baby-soft); }
+        .flag-up { background: #c9f0d8; }
+        .flag-hot { background: #ffd4dc; }
+        .flag-hot i { color: #d6455d; }
+        .tier-body { padding-top: .9rem; padding-bottom: 1rem; }
+        .tier-room { font-size: 1.25rem; margin: 0 0 .35rem; }
+        .tier-facts { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .84rem; font-weight: 600; color: var(--ink-soft); }
+        .tier-stars { color: var(--ink); }
+        .tier-stars i { color: #e0a100; }
+        .tier-amen { list-style: none; padding: 0; margin: .7rem 0 0; display: grid; gap: .2rem; font-size: .86rem; }
+        .tier-amen li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tier-amen i { color: var(--baby-deep); font-weight: 700; }
+        .tier-match { display: flex; align-items: center; gap: .6rem; margin-top: .8rem; font-size: .8rem; font-weight: 800; }
+        .tier-match-bar { flex: 1; height: 8px; border: 1.5px solid var(--ink); border-radius: 99px; overflow: hidden; background: var(--paper); }
+        .tier-match-bar span { display: block; height: 100%; background: var(--tier); }
+        .tier-foot { margin-top: auto !important; display: flex; justify-content: space-between; align-items: flex-end; gap: .75rem; margin-top: 1rem; padding-top: .9rem; border-top: 1.5px dashed #b9dcf0; }
+        .tier-foot small { font-size: .74rem; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; }
+        .tier-price { font-family: var(--display); font-weight: 700; font-size: 1.45rem; line-height: 1.1; }
+        .tier-price small { font-family: 'Be Vietnam Pro', sans-serif; text-transform: none; letter-spacing: 0; margin-left: .25rem; }
+        .tier-others { margin-top: .9rem; padding: .6rem .75rem; border-radius: 10px; background: color-mix(in srgb, var(--tier) 35%, white); }
+        .tier-others-label { display: block; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); margin-bottom: .2rem; }
+        body.eaut a.tier-other { display: flex; justify-content: space-between; gap: .5rem; font-size: .86rem; font-weight: 600; text-decoration: none; padding: .12rem 0; }
+        body.eaut a.tier-other:hover span { text-decoration: underline; }
+        .my-login-hint { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .7rem; margin-top: 1.8rem; padding: .9rem 1.2rem;
+                         border: 1.5px dashed var(--ink); border-radius: 14px; background: var(--baby-soft); font-weight: 600; text-align: center; }
+        .my-login-hint i { font-size: 1.3rem; color: var(--baby-deep); }
+        .my-refine-head { margin: 0 0 1.25rem; padding-top: 1rem; border-top: 2px dashed #b9dcf0; }
+        @media (max-width: 767.98px) {
+            .stay-ticket { grid-template-columns: 1fr; }
+            .stay-photo { border-right: 0; border-bottom: var(--line); height: 160px; }
+            .stay-stub { flex-direction: row; gap: .6rem; flex-wrap: wrap; border-left: 0; border-top: 2px dashed var(--ink); }
+            .stay-stub::before, .stay-stub::after { display: none; }
+            .stub-big { font-size: 1.8rem; }
+            .stay-stub .btn { margin-top: 0 !important; margin-left: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .stay-ticket, .tier-card, .past-item, .tier-photo img { transition: none; }
+        }
     </style>
 </head>
 <body class="eaut" th:style="'--page-bg: url(' + @{/page-images/danhsachphong.jpg} + ')'">
@@ -30,20 +166,213 @@
 <main class="container py-5 flex-grow-1">
     <div class="eaut-head">
         <div class="eyebrow">Sóng Xanh Resort</div>
-        <h1 th:utext="#{suggest.heading}">Gợi ý <span class="gradient-text">phòng</span> cho bạn</h1>
+        <h1 th:if="${myName == null}" th:utext="#{suggest.heading}">Gợi ý <span class="gradient-text">phòng</span> cho bạn</h1>
+        <h1 th:if="${myName != null}"><span class="my-hi" th:text="#{my.hi(${myName})}">Chào bạn,</span> <span th:utext="#{my.heading}">Gợi ý <span class="gradient-text">của tôi</span></span></h1>
         <div class="divider"></div>
-        <p th:text="#{suggest.lead}">Trả lời vài câu hỏi, chúng tôi chọn phòng hợp nhất.</p>
+        <p th:text="${mine != null and mine.hasStays()} ? #{my.leadStays} : #{my.lead}">Phòng hợp với bạn ở mọi mức giá.</p>
     </div>
 
-    <th:block th:if="${weatherDays != null and !#lists.isEmpty(weatherDays)}">
-        <div th:replace="~{fragments/weather :: strip(${weatherDays}, #{weather.title})}"></div>
-        <div th:if="${weatherDays[0].rough}" class="alert alert-warning small" id="weather-rough"><i class="bi bi-wind me-1"></i>
-            <span th:text="#{weather.roughToday}">Hôm nay gió mạnh / có giông</span></div>
+    <!-- ===== Gợi ý của tôi: phòng đã đặt (khách đã đăng nhập và từng đặt) + gợi ý theo 3 mức giá ===== -->
+    <th:block th:if="${mine != null}">
+
+        <section th:if="${mine.hasStays()}" class="my-section" id="my-stays">
+            <div class="my-sec-head">
+                <div>
+                    <div class="my-kicker"><i class="bi bi-suitcase2"></i> <span th:text="#{my.stays.kicker}">Hành trình của bạn</span></div>
+                    <h2 class="my-sec-title" th:text="#{my.stays.title}">Phòng bạn đã đặt</h2>
+                </div>
+                <div class="my-stats">
+                    <span th:if="${mine.totalStays > 0}" class="my-chip"><i class="bi bi-house-check"></i> <span th:text="#{my.stats.stays(${mine.totalStays})}"></span></span>
+                    <span th:if="${mine.totalNights > 0}" class="my-chip"><i class="bi bi-moon-stars"></i> <span th:text="#{my.stats.nights(${mine.totalNights})}"></span></span>
+                    <span th:if="${mine.favouriteType != null}" class="my-chip my-chip-sun"><i class="bi bi-heart-fill"></i> <span th:text="#{my.stats.fav(${mine.favouriteType})}"></span></span>
+                    <a th:href="@{/customer/bookings}" class="my-link"><span th:text="#{my.allBookings}">Tất cả đơn</span> <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div th:class="${#lists.isEmpty(mine.past)} ? 'col-12' : 'col-lg-7'">
+                    <div class="my-label" th:text="#{my.upcoming}">Sắp tới</div>
+                    <div th:if="${#lists.isEmpty(mine.upcoming)}" class="my-empty">
+                        <i class="bi bi-sunrise"></i>
+                        <span th:text="#{my.noUpcoming}">Bạn chưa có chuyến đi sắp tới.</span>
+                        <a href="#my-picks" th:text="#{my.seePicks}">Xem gợi ý</a>
+                    </div>
+
+                    <article th:each="s : ${mine.upcoming}" class="stay-ticket" th:classappend="${s.inHouse} ? 'is-live'">
+                        <div class="stay-photo">
+                            <img th:if="${s.image != null}" th:src="${s.image}" th:alt="${s.type.localizedName}" loading="lazy">
+                            <div th:unless="${s.image != null}" class="stay-noimg"><i class="bi bi-image"></i></div>
+                        </div>
+                        <div class="stay-main">
+                            <span class="stay-status" th:classappend="'st-' + ${s.status}" th:text="#{'enum.BookingStatus.' + ${s.status}}">Đã xác nhận</span>
+                            <h3 class="stay-name" th:text="${s.type.localizedName}">Deluxe</h3>
+                            <div class="stay-meta">
+                                <span><i class="bi bi-door-closed"></i> <span th:text="#{my.room(${s.roomNumber})}"></span></span>
+                                <span><i class="bi bi-people"></i> <span th:text="#{my.guests(${s.guests})}"></span></span>
+                                <span><i class="bi bi-hash"></i><span th:text="${s.bookingCode}"></span></span>
+                            </div>
+                            <div class="stay-dates">
+                                <div>
+                                    <small th:text="#{my.checkIn}">Nhận phòng</small>
+                                    <strong th:text="${#temporals.format(s.checkIn, 'EEE, dd/MM')}"></strong>
+                                </div>
+                                <div class="stay-arrow"><span th:text="#{my.nights(${s.nights})}">2 đêm</span></div>
+                                <div>
+                                    <small th:text="#{my.checkOut}">Trả phòng</small>
+                                    <strong th:text="${#temporals.format(s.checkOut, 'EEE, dd/MM')}"></strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stay-stub">
+                            <th:block th:if="${s.inHouse}">
+                                <div class="stub-big"><i class="bi bi-house-heart-fill"></i></div>
+                                <div class="stub-sub" th:text="#{my.inHouse}">Đang ở</div>
+                                <div class="stub-bar" role="progressbar" th:attr="aria-valuenow=${s.progress()}" aria-valuemin="0" aria-valuemax="100">
+                                    <span th:style="'width:' + ${s.progress()} + '%'"></span></div>
+                                <div class="stub-tiny" th:text="#{my.nightOf(${s.currentNight()}, ${s.nights})}"></div>
+                            </th:block>
+                            <th:block th:unless="${s.inHouse}">
+                                <th:block th:if="${s.daysUntil > 1}">
+                                    <div class="stub-big" th:text="${s.daysUntil}">4</div>
+                                    <div class="stub-sub" th:text="#{my.daysLeft}">ngày nữa</div>
+                                </th:block>
+                                <th:block th:if="${s.daysUntil == 1}">
+                                    <div class="stub-word" th:text="#{my.tomorrow}">Ngày mai</div>
+                                    <div class="stub-sub" th:text="#{my.todaySub}">nhận phòng</div>
+                                </th:block>
+                                <th:block th:if="${s.daysUntil == 0}">
+                                    <div class="stub-word" th:text="#{my.today}">Hôm nay</div>
+                                    <div class="stub-sub" th:text="#{my.todaySub}">nhận phòng</div>
+                                </th:block>
+                                <th:block th:if="${s.daysUntil < 0}">
+                                    <div class="stub-big"><i class="bi bi-hourglass-split"></i></div>
+                                    <div class="stub-sub" th:text="#{my.waiting}">Chờ nhận phòng</div>
+                                </th:block>
+                            </th:block>
+                            <a class="btn btn-primary btn-sm mt-2" th:href="@{/customer/bookings/{id}(id=${s.bookingId})}" th:text="#{my.viewBooking}">Xem đơn</a>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="col-lg-5" th:unless="${#lists.isEmpty(mine.past)}">
+                    <div class="my-label" th:text="#{my.past}">Đã ở</div>
+                    <div class="past-list">
+                        <div th:each="s, st : ${mine.past}" class="past-item" th:classappend="${st.odd} ? 'tilt-l' : 'tilt-r'">
+                            <div class="past-photo">
+                                <img th:if="${s.image != null}" th:src="${s.image}" th:alt="${s.type.localizedName}" loading="lazy">
+                                <div th:unless="${s.image != null}" class="stay-noimg"><i class="bi bi-image"></i></div>
+                            </div>
+                            <div class="past-body">
+                                <div class="past-name" th:text="${s.type.localizedName}">Deluxe</div>
+                                <div class="past-when">
+                                    <span th:text="${#temporals.format(s.checkIn, 'dd/MM')} + ' – ' + ${#temporals.format(s.checkOut, 'dd/MM/yyyy')}"></span>
+                                    · <span th:text="#{my.nights(${s.nights})}"></span>
+                                </div>
+                                <div class="past-actions">
+                                    <a class="btn btn-outline-primary btn-sm" th:href="@{/customer/rooms/{id}(id=${s.roomId}, guests=${s.guests})}">
+                                        <i class="bi bi-arrow-repeat"></i> <span th:text="#{my.bookAgain}">Đặt lại</span></a>
+                                    <a th:if="${s.reviewable}" class="past-review" th:href="@{/customer/bookings/{id}(id=${s.bookingId})} + '#review'">
+                                        <i class="bi bi-star"></i> <span th:text="#{my.writeReview}">Viết đánh giá</span></a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section th:if="${!#lists.isEmpty(mine.tiers)}" class="my-section" id="my-picks">
+            <div class="my-sec-head">
+                <div>
+                    <div class="my-kicker"><i class="bi bi-stars"></i> <span th:text="#{my.picks.kicker}">Chọn sẵn cho bạn</span></div>
+                    <h2 class="my-sec-title" th:text="#{my.picks.title}">Gợi ý phòng</h2>
+                    <p class="my-sec-lead" th:text="${mine.personalized} ? #{my.picks.leadPersonal(${mine.guests})} : #{my.picks.lead(${mine.guests})}"></p>
+                </div>
+                <a href="#tinh-chinh" class="my-link"><i class="bi bi-sliders"></i> <span th:text="#{my.refine.link}">Tinh chỉnh theo sở thích</span></a>
+            </div>
+
+            <div class="row g-4 tier-row">
+                <div th:each="tb : ${mine.tiers}" th:class="${#lists.size(mine.tiers) == 1 ? 'col-md-8 col-lg-6 mx-auto' : (#lists.size(mine.tiers) == 2 ? 'col-md-6' : 'col-lg-4 col-md-6')}">
+                    <article class="tier-card" th:classappend="${'tier-' + tb.tier + (tb.tier == mine.highlight() ? ' is-hl' : '')}">
+                        <div th:if="${tb.tier == mine.highlight()}" class="tier-ribbon">
+                            <i class="bi bi-hand-thumbs-up-fill"></i>
+                            <span th:text="${mine.hasPreference} ? #{my.hl.personal} : #{my.hl.balanced}">Hợp bạn nhất</span>
+                        </div>
+                        <header class="tier-head">
+                            <span class="tier-icon"><i class="bi" th:classappend="${tb.tier.name() == 'BUDGET'} ? 'bi-piggy-bank' : (${tb.tier.name() == 'STANDARD'} ? 'bi-house-heart' : 'bi-gem')"></i></span>
+                            <div>
+                                <div class="tier-name" th:text="#{'my.tier.' + ${tb.tier}}">Tiết kiệm</div>
+                                <div class="tier-range" th:text="${tb.minPrice.compareTo(tb.maxPrice) == 0}
+                                        ? #{my.rangeOne(${#numbers.formatDecimal(tb.minPrice, 1, 'POINT', 0, 'COMMA')})}
+                                        : #{my.range(${#numbers.formatDecimal(tb.minPrice, 1, 'POINT', 0, 'COMMA')}, ${#numbers.formatDecimal(tb.maxPrice, 1, 'POINT', 0, 'COMMA')})}"></div>
+                            </div>
+                        </header>
+                        <p class="tier-note" th:text="#{'my.tierNote.' + ${tb.tier}}"></p>
+
+                        <a class="tier-photo" th:href="@{/customer/rooms/{id}(id=${tb.top.roomId}, guests=${mine.guests})}">
+                            <img th:if="${tb.top.image != null}" th:src="${tb.top.image}" th:alt="${tb.top.type.localizedName}" loading="lazy">
+                            <div th:unless="${tb.top.image != null}" class="stay-noimg"><i class="bi bi-image"></i></div>
+                            <div class="tier-flags">
+                                <span th:if="${tb.top.stayedBefore}" class="flag flag-stayed"><i class="bi bi-arrow-counterclockwise"></i> <span th:text="#{my.badge.stayed}"></span></span>
+                                <span th:if="${tb.top.upgrade}" class="flag flag-up"><i class="bi bi-arrow-up-circle"></i> <span th:text="#{my.badge.upgrade}"></span></span>
+                                <span th:if="${tb.top.popular}" class="flag flag-hot"><i class="bi bi-fire"></i> <span th:text="#{my.badge.popular}"></span></span>
+                            </div>
+                        </a>
+
+                        <div class="tier-body">
+                            <h3 class="tier-room" th:text="${tb.top.type.localizedName}">Deluxe</h3>
+                            <div class="tier-facts">
+                                <span th:if="${tb.top.rating != null}" class="tier-stars">
+                                    <i class="bi bi-star-fill"></i> <b th:text="${#numbers.formatDecimal(tb.top.rating, 1, 1)}">4.6</b>
+                                    <span th:text="'(' + #{my.reviews(${tb.top.reviews})} + ')'"></span></span>
+                                <span th:if="${tb.top.type.maxGuests != null}"><i class="bi bi-people"></i> <span th:text="#{my.maxGuests(${tb.top.type.maxGuests})}"></span></span>
+                                <span th:if="${tb.top.type.area != null}"><i class="bi bi-arrows-angle-expand"></i> <span th:text="${tb.top.type.area.intValue()} + ' m²'"></span></span>
+                            </div>
+                            <ul class="tier-amen" th:unless="${#lists.isEmpty(tb.top.amenities)}">
+                                <li th:each="am : ${tb.top.amenities}"><i class="bi bi-check2"></i> <span th:text="${am}"></span></li>
+                            </ul>
+                            <div th:if="${mine.hasPreference}" class="tier-match" th:title="#{my.matchHint}">
+                                <div class="tier-match-bar"><span th:style="'width:' + ${tb.top.match} + '%'"></span></div>
+                                <span th:text="#{my.match(${tb.top.match})}">80% hợp bạn</span>
+                            </div>
+                        </div>
+
+                        <div th:unless="${#lists.isEmpty(tb.others)}" class="tier-others">
+                            <span class="tier-others-label" th:text="#{my.sameTier}">Cùng mức giá</span>
+                            <a th:each="o : ${tb.others}" class="tier-other" th:href="@{/customer/rooms/{id}(id=${o.roomId}, guests=${mine.guests})}">
+                                <span th:text="${o.type.localizedName}"></span>
+                                <b th:text="${#numbers.formatDecimal(o.price, 1, 'POINT', 0, 'COMMA')} + ' đ'"></b>
+                            </a>
+                        </div>
+                        <footer class="tier-foot">
+                            <div>
+                                <small th:text="#{my.from}">Từ</small>
+                                <div class="tier-price"><span th:text="${#numbers.formatDecimal(tb.top.price, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span><small th:text="#{my.perNight}">/ đêm</small></div>
+                            </div>
+                            <a class="btn btn-primary" th:href="@{/customer/rooms/{id}(id=${tb.top.roomId}, guests=${mine.guests})}" th:text="#{my.view}">Xem & đặt</a>
+                        </footer>
+
+                    </article>
+                </div>
+            </div>
+
+            <div th:if="${!loggedInCustomer}" class="my-login-hint">
+                <i class="bi bi-person-heart"></i>
+                <span th:text="#{my.loginHint}">Đăng nhập để xem phòng đã đặt và nhận gợi ý theo lần ở trước.</span>
+                <a class="btn btn-outline-primary btn-sm" th:href="@{/login}" th:text="#{my.login}">Đăng nhập</a>
+            </div>
+        </section>
     </th:block>
+
+    <div class="my-refine-head" id="tinh-chinh">
+        <h2 class="my-sec-title" th:text="#{my.refine.title}">Muốn gợi ý sát hơn?</h2>
+        <p class="my-sec-lead mb-0" th:text="#{my.refine.lead}"></p>
+    </div>
+
 
     <div class="row g-4">
         <div class="col-lg-5">
-            <form th:action="@{/rooms/suggest}" method="get" class="bg-white p-4 rounded shadow-sm" id="suggest-form">
+            <form th:action="@{/rooms/suggest} + '#ket-qua'" method="get" class="bg-white p-4 rounded shadow-sm" id="suggest-form">
                 <div th:if="${savedPreference}" class="alert alert-info small py-2" th:text="#{suggest.prefilled}"></div>
 
                 <div class="mb-3">
@@ -108,7 +437,7 @@
             </form>
         </div>
 
-        <div class="col-lg-7">
+        <div class="col-lg-7" id="ket-qua">
             <div th:if="${result == null}" class="bg-white p-4 rounded shadow-sm text-muted">
                 <i class="bi bi-arrow-left-circle me-1"></i><span th:text="#{suggest.empty}">Chọn câu trả lời rồi bấm «Gợi ý cho tôi».</span>
             </div>
@@ -155,6 +484,14 @@
                 </div>
             </th:block>
         </div>
+    </div>
+
+    <div class="mt-5">
+    <th:block th:if="${weatherDays != null and !#lists.isEmpty(weatherDays)}">
+            <div th:replace="~{fragments/weather :: strip(${weatherDays}, #{weather.title})}"></div>
+            <div th:if="${weatherDays[0].rough}" class="alert alert-warning small" id="weather-rough"><i class="bi bi-wind me-1"></i>
+                <span th:text="#{weather.roughToday}">Hôm nay gió mạnh / có giông</span></div>
+        </th:block>
     </div>
 </main>
 
