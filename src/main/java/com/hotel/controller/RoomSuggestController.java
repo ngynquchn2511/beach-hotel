@@ -41,7 +41,7 @@ public class RoomSuggestController {
 
     private com.hotel.service.MySuggestionService mySuggestionService;
 
-    // Dau trang: phong khach da dat (neu co) + goi y theo 3 muc gia
+    // Dau trang: phong khach da dat (neu co)
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setMySuggestionService(com.hotel.service.MySuggestionService mySuggestionService) {
         this.mySuggestionService = mySuggestionService;
@@ -92,8 +92,7 @@ public class RoomSuggestController {
         model.addAttribute("budgets", BUDGETS);
         model.addAttribute("loggedInCustomer", customer);
         if (mySuggestionService != null) {
-            GuestPreference pref = customer ? service.preferenceOf(user.getUser().getId()).orElse(null) : null;
-            model.addAttribute("mine", mySuggestionService.overview(customer ? user.getUser().getId() : null, pref));
+            model.addAttribute("mine", mySuggestionService.overview(customer ? user.getUser().getId() : null));
             if (customer) {
                 String name = user.getUser().getFullName();
                 // Goi ten (chu cuoi trong ho ten Viet)

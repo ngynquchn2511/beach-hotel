@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 01/12/2026 (Gợi ý của tôi: phòng đã đặt + gợi ý theo 3 mức giá).
+> Cập nhật lần cuối: 01/12/2026 (trang Gợi ý phòng: thời tiết lên đầu, phòng đã đặt, cột phải form; bỏ khối 3 mức giá).
 
 ## 1. Dự án
 
@@ -37,11 +37,11 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
-### 01/12/2026 - «Gợi ý của tôi» ở đầu trang Gợi ý phòng
+### 01/12/2026 - «Gợi ý của tôi» ở trang Gợi ý phòng
 Chủ dự án: «đã có tài khoản và đã đặt phòng thì hiện thêm phòng đã đặt + gợi ý phòng; chưa đăng nhập hoặc chưa từng đặt thì chỉ hiện gợi ý; gợi ý có phòng rẻ, bình thường, đắt...». Không đổi cấu trúc DB.
 - `MySuggestionService.overview(customerId, pref)`; `RoomSuggestController` thêm model `mine`, `myName`. Trang `/rooms/suggest` (giữ nguyên form sở thích, kết quả có neo `#ket-qua`; khung thời tiết chuyển xuống cuối trang).
 - **Phòng bạn đã đặt** (chỉ khách đăng nhập có đơn không hủy): chip số lần ở / số đêm / loại hay chọn (≥ 2 lần); **Sắp tới** (tối đa 3, đơn chưa trả và chưa qua ngày trả) dạng vé: ảnh, trạng thái, phòng, khách, mã đơn, ngày nhận → trả, cuống vé đếm ngược «N ngày nữa / Ngày mai / Hôm nay», đang ở thì «Đêm x/y» + thanh tiến độ, nút Xem đơn; **Đã ở** (3 lần trả phòng gần nhất) dạng polaroid: Đặt lại (trang phòng điền sẵn số khách), «Viết đánh giá» nếu chưa đánh giá.
-- **Gợi ý phòng theo mức giá**: các loại phòng (bỏ phòng bảo trì, chỉ loại đủ chỗ cho số khách: sở thích đã lưu > đơn gần nhất > 2) xếp theo giá rồi chia 3 phần: **Tiết kiệm / Tiêu chuẩn / Cao cấp** (2 loại → Tiết kiệm + Cao cấp; 1 loại → Tiêu chuẩn). Mỗi mức 1 loại hợp nhất (điểm `RoomSuggestionService.score` + điểm đánh giá × 3 + được đặt nhiều) kèm tối đa 3 loại «Cùng mức giá». Thẻ: khoảng giá của mức, ảnh, sao đánh giá, sức chứa, diện tích, 4 tiện nghi, giá từ, Xem & đặt. Nhãn: «Bạn đã ở», «Nâng hạng» (chỉ loại đầu của mức ngay trên mức phòng ở gần nhất), «Được đặt nhiều» (nhiều đơn nhất 90 ngày, ≥ 2). Có sở thích đã lưu thì hiện thanh «% hợp bạn» và mức hợp nhất có nhãn «Hợp bạn nhất»; chưa có thì mức Tiêu chuẩn nhãn «Đáng tiền nhất». Khách vãng lai thấy lời mời đăng nhập.
+- ~~Gợi ý phòng theo 3 mức giá (Tiết kiệm / Tiêu chuẩn / Cao cấp)~~: chủ dự án xem xong bảo **xóa cả khối** (đã bỏ khỏi trang, service, messages). Khung **thời tiết chuyển lên đầu trang** (ngay dưới tiêu đề, `#thoi-tiet`); tiêu đề form đổi thành «Tìm phòng hợp với bạn».
 - Chủ dự án: cột phải của form sở thích trống phía dưới → khi chưa bấm «Gợi ý cho tôi» cột phải (dính theo khi cuộn) có: **Lựa chọn của bạn** (JS đọc form, cập nhật ngay: số người, chuyến đi, ngân sách, cảnh, quan tâm dạng chip, ngày ở; «Đã trả lời x/6» + thanh tiến độ; nút Gợi ý cho tôi `form="suggest-form"`), **Chọn nhanh theo kiểu chuyến đi** (4 thẻ link sẵn tham số: Trăng mật view biển, Gia đình có trẻ nhỏ, Nhóm bạn tiết kiệm, Công tác gọn nhẹ), **Chúng tôi chọn phòng thế nào?** (4 bước). Song ngữ `suggest.side.*`, `suggest.preset.*`, `suggest.how.*`.
 - Song ngữ `my.*`. Test `MySuggestionIT`; sửa `AiAdvisorIT` (ghi chi phí vào đúng tháng phân tích, trước lỗi vào 3 ngày đầu tháng); toàn bộ 2.008 test qua.
 

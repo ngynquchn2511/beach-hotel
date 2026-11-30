@@ -5,52 +5,24 @@ import com.hotel.service.MySuggestionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.math.BigDecimal;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-// "Goi y cua toi": phong da dat (chi khach tung dat) + goi y theo 3 muc gia Tiet kiem / Tieu chuan / Cao cap
+// "Goi y cua toi": phong da dat (chi khach tung dat) o dau trang Goi y phong; cot phai form khi chua bam goi y
 class MySuggestionIT extends ItFixtures {
 
     @Autowired private MySuggestionService service;
 
     @Test
-    void tiers_orderedByPrice_cheapestIsBudget_priciestIsPremium_respectCapacity() {
-        RoomType cheap = persistRoomType("Goi Y Re Nhat IT", 1_000, 2);
-        RoomType dear = persistRoomType("Goi Y Dat Nhat IT", 99_000_000, 2);
-        RoomType tiny = persistRoomType("Goi Y Mot Nguoi IT", 500, 1);
-        persistRoom(cheap, 1_000, RoomStatus.AVAILABLE);
-        persistRoom(dear, 99_000_000, RoomStatus.AVAILABLE);
-        persistRoom(tiny, 500, RoomStatus.AVAILABLE);
-        persistRoom(persistRoomType("Goi Y Vua Phai IT", 2_000_000, 3), 2_000_000, RoomStatus.AVAILABLE);
-
-        MySuggestionService.Overview o = service.overview(null, null);
-        assertThat(o.hasStays()).isFalse();
-        assertThat(o.personalized()).isFalse();
-        assertThat(o.guests()).isEqualTo(2);
-        List<MySuggestionService.TierBlock> tiers = o.tiers();
-        assertThat(tiers).extracting(MySuggestionService.TierBlock::tier).containsExactly(
-                MySuggestionService.Tier.BUDGET, MySuggestionService.Tier.STANDARD, MySuggestionService.Tier.PREMIUM);
-        for (int i = 1; i < tiers.size(); i++) {
-            assertThat(tiers.get(i).minPrice()).isGreaterThanOrEqualTo(tiers.get(i - 1).maxPrice());
-        }
-        // Loai 1 nguoi re hon nhung khong du cho 2 khach -> khong duoc goi y
-        assertThat(tiers).flatExtracting(t -> concat(t)).noneMatch(p -> p.type().getId().equals(tiny.getId()));
-        // Re nhat nam o muc Tiet kiem, dat nhat o muc Cao cap
-        assertThat(tiers.get(0).minPrice()).isEqualByComparingTo(BigDecimal.valueOf(1_000));
-        assertThat(tiers.get(2).maxPrice()).isEqualByComparingTo(BigDecimal.valueOf(99_000_000));
-        assertThat(cheap.getId()).isNotNull();
-        assertThat(dear.getId()).isNotNull();
-        assertThat(o.highlight()).isEqualTo(MySuggestionService.Tier.STANDARD);
+    void anonymous_hasNoStays() {
+        assertThat(service.overview(null).hasStays()).isFalse();
     }
 
     @Test
-    void customerWithBookings_seesUpcomingAndPastStays_badges() {
+    void customerWithBookings_seesUpcomingAndPastStays_cancelledIgnored() {
         RoomType type = persistRoomType("Goi Y Phong Cua Toi IT", 1_200_000, 2);
         Room room = persistRoom(type, 1_200_000, RoomStatus.AVAILABLE);
         User me = persistUser(UserRole.CUSTOMER, CustomerType.NEW);
@@ -58,16 +30,15 @@ class MySuggestionIT extends ItFixtures {
         persistBooking(me, room, BookingStatus.CHECKED_OUT, -10, 3);
         persistBooking(me, room, BookingStatus.CANCELLED, 20, 1);
 
-        MySuggestionService.Overview o = service.overview(me.getId(), null);
+        MySuggestionService.Overview o = service.overview(me.getId());
         assertThat(o.upcoming()).hasSize(1);
         assertThat(o.upcoming().get(0).daysUntil()).isEqualTo(5);
         assertThat(o.past()).hasSize(1);
         assertThat(o.past().get(0).reviewable()).isTrue();
         assertThat(o.totalStays()).isEqualTo(1);
         assertThat(o.totalNights()).isEqualTo(3);
-        assertThat(o.personalized()).isTrue();
-        assertThat(o.tiers()).flatExtracting(t -> concat(t))
-                .filteredOn(p -> p.type().getId().equals(type.getId())).allMatch(MySuggestionService.Pick::stayedBefore);
+        // 2 don khong huy cung loai -> "Hay chon"
+        assertThat(o.favouriteType()).isEqualTo(type.getLocalizedName());
     }
 
     @Test
@@ -75,13 +46,11 @@ class MySuggestionIT extends ItFixtures {
         RoomType type = persistRoomType("Goi Y Trang Cua Toi IT", 1_300_000, 2);
         Room room = persistRoom(type, 1_300_000, RoomStatus.AVAILABLE);
 
-        // Khach vang lai: chi goi y + moi dang nhap
+        // Khach vang lai: khong co phong da dat, khong con khoi 3 muc gia; cot phai form co tom tat / chon nhanh
         mockMvc.perform(get("/rooms/suggest")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Gợi ý phòng theo mức giá")))
-                .andExpect(content().string(containsString("Đăng nhập để theo dõi phòng đã đặt")))
                 .andExpect(content().string(not(containsString("Phòng bạn đã đặt"))))
+                .andExpect(content().string(not(containsString("Gợi ý phòng theo mức giá"))))
                 .andExpect(content().string(containsString("Gợi ý cho tôi")))
-                // Cot phai khi chua bam goi y: tom tat lua chon, chon nhanh, cach chon phong
                 .andExpect(content().string(containsString("Lựa chọn của bạn")))
                 .andExpect(content().string(containsString("Trăng mật view biển")))
                 .andExpect(content().string(containsString("purpose=COUPLE")))
@@ -92,13 +61,11 @@ class MySuggestionIT extends ItFixtures {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Lựa chọn của bạn"))));
 
-        // Da dang nhap, chua dat: chao + goi y, khong co phong da dat
+        // Da dang nhap, chua dat: chao, khong co phong da dat
         User fresh = persistUser(UserRole.CUSTOMER, CustomerType.NEW);
         mockMvc.perform(get("/rooms/suggest").with(as(fresh))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Chào")))
-                .andExpect(content().string(containsString("Gợi ý phòng theo mức giá")))
-                .andExpect(content().string(not(containsString("Phòng bạn đã đặt"))))
-                .andExpect(content().string(not(containsString("Đăng nhập để theo dõi"))));
+                .andExpect(content().string(not(containsString("Phòng bạn đã đặt"))));
 
         // Da dat: them phong da dat (sap toi + da o)
         User me = persistUser(UserRole.CUSTOMER, CustomerType.NEW);
@@ -110,12 +77,5 @@ class MySuggestionIT extends ItFixtures {
                 .andExpect(content().string(containsString("/customer/bookings/" + next.getId())))
                 .andExpect(content().string(containsString("Đặt lại")))
                 .andExpect(content().string(containsString("Viết đánh giá")));
-    }
-
-    private static List<MySuggestionService.Pick> concat(MySuggestionService.TierBlock t) {
-        List<MySuggestionService.Pick> all = new java.util.ArrayList<>();
-        all.add(t.top());
-        all.addAll(t.others());
-        return all;
     }
 }
