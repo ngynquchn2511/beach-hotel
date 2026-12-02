@@ -3,7 +3,8 @@
 <div th:fragment="strip(days, title)" th:if="${days != null and !#lists.isEmpty(days)}" class="weather-strip bg-white p-3 rounded shadow-sm mb-4" th:attr="data-wx-open=${wxOpen}"
      xmlns:th="http://www.thymeleaf.org">
     <style>
-        .weather-strip .wx { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+        /* chua cho o ngay nhich len khi hover (overflow-x: auto cat mat phan tren) */
+        .weather-strip .wx { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 2px; margin-top: -4px; }
         .weather-strip .wx-day { flex: 1 0 92px; text-align: center; border-radius: 10px; padding: 8px 4px; background: #f4f8fb;
             border: 2px solid transparent; cursor: pointer; font: inherit; color: inherit; transition: transform .1s, border-color .1s; }
         .weather-strip .wx-day:hover { transform: translateY(-2px); border-color: #b9d4ee; }

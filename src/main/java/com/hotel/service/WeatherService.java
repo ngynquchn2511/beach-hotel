@@ -32,6 +32,8 @@ public class WeatherService {
     static final Duration FRESH = Duration.ofMinutes(30);
     static final Duration STALE_OK = Duration.ofHours(6);
     static final Duration RETRY_AFTER_ERROR = Duration.ofMinutes(5);
+    // Chua co du lieu nao (vd. loi mang luc vua khoi dong) -> thu lai sau 20 giay, khong de trang mat khung thoi tiet 5 phut
+    static final Duration RETRY_WHEN_EMPTY = Duration.ofSeconds(20);
     static final String URL = "https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s"
             + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,uv_index_max,sunrise,sunset"
             + "&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m"
@@ -82,6 +84,13 @@ public class WeatherService {
         this.lastError = null;
     }
 
+    // Test: lui moc loi lan truoc ve qua khu (gia lap thoi gian troi qua)
+    void backdateErrorForTest(Duration ago) {
+        if (lastError != null) {
+            lastError = lastError.minus(ago);
+        }
+    }
+
     public boolean isEnabled() {
         return enabled;
     }
@@ -93,7 +102,8 @@ public class WeatherService {
         }
         Instant now = Instant.now();
         boolean fresh = fetchedAt != null && Duration.between(fetchedAt, now).compareTo(FRESH) < 0;
-        boolean waitAfterError = lastError != null && Duration.between(lastError, now).compareTo(RETRY_AFTER_ERROR) < 0;
+        Duration retry = fetchedAt == null ? RETRY_WHEN_EMPTY : RETRY_AFTER_ERROR;
+        boolean waitAfterError = lastError != null && Duration.between(lastError, now).compareTo(retry) < 0;
         if (!fresh && !waitAfterError) {
             synchronized (this) {
                 if (fetchedAt == null || Duration.between(fetchedAt, Instant.now()).compareTo(FRESH) >= 0) {

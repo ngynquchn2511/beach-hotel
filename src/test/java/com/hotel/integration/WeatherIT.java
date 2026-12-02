@@ -5,6 +5,7 @@ import com.hotel.service.ChatbotService;
 import com.hotel.service.WeatherService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
@@ -88,6 +89,26 @@ class WeatherIT extends ItFixtures {
             throw new IllegalStateException("mat mang");
         });
         assertThat(weather.forecast()).isEmpty();
+    }
+
+    @Test
+    void firstFetchFails_retriesSoon_notAfterFiveMinutes() {
+        AtomicInteger calls = new AtomicInteger();
+        LocalDate today = LocalDate.now();
+        weather.useFetcherForTest(uri -> {
+            if (calls.incrementAndGet() == 1) {
+                throw new IllegalStateException("mang chua san sang luc khoi dong");
+            }
+            return json(today);
+        });
+        assertThat(weather.forecast()).isEmpty();
+        // Ngay sau loi: chua goi lai
+        assertThat(weather.forecast()).isEmpty();
+        assertThat(calls.get()).isEqualTo(1);
+        // Qua 20 giay (chua co du lieu nao) -> thu lai, co du bao
+        ReflectionTestUtils.invokeMethod(weather, "backdateErrorForTest", java.time.Duration.ofSeconds(21));
+        assertThat(weather.next(7)).hasSize(7);
+        assertThat(calls.get()).isEqualTo(2);
     }
 
     @Test
