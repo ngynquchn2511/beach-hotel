@@ -20,6 +20,9 @@
         .star-picker input:focus-visible + label { outline: 2px solid var(--ink); border-radius: 4px; }
         .review-stars .bi { color: #f2b705; font-size: 1.2rem; }
         .section-anchor { scroll-margin-top: 100px; }
+        #spa-nha-hang { scroll-margin-top: 100px; }
+        /* Form spa / dat ban khach vua chon tu trang Dich vu */
+        .fac-form.fac-picked { outline: 2px solid var(--baby-deep, #2a78d6); outline-offset: 6px; border-radius: 10px; background: #f2f8fe; }
     </style>
 </head>
 <body class="eaut" th:style="'--page-bg: url(' + @{/page-images/datphongthanhcong.jpg} + ')'">
@@ -256,28 +259,30 @@
         </ul>
 
         <div class="row g-3" th:if="${canFacility}">
-            <form class="col-md-6" method="post" th:action="@{/customer/bookings/{id}/facility(id=${booking.id})}">
+            <form class="col-md-6 fac-form" method="post" th:action="@{/customer/bookings/{id}/facility(id=${booking.id})}"
+                  th:classappend="${preselectFac != null and preselectFac.name() == 'SPA'} ? 'fac-picked'" id="fac-spa">
                 <input type="hidden" name="token" th:if="${accessToken != null}" th:value="${accessToken}">
                 <input type="hidden" name="kind" value="SPA">
                 <h6 class="fw-bold" th:text="#{fac.spa}">Spa</h6>
                 <select name="spaPackageId" class="form-select form-select-sm mb-2" required>
-                    <option th:each="t : ${spaPackages}" th:value="${t.id}"
+                    <option th:each="t : ${spaPackages}" th:value="${t.id}" th:selected="${preselectSpaId != null and preselectSpaId == t.id}"
                             th:text="${t.localizedName} + ' - ' + ${t.minutes} + #{fac.minutes} + ' - ' + ${#numbers.formatDecimal(t.price, 1, 'POINT', 0, 'COMMA')} + ' VND'
                                      + (${spaRatings[t.id] != null} ? ' - ★' + ${spaRatings[t.id].average} + ' (' + ${spaRatings[t.id].count} + ')' : '')"></option>
                 </select>
                 <div class="d-flex gap-2 mb-2">
-                    <input type="date" name="date" class="form-control form-control-sm" required th:min="${booking.checkInDate}" th:max="${booking.checkOutDate}">
+                    <input type="date" name="date" class="form-control form-control-sm" required th:min="${booking.checkInDate}" th:max="${booking.checkOutDate}" th:value="${preselectFacDate}">
                     <select name="time" class="form-select form-select-sm" required><option th:each="s : ${spaSlots}" th:value="${s}" th:text="${s}"></option></select>
                     <select name="people" class="form-select form-select-sm"><option value="1">1</option><option value="2">2</option></select>
                 </div>
                 <button type="submit" class="btn btn-sm btn-primary" th:text="#{fac.bookSpa}">Đặt lịch spa</button>
             </form>
-            <form class="col-md-6" method="post" th:action="@{/customer/bookings/{id}/facility(id=${booking.id})}">
+            <form class="col-md-6 fac-form" method="post" th:action="@{/customer/bookings/{id}/facility(id=${booking.id})}"
+                  th:classappend="${preselectFac != null and preselectFac.name() == 'RESTAURANT'} ? 'fac-picked'" id="fac-restaurant">
                 <input type="hidden" name="token" th:if="${accessToken != null}" th:value="${accessToken}">
                 <input type="hidden" name="kind" value="RESTAURANT">
                 <h6 class="fw-bold" th:text="#{fac.restaurant}">Nhà hàng</h6>
                 <div class="d-flex gap-2 mb-2">
-                    <input type="date" name="date" class="form-control form-control-sm" required th:min="${booking.checkInDate}" th:max="${booking.checkOutDate}">
+                    <input type="date" name="date" class="form-control form-control-sm" required th:min="${booking.checkInDate}" th:max="${booking.checkOutDate}" th:value="${preselectFacDate}">
                     <select name="time" class="form-select form-select-sm" required><option th:each="s : ${restaurantSlots}" th:value="${s}" th:text="${s}"></option></select>
                     <input type="number" name="people" class="form-control form-control-sm" min="1" max="20" value="2" required style="max-width: 80px">
                 </div>

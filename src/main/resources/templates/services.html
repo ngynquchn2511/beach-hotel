@@ -79,6 +79,8 @@
     <section id="spa-nha-hang" class="mb-5" th:if="${spaPackages != null}">
         <h2 class="fw-bold mb-1"><i class="bi bi-flower1 me-2"></i><span th:text="#{svc.spa.title}">Spa &amp; nhà hàng</span></h2>
         <p class="text-muted" th:text="#{svc.spa.lead}"></p>
+        <div th:if="${facDate != null}" class="alert alert-info small py-2" id="fac-date-note"><i class="bi bi-calendar-event me-1"></i>
+            <span th:text="#{svc.spa.forDate(${#temporals.format(facDate, 'dd/MM')})}"></span></div>
         <div class="row g-4">
             <div class="col-lg-7">
                 <div class="bg-white p-4 rounded shadow-sm h-100">
@@ -96,6 +98,9 @@
                             </td>
                             <td class="text-end text-nowrap"><span class="fw-bold" th:text="${#numbers.formatDecimal(p.price, 1, 'POINT', 0, 'COMMA')} + 'đ'"></span>
                                 <span class="small text-muted" th:text="#{svc.tour.perPerson}">/ người</span></td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-primary text-nowrap" th:href="${facDate != null} ? @{/customer/services/facility(kind='SPA',packageId=${p.id},date=${facDate})} : @{/customer/services/facility(kind='SPA',packageId=${p.id})}">
+                                    <i class="bi bi-calendar-plus me-1"></i><span th:text="#{svc.spa.book}">Đặt lịch</span></a></td>
                         </tr>
                         </tbody>
                     </table>
@@ -108,6 +113,8 @@
                     <p class="small mb-0" th:if="${restaurantRating.count > 0}">
                         <span class="text-warning" th:text="'★ ' + ${restaurantRating.average} + ' / 5'"></span>
                         <span class="text-muted" th:text="#{svc.rating.count(${restaurantRating.count})}"></span></p>
+                    <a class="btn btn-sm btn-primary mt-3" th:href="${facDate != null} ? @{/customer/services/facility(kind='RESTAURANT',date=${facDate})} : @{/customer/services/facility(kind='RESTAURANT')}">
+                        <i class="bi bi-calendar-plus me-1"></i><span th:text="#{fac.bookTable}">Đặt bàn</span></a>
                 </div>
                 <div class="bg-white p-4 rounded shadow-sm" th:unless="${#lists.isEmpty(testimonials)}">
                     <h6 class="fw-bold" th:text="#{svc.testimonials}">Khách nói gì</h6>

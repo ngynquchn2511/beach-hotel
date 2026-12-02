@@ -161,7 +161,7 @@
                                 <a th:if="${sp.tour == null and sp.spot.kind.name() == 'SEA'}" class="btn btn-outline-primary btn-sm"
                                    th:href="@{/services} + '#tour-lan'" th:text="#{weather.spots.seeTours}">Xem tour</a>
                                 <a th:if="${sp.spot.name() == 'RESORT_SPA'}" class="btn btn-outline-primary btn-sm"
-                                   th:href="@{/services} + '#spa-nha-hang'" th:text="#{weather.spots.spa}">Spa</a>
+                                   th:href="@{/services(date=${d.date})} + '#spa-nha-hang'" th:text="#{weather.spots.spa}">Spa</a>
                                 <a th:if="${sp.spot.mapsQuery != null}" class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener"
                                    th:href="'https://www.google.com/maps/dir/?api=1&destination=' + ${#uris.escapeQueryParam(sp.spot.mapsQuery)}"><i class="bi bi-map me-1"></i><span th:text="#{weather.spots.directions}">Chỉ đường</span></a>
                             </div>

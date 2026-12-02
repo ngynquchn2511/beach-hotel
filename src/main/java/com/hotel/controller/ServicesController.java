@@ -52,7 +52,13 @@ public class ServicesController {
     static final int TOURS_PER_PAGE = 6;
 
     @GetMapping("/services")
-    public String services(@RequestParam(defaultValue = "1") int page, Model model) {
+    public String services(@RequestParam(defaultValue = "1") int page,
+                           @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate date,
+                           Model model) {
+        // Den tu ke hoach ngay (thoi tiet): nut dat spa / ban mang theo ngay do (bo qua ngay da qua)
+        if (date != null && !date.isBefore(LocalDate.now())) {
+            model.addAttribute("facDate", date);
+        }
         Pager<DivingTour> tourPager = Pager.of(divingTourService.findActive(), page, TOURS_PER_PAGE);
         model.addAttribute("tourPager", tourPager);
         model.addAttribute("tours", tourPager.items());
@@ -111,5 +117,57 @@ public class ServicesController {
         model.addAttribute("pager", pager);
         model.addAttribute("bookings", pager.items());
         return "customer/choose-booking-for-tour";
+    }
+
+    // Nut "Dat lich" (tung goi spa) / "Dat ban" o trang /services. Spa / ban luon gan voi 1 don phong dang o (giong tour):
+    // 1 don hop -> mo thang muc Spa & nha hang cua don do, chon san goi + ngay; nhieu don -> chon don; chua co don -> goi y dat phong
+    @GetMapping("/customer/services/facility")
+    public String bookFacility(@RequestParam(defaultValue = "SPA") com.hotel.entity.FacilityReservation.Kind kind,
+                               @RequestParam(required = false) Long packageId,
+                               @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate date,
+                               @RequestParam(defaultValue = "1") int page,
+                               @AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+        boolean spa = kind == com.hotel.entity.FacilityReservation.Kind.SPA;
+        com.hotel.entity.SpaPackage pkg = null;
+        if (spa && packageId != null) {
+            pkg = spaPackageService.active().stream().filter(p -> p.getId().equals(packageId)).findFirst().orElse(null);
+            if (pkg == null) {
+                return "redirect:/services#spa-nha-hang";
+            }
+        }
+        LocalDate today = LocalDate.now();
+        if (date != null && date.isBefore(today)) {
+            date = null;
+        }
+        List<Booking> bookings = bookingService.findAllForCustomer(userDetails.getUser().getId()).stream()
+                .filter(facilityService::canReserve)
+                .filter(b -> !b.getCheckOutDate().isBefore(today))
+                .sorted(java.util.Comparator.comparing(Booking::getCheckInDate))
+                .toList();
+        if (date != null) {
+            LocalDate d = date;
+            List<Booking> covering = bookings.stream()
+                    .filter(b -> !d.isBefore(b.getCheckInDate()) && !d.isAfter(b.getCheckOutDate())).toList();
+            if (!covering.isEmpty()) {
+                bookings = covering;
+            }
+        }
+        if (bookings.size() == 1) {
+            StringBuilder url = new StringBuilder("redirect:/customer/bookings/" + bookings.get(0).getId() + "?fac=" + kind);
+            if (pkg != null) {
+                url.append("&spaPackageId=").append(pkg.getId());
+            }
+            if (date != null) {
+                url.append("&facDate=").append(date);
+            }
+            return url.append("#spa-nha-hang").toString();
+        }
+        model.addAttribute("kind", kind);
+        model.addAttribute("spaPackage", pkg);
+        model.addAttribute("facDate", date);
+        Pager<Booking> pager = Pager.of(bookings, page, PaginationUtil.DEFAULT_PAGE_SIZE);
+        model.addAttribute("pager", pager);
+        model.addAttribute("bookings", pager.items());
+        return "customer/choose-booking-for-facility";
     }
 }

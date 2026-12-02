@@ -284,6 +284,9 @@ public class CustomerBookingController {
     public String viewBooking(@PathVariable Long id, @RequestParam(required = false) String token,
                               @RequestParam(required = false) Long tourId,
                               @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate tourDate,
+                              @RequestParam(required = false) com.hotel.entity.FacilityReservation.Kind fac,
+                              @RequestParam(required = false) Long spaPackageId,
+                              @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate facDate,
                               @AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
         Booking booking = bookingService.findForViewing(id, token,
                 userDetails != null ? userDetails.getUser().getId() : null);
@@ -348,6 +351,13 @@ public class CustomerBookingController {
         model.addAttribute("activeTours", divingTourService.findActive());
         // Den tu nut "Dat tour nay" o trang /services: chon san tour do trong form
         model.addAttribute("preselectTourId", tourId);
+        // Den tu nut "Dat lich" / "Dat ban" o trang /services: lam noi form do, chon san goi spa + ngay (ngay phai nam trong thoi gian o)
+        model.addAttribute("preselectFac", fac);
+        model.addAttribute("preselectSpaId", spaPackageId);
+        if (facDate != null && !facDate.isBefore(booking.getCheckInDate()) && !facDate.isAfter(booking.getCheckOutDate())
+                && !facDate.isBefore(java.time.LocalDate.now())) {
+            model.addAttribute("preselectFacDate", facDate);
+        }
         // Ngay di tour chon tu ke hoach ngay (chi nhan neu nam trong thoi gian o)
         if (tourDate != null && !tourDate.isBefore(booking.getCheckInDate()) && !tourDate.isAfter(booking.getCheckOutDate())) {
             model.addAttribute("preselectTourDate", tourDate);

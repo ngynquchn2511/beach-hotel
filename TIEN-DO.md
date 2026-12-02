@@ -37,6 +37,11 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 02/12/2026 - Đặt spa / bàn từ trang Dịch vụ; sửa thời tiết
+- Chủ dự án: bấm «Spa & nhà hàng» ở kế hoạch ngày (thời tiết) ra trang Dịch vụ nhưng **không có chỗ nào để đặt spa**. Thiết kế giống luồng «Đặt tour này»: mỗi gói spa có nút **Đặt lịch**, khung Nhà hàng có nút **Đặt bàn** → `GET /customer/services/facility?kind=SPA|RESTAURANT&packageId=&date=` (bắt đăng nhập). Lọc đơn còn đặt được (`FacilityReservationService.canReserve`, chưa trả phòng); có `date` thì ưu tiên đơn có ngày đó trong thời gian ở. 1 đơn → vào thẳng trang đơn `?fac=&spaPackageId=&facDate=#spa-nha-hang` (chọn sẵn gói, điền sẵn ngày nếu nằm trong thời gian ở và chưa qua, viền nổi form đã chọn); nhiều đơn → trang chọn đơn `customer/choose-booking-for-facility.html`; chưa có đơn → gợi ý đặt phòng. Nút «Spa & nhà hàng» ở kế hoạch ngày mang `?date=` sang trang Dịch vụ (dòng «Bạn đang xem cho ngày …»). Sửa lời dẫn / hướng dẫn `svc.spa.*`, thêm `svc.fac.choose.*` song ngữ. Test `FacilityFromServicesIT`.
+- Thời tiết: ô ngày không còn bị cắt phần trên khi hover (dải ngày có chỗ cho ô nhích lên); lấy dự báo lỗi khi **chưa có dữ liệu** (vd. mạng chưa sẵn lúc vừa khởi động app) thử lại sau 20 giây thay vì ẩn khung 5 phút (`WeatherService.RETRY_WHEN_EMPTY`, test `WeatherIT`).
+- Toàn bộ 2.024 test qua.
+
 ### 01/12/2026 - «Gợi ý của tôi» ở trang Gợi ý phòng
 Chủ dự án: «đã có tài khoản và đã đặt phòng thì hiện thêm phòng đã đặt + gợi ý phòng; chưa đăng nhập hoặc chưa từng đặt thì chỉ hiện gợi ý; gợi ý có phòng rẻ, bình thường, đắt...». Không đổi cấu trúc DB.
 - `MySuggestionService.overview(customerId, pref)`; `RoomSuggestController` thêm model `mine`, `myName`. Trang `/rooms/suggest` (giữ nguyên form sở thích, kết quả có neo `#ket-qua`; khung thời tiết chuyển xuống cuối trang).
