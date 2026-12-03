@@ -43,13 +43,10 @@
         <div class="col-md-9">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
-                    <h3 class="fw-bold m-0">Trợ lý Sóng: khách hỏi gì?</h3>
-                    <div class="small text-muted" th:text="|${#temporals.format(r.from, 'dd/MM/yyyy')} – ${#temporals.format(r.to, 'dd/MM/yyyy')} · so với ${r.days} ngày trước đó|"></div>
+                    <h3 class="fw-bold m-0">Trợ lý Sóng: khách hỏi gì? <span class="text-muted fw-semibold" th:text="'· ' + ${period.label()}"></span></h3>
+                    <div class="small text-muted" th:text="'So với ' + ${period.previousName()} + ' (' + ${period.previous().label()} + ')'"></div>
                 </div>
-                <div class="vz-period">
-                    <a th:each="pd : ${periods}" th:href="@{/admin/chat-insights(days=${pd})}" th:text="|${pd} ngày|"
-                       th:style="${pd == days} ? 'background:#13395e;color:#fff !important;font-weight:700' : ''"></a>
-                </div>
+                <div th:replace="~{fragments/period :: picker(${period}, '/admin/chat-insights', 'ngay,thang,nam')}"></div>
             </div>
 
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
@@ -65,7 +62,7 @@
                             <span th:if="${r.prevQuestions > 0 or r.questions > 0}"
                                   th:class="${r.questionsDelta() >= 0} ? 'vz-up' : 'vz-down'"
                                   th:text="${r.questionsDelta() >= 0 ? '▲ ' : '▼ '} + ${T(java.lang.Math).abs(r.questionsDelta())}"></span>
-                            so với kỳ trước
+                            so với <th:block th:text="${period.previousName()}"></th:block>
                         </div>
                     </div>
                 </div>
@@ -149,7 +146,7 @@
 
             <div class="vz-card mt-3">
                 <div class="vz-head">
-                    <div><h5>Câu hỏi theo ngày</h5>
+                    <div><h5 th:text="'Câu hỏi theo ' + (${period.grain().name() == 'DAY'} ? 'giờ' : (${period.grain().name() == 'MONTH'} ? 'ngày' : 'tháng'))">Câu hỏi theo ngày</h5>
                         <div class="sub">Cột: câu Sóng trả lời được / chưa hiểu · đường: số cuộc trò chuyện</div></div>
                     <div class="vz-key">
                         <span><i style="background: var(--vz-blue)"></i>Sóng trả lời</span>
@@ -242,7 +239,7 @@
                             <span th:style="|width: ${p > 100 ? 100 : p}%; background: ${p >= 90 ? 'var(--vz-red)' : (p >= 70 ? 'var(--vz-amber)' : 'var(--vz-green)')}|"></span></div>
                     </div>
                     <div class="col-md-4">
-                        <div class="small text-muted" th:text="|${report.days} ngày qua|"></div>
+                        <div class="small text-muted" th:text="${period.label()}"></div>
                         <div class="fw-bold fs-5" th:text="|${ai.answers} câu AI trả lời|"></div>
                         <div class="small text-muted" th:text="'TB $' + ${#numbers.formatDecimal(ai.avgCostUsd(), 1, 4)} + ' / câu · tổng $' + ${#numbers.formatDecimal(ai.costUsd(), 1, 2)}"></div>
                     </div>
@@ -257,7 +254,7 @@
                     <span class="vz-pill bad" th:if="${ai.errors > 0}" th:text="|AI lỗi: ${ai.errors}|"></span>
                 </div>
                 <form sec:authorize="hasRole('ADMIN')" th:action="@{/admin/chat-insights/ai-settings}" method="post" class="row g-2 align-items-end mt-3 pt-3 border-top">
-                    <input type="hidden" name="days" th:value="${days}">
+                    <input type="hidden" name="ky" th:value="${period.grain().param}"><input type="hidden" name="ngay" th:value="${period.value()}">
                     <div class="col-6 col-md-2">
                         <div class="form-check form-switch mb-1">
                             <input class="form-check-input" type="checkbox" role="switch" id="aiEnabled" name="enabled" value="true" th:checked="${s.enabled}">
@@ -286,11 +283,11 @@
                     <div><h5>Khách chưa hài lòng</h5>
                         <div class="sub">Khách bấm «Chưa» khi Sóng hỏi lại và nói điều chưa ổn. Gọi / nhắn khách rồi đánh dấu đã xử lý.</div></div>
                     <div class="ci-tabs d-flex gap-1">
-                        <a th:href="@{/admin/chat-insights(days=${days}, status='open')} + '#gop-y'" th:classappend="${status == 'open'} ? 'on'"
+                        <a th:href="@{/admin/chat-insights(ky=${period.grain().param}, ngay=${period.value()}, status='open')} + '#gop-y'" th:classappend="${status == 'open'} ? 'on'"
                            th:text="|Chờ xử lý (${report.openFeedback})|"></a>
-                        <a th:href="@{/admin/chat-insights(days=${days}, status='handled')} + '#gop-y'" th:classappend="${status == 'handled'} ? 'on'"
+                        <a th:href="@{/admin/chat-insights(ky=${period.grain().param}, ngay=${period.value()}, status='handled')} + '#gop-y'" th:classappend="${status == 'handled'} ? 'on'"
                            th:text="|Đã xử lý (${handledCount})|"></a>
-                        <a th:href="@{/admin/chat-insights(days=${days}, status='all')} + '#gop-y'" th:classappend="${status == 'all'} ? 'on'">Tất cả</a>
+                        <a th:href="@{/admin/chat-insights(ky=${period.grain().param}, ngay=${period.value()}, status='all')} + '#gop-y'" th:classappend="${status == 'all'} ? 'on'">Tất cả</a>
                     </div>
                 </div>
 
@@ -326,13 +323,13 @@
                         <span th:text="|Đã xử lý ${#temporals.format(s.handledAt, 'dd/MM HH:mm')}${s.handledBy != null ? ' · ' + s.handledBy.fullName : ''}|"></span>
                         <span th:if="${s.staffNote != null}" class="text-muted" th:text="|: ${s.staffNote}|"></span>
                         <form th:action="@{/admin/chat-insights/{id}/reopen(id=${s.id})}" method="post" class="d-inline ms-2">
-                            <input type="hidden" name="days" th:value="${days}">
+                            <input type="hidden" name="ky" th:value="${period.grain().param}"><input type="hidden" name="ngay" th:value="${period.value()}">
                             <button class="btn btn-link btn-sm p-0">Mở lại</button>
                         </form>
                     </div>
                     <form th:unless="${s.handled}" th:action="@{/admin/chat-insights/{id}/handle(id=${s.id})}" method="post"
                           class="d-flex gap-2 mt-2">
-                        <input type="hidden" name="days" th:value="${days}">
+                        <input type="hidden" name="ky" th:value="${period.grain().param}"><input type="hidden" name="ngay" th:value="${period.value()}">
                         <input type="text" name="note" class="form-control form-control-sm" th:maxlength="${noteMax}"
                                placeholder="Ghi chú: đã gọi, đã gửi phòng phù hợp, đã giảm giá...">
                         <button class="btn btn-sm btn-success text-nowrap"><i class="bi bi-check2"></i> Đã liên hệ / xử lý</button>

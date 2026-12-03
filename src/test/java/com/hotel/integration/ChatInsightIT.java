@@ -177,6 +177,13 @@ class ChatInsightIT {
                 .andExpect(content().string(containsString("Muốn nói chuyện với nhân viên")))
                 .andExpect(content().string(containsString("Khach Hoi Song")));
 
+        mockMvc.perform(get("/admin/chat-insights").param("ky", "ngay").with(user(new CustomUserDetails(admin))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Câu hỏi theo giờ")))
+                .andExpect(content().string(containsString("class=\"rp-seg\"")));
+        var today = insightService.report(com.hotel.util.ReportPeriod.of(com.hotel.util.ReportPeriod.Grain.DAY, java.time.LocalDate.now()));
+        assertThat(today.dayLabels()).hasSize(24);
+        assertThat(today.dayQuestions().stream().mapToLong(Long::longValue).sum()).isEqualTo(today.questions());
         mockMvc.perform(post("/admin/chat-insights/" + sid + "/handle").with(csrf()).with(user(new CustomUserDetails(admin)))
                         .param("note", "Đã gọi điện tư vấn"))
                 .andExpect(status().is3xxRedirection());

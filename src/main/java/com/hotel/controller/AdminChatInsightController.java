@@ -19,8 +19,6 @@ import java.util.List;
 @RequestMapping("/admin/chat-insights")
 public class AdminChatInsightController {
 
-    private static final List<Integer> PERIODS = List.of(7, 30, 90);
-
     private final ChatInsightService service;
     private com.hotel.service.ChatAiService aiService;
 
@@ -41,7 +39,7 @@ public class AdminChatInsightController {
                              @RequestParam(required = false) Integer perUserDaily,
                              @RequestParam(required = false) Integer perMinute,
                              @RequestParam(required = false) Integer perHour,
-                             @RequestParam(defaultValue = "30") int days,
+                             @RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
                              @AuthenticationPrincipal CustomUserDetails principal, RedirectAttributes ra) {
         try {
             aiService.update(enabled, monthlyBudgetUsd, dailyBudgetUsd, perUserDaily, perMinute, perHour,
@@ -50,17 +48,18 @@ public class AdminChatInsightController {
         } catch (BusinessException e) {
             ra.addFlashAttribute("errorMessage", e.getMessage());
         }
-        return "redirect:/admin/chat-insights?days=" + days + "#tro-ly-ai";
+        return "redirect:" + back(ky, ngay) + "#tro-ly-ai";
     }
 
     @GetMapping
-    public String page(@RequestParam(defaultValue = "30") int days, @RequestParam(defaultValue = "open") String status,
+    public String page(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                       @RequestParam(defaultValue = "open") String status,
                        @RequestParam(defaultValue = "1") int page, Model model) {
-        int d = PERIODS.contains(days) ? days : 30;
+        // Bo chon ky chung: ngay (o theo gio) / thang (o theo ngay) / nam (o theo thang), mac dinh thang nay
+        com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, LocalDate.now());
         String st = List.of("open", "handled", "all").contains(status) ? status : "open";
-        model.addAttribute("report", service.report(d, LocalDate.now()));
-        model.addAttribute("days", d);
-        model.addAttribute("periods", PERIODS);
+        model.addAttribute("report", service.report(period));
+        model.addAttribute("period", period);
         model.addAttribute("status", st);
         model.addAttribute("feedbackPager", Pager.of(service.feedbacks(st), page, 10));
         model.addAttribute("handledCount", service.feedbacks("handled").size());
@@ -78,7 +77,7 @@ public class AdminChatInsightController {
 
     @PostMapping("/{id}/handle")
     public String handle(@PathVariable Long id, @RequestParam(required = false) String note,
-                         @RequestParam(defaultValue = "30") int days,
+                         @RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
                          @AuthenticationPrincipal CustomUserDetails principal, RedirectAttributes ra) {
         try {
             service.handle(id, principal == null ? null : principal.getUser(), note);
@@ -86,7 +85,7 @@ public class AdminChatInsightController {
         } catch (BusinessException e) {
             ra.addFlashAttribute("errorMessage", e.getMessage());
         }
-        return "redirect:/admin/chat-insights?days=" + days + "#gop-y";
+        return "redirect:" + back(ky, ngay) + "#gop-y";
     }
 
     @PostMapping("/{id}/reopen")
@@ -94,5 +93,12 @@ public class AdminChatInsightController {
         service.reopen(id);
         ra.addFlashAttribute("successMessage", "Đã mở lại góp ý");
         return "redirect:/admin/chat-insights?days=" + days + "&status=handled#gop-y";
+    }
+
+    private static String back(String ky, String ngay) {
+        return org.springframework.web.util.UriComponentsBuilder.fromPath("/admin/chat-insights")
+                .queryParamIfPresent("ky", java.util.Optional.ofNullable(ky).filter(x -> !x.isBlank()))
+                .queryParamIfPresent("ngay", java.util.Optional.ofNullable(ngay).filter(x -> !x.isBlank()))
+                .encode().toUriString();
     }
 }

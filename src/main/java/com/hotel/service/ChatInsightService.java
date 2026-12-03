@@ -262,6 +262,55 @@ public class ChatInsightService {
     public Report report(int days, LocalDate today) {
         int d = days <= 0 ? 30 : Math.min(days, 365);
         LocalDate from = today.minusDays(d - 1L);
+        List<LocalDateTime[]> cells = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (LocalDate day = from; !day.isAfter(today); day = day.plusDays(1)) {
+            cells.add(new LocalDateTime[]{day.atStartOfDay(), day.plusDays(1).atStartOfDay()});
+            labels.add(day.format(DateTimeFormatter.ofPattern("dd/MM")));
+        }
+        return report(d, from, today, from.minusDays(d).atStartOfDay(), cells, labels);
+    }
+
+    // Theo ky chung: ngay -> o theo gio, thang -> o theo ngay, nam -> o theo thang; so voi ky lien truoc
+    @Transactional(readOnly = true)
+    public Report report(com.hotel.util.ReportPeriod period) {
+        List<LocalDateTime[]> cells = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        switch (period.grain()) {
+            case DAY -> {
+                for (int h = 0; h < 24; h++) {
+                    LocalDateTime t = period.from().atTime(h, 0);
+                    cells.add(new LocalDateTime[]{t, t.plusHours(1)});
+                    labels.add(h + "h");
+                }
+            }
+            case MONTH -> {
+                for (LocalDate day = period.from(); day.isBefore(period.toExclusive()); day = day.plusDays(1)) {
+                    cells.add(new LocalDateTime[]{day.atStartOfDay(), day.plusDays(1).atStartOfDay()});
+                    labels.add(day.format(DateTimeFormatter.ofPattern("dd/MM")));
+                }
+            }
+            case YEAR -> {
+                for (int m = 1; m <= 12; m++) {
+                    LocalDate day = period.from().withMonth(m);
+                    cells.add(new LocalDateTime[]{day.atStartOfDay(), day.plusMonths(1).atStartOfDay()});
+                    labels.add("T" + m);
+                }
+            }
+        }
+        return report((int) period.days(), period.from(), period.to(), period.previous().from().atStartOfDay(), cells, labels);
+    }
+
+    private static int cellOf(List<LocalDateTime[]> cells, LocalDateTime t) {
+        for (int i = 0; i < cells.size(); i++) {
+            if (!t.isBefore(cells.get(i)[0]) && t.isBefore(cells.get(i)[1])) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private Report report(int d, LocalDate from, LocalDate today, LocalDateTime prevStart, List<LocalDateTime[]> cells, List<String> labels) {
         LocalDateTime start = from.atStartOfDay();
         LocalDateTime end = today.plusDays(1).atStartOfDay();
         List<ChatQuestion> raw = questionRepository.findByAskedAtGreaterThanEqualAndAskedAtLessThan(start, end);
@@ -270,7 +319,6 @@ public class ChatInsightService {
         List<ChatSession> ss = sessionRepository.findByStartedAtGreaterThanEqualAndStartedAtLessThan(start, end);
 
         // Ky truoc cung do dai de so sanh
-        LocalDateTime prevStart = start.minusDays(d);
         long prevQuestions = questionRepository.findByAskedAtGreaterThanEqualAndAskedAtLessThan(prevStart, start).stream()
                 .filter(q -> !q.isBlocked()).count();
         List<ChatSession> prevSessions = sessionRepository.findByStartedAtGreaterThanEqualAndStartedAtLessThan(prevStart, start);
@@ -313,26 +361,23 @@ public class ChatInsightService {
         List<Count> topQuestions = groupQuestions(qs.stream().filter(q -> q.isAnswered() && !isSmallTalk(q)).toList(), 10);
         List<Count> topUnanswered = groupQuestions(qs.stream().filter(q -> !q.isAnswered()).toList(), 10);
 
-        // Theo ngay
-        List<String> labels = new ArrayList<>();
+        // Theo o cua ky (gio / ngay / thang)
         List<Long> dq = new ArrayList<>();
         List<Long> du = new ArrayList<>();
         List<Long> dsn = new ArrayList<>();
-        Map<LocalDate, long[]> perDay = new HashMap<>();
+        Map<Integer, long[]> perDay = new HashMap<>();
         for (ChatQuestion q : qs) {
-            long[] a = perDay.computeIfAbsent(q.getAskedAt().toLocalDate(), k -> new long[3]);
+            long[] a = perDay.computeIfAbsent(cellOf(cells, q.getAskedAt()), k -> new long[3]);
             a[0]++;
             if (!q.isAnswered()) {
                 a[1]++;
             }
         }
         for (ChatSession s : ss) {
-            perDay.computeIfAbsent(s.getStartedAt().toLocalDate(), k -> new long[3])[2]++;
+            perDay.computeIfAbsent(cellOf(cells, s.getStartedAt()), k -> new long[3])[2]++;
         }
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM");
-        for (LocalDate day = from; !day.isAfter(today); day = day.plusDays(1)) {
+        for (int day = 0; day < cells.size(); day++) {
             long[] a = perDay.getOrDefault(day, new long[3]);
-            labels.add(day.format(fmt));
             dq.add(a[0]);
             du.add(a[1]);
             dsn.add(a[2]);
@@ -347,17 +392,17 @@ public class ChatInsightService {
         }
         String busiest = qs.isEmpty() ? "–" : String.format("%02d:00 – %02d:00", peak, (peak + 1) % 24);
 
-        Map<LocalDate, long[]> aiDay = new HashMap<>();
+        Map<Integer, long[]> aiDay = new HashMap<>();
         for (ChatQuestion q : raw) {
             if (q.isAiAnswer() || q.getAiCostMicro() != null) {
-                long[] a = aiDay.computeIfAbsent(q.getAskedAt().toLocalDate(), k -> new long[2]);
+                long[] a = aiDay.computeIfAbsent(cellOf(cells, q.getAskedAt()), k -> new long[2]);
                 a[0] += q.isAiAnswer() ? 1 : 0;
                 a[1] += q.getAiCostMicro() == null ? 0 : q.getAiCostMicro();
             }
         }
         List<Double> dayCost = new ArrayList<>();
         List<Long> dayAi = new ArrayList<>();
-        for (LocalDate day = from; !day.isAfter(today); day = day.plusDays(1)) {
+        for (int day = 0; day < cells.size(); day++) {
             long[] a = aiDay.getOrDefault(day, new long[2]);
             dayAi.add(a[0]);
             dayCost.add(Math.round(a[1] / 100.0) / 10_000.0);
