@@ -108,8 +108,11 @@ public class AdminStaffShiftController {
     // Cham cong cua chinh minh (thang dang chon)
     @GetMapping("/admin/attendance/me")
     public String mine(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
+                       @RequestParam(required = false) String ngay,
                        @AuthenticationPrincipal CustomUserDetails user, Model model) {
-        YearMonth m = month != null ? month : YearMonth.now();
+        // Bo chon ky chung kieu chi Thang (?ky=thang&ngay=yyyy-MM); ?month= giu cho link cu
+        YearMonth m = month != null ? month : com.hotel.util.ReportPeriod.parse("thang", ngay, com.hotel.util.ReportPeriod.Grain.MONTH, LocalDate.now()).yearMonth();
+        model.addAttribute("period", com.hotel.util.ReportPeriod.month(m));
         List<Attendance> list = service.attendances(m.atDay(1), m.atEndOfMonth(), user.getUser().getId());
         model.addAttribute("month", m);
         model.addAttribute("list", list);
@@ -135,8 +138,10 @@ public class AdminStaffShiftController {
     // Bang cham cong toan bo nhan vien (ADMIN)
     @GetMapping("/admin/attendance")
     public String all(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
-                      @RequestParam(required = false) Long staffId, @RequestParam(defaultValue = "1") int page, Model model) {
-        YearMonth m = month != null ? month : YearMonth.now();
+                      @RequestParam(required = false) Long staffId, @RequestParam(defaultValue = "1") int page,
+                      @RequestParam(required = false) String ngay, Model model) {
+        YearMonth m = month != null ? month : com.hotel.util.ReportPeriod.parse("thang", ngay, com.hotel.util.ReportPeriod.Grain.MONTH, LocalDate.now()).yearMonth();
+        model.addAttribute("period", com.hotel.util.ReportPeriod.month(m));
         List<Attendance> list = service.attendances(m.atDay(1), m.atEndOfMonth(), staffId);
         Pager<Attendance> pager = Pager.of(list, page, PaginationUtil.DEFAULT_PAGE_SIZE);
         model.addAttribute("month", m);

@@ -63,8 +63,11 @@ public class AdminInsightController {
     }
 
     @GetMapping
-    public String page(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, Model model) {
-        YearMonth m = month != null ? month : YearMonth.now();
+    public String page(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
+                       @RequestParam(required = false) String ngay, Model model) {
+        // Phan tich theo thang (nhan dinh, AI): bo chon ky chung kieu chi Thang; ?month= giu cho link cu
+        YearMonth m = month != null ? month : com.hotel.util.ReportPeriod.parse("thang", ngay, com.hotel.util.ReportPeriod.Grain.MONTH, java.time.LocalDate.now()).yearMonth();
+        model.addAttribute("period", com.hotel.util.ReportPeriod.month(m));
         ProfitService.Report report = profitService.report(m);
         ProfitService.MonthPnl pnl = report.current();
         model.addAttribute("charts", charts(report));

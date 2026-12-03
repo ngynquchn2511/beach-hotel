@@ -61,11 +61,8 @@
                         <span th:text="${#lists.isEmpty(recipients)} ? 'chưa có người nhận' : ${#strings.listJoin(recipients, ', ')}"></span>
                         <span th:unless="${mailConfigured}" class="text-danger">(chưa cấu hình mail)</span></p>
                 </div>
-                <div class="d-flex gap-2 no-print">
-                    <form method="get" class="d-flex gap-2">
-                        <input type="date" name="day" class="form-control form-control-sm" th:value="${day}">
-                        <button class="btn btn-sm btn-outline-primary">Xem</button>
-                    </form>
+                <div class="d-flex gap-2 no-print align-items-center flex-wrap">
+                    <div th:replace="~{fragments/period :: picker(${period}, '/admin/reports/daily', 'ngay')}"></div>
                     <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i></button>
                     <form sec:authorize="hasRole('ADMIN')" method="post" th:action="@{/admin/reports/daily/send(day=${day})}">
                         <button class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-envelope me-1"></i>Gửi email ngay</button>

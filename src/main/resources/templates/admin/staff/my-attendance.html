@@ -24,10 +24,7 @@
                     <p class="text-muted small mb-0">Hệ thống tự ghi giờ vào khi bạn mở cổng quản trị và giờ ra theo lần thao tác cuối.
                         Làm từ 4 tiếng trở lên tính 1 công, ít hơn tính nửa công.</p>
                 </div>
-                <form method="get" class="d-flex gap-2">
-                    <input type="month" name="month" class="form-control form-control-sm" th:value="${month}">
-                    <button class="btn btn-sm btn-outline-primary">Xem</button>
-                </form>
+                <div th:replace="~{fragments/period :: picker(${period}, '/admin/attendance/me', 'thang')}"></div>
             </div>
 
             <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>

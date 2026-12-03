@@ -28,8 +28,11 @@ public class AdminDailyReportController {
     }
 
     @GetMapping
-    public String page(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day, Model model) {
-        LocalDate d = day != null ? day : LocalDate.now();
+    public String page(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day,
+                       @RequestParam(required = false) String ngay, Model model) {
+        // Bo chon ky chung kieu chi Ngay (?ky=ngay&ngay=yyyy-MM-dd); ?day= giu cho link cu
+        LocalDate d = day != null ? day : com.hotel.util.ReportPeriod.parse("ngay", ngay, com.hotel.util.ReportPeriod.Grain.DAY, LocalDate.now()).from();
+        model.addAttribute("period", com.hotel.util.ReportPeriod.of(com.hotel.util.ReportPeriod.Grain.DAY, d));
         model.addAttribute("day", d);
         model.addAttribute("report", reportService.build(d));
         model.addAttribute("recipients", reportService.recipients());

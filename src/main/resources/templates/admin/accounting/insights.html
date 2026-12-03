@@ -29,14 +29,13 @@
         <div class="col-md-9">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
                 <div>
-                    <h3 class="fw-bold mb-1">Phân tích quản trị tháng <span th:text="${month.monthValue} + '/' + ${month.year}"></span></h3>
+                    <h3 class="fw-bold mb-1">Phân tích quản trị <span class="text-muted fw-semibold" th:text="'· ' + ${period.label()}"></span></h3>
                     <p class="text-muted small mb-0">Nhận định tự động từ số liệu lãi lỗ, công suất, hủy phòng - kèm phân tích và hỏi đáp bằng AI.</p>
                 </div>
-                <form method="get" class="d-flex gap-2">
-                    <input type="month" name="month" class="form-control form-control-sm" th:value="${month}">
-                    <button class="btn btn-sm btn-outline-primary">Xem</button>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <div th:replace="~{fragments/period :: picker(${period}, '/admin/accounting/insights', 'thang')}"></div>
                     <a class="btn btn-sm btn-outline-secondary text-nowrap" th:href="@{/admin/accounting/pnl(month=${month})}"><i class="bi bi-graph-up me-1"></i>Lãi lỗ</a>
-                </form>
+                </div>
                 <form method="post" th:action="@{/admin/accounting/insights/email(month=${month})}">
                     <button class="btn btn-sm btn-outline-primary text-nowrap" title="Tự gửi sáng ngày 1 hằng tháng"><i class="bi bi-envelope me-1"></i>Gửi email báo cáo tháng</button>
                 </form>

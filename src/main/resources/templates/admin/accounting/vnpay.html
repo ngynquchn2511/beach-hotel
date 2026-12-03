@@ -30,16 +30,15 @@
         <div class="col-md-9">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
                 <div>
-                    <h3 class="fw-bold mb-1">Đối soát VNPay</h3>
+                    <h3 class="fw-bold mb-1">Đối soát VNPay <span class="text-muted fw-semibold" th:text="'· ' + ${period.label()}"></span></h3>
                     <p class="text-muted small mb-0">Giao dịch VNPay hệ thống ghi nhận trong ngày (cọc đơn, cọc đoàn, thẻ quà tặng, hoàn cọc).
                         Tải sao kê từ cổng merchant VNPay lên để so khớp từng mã giao dịch.</p>
                 </div>
-                <form method="get" class="d-flex gap-2 align-items-end">
-                    <input type="date" name="day" class="form-control form-control-sm" th:value="${day}">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Xem</button>
-                    <a class="btn btn-sm btn-success text-nowrap" th:href="@{/admin/accounting/vnpay.xlsx(day=${day})}">
-                        <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
-                </form>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <div th:replace="~{fragments/period :: picker(${period}, '/admin/accounting/vnpay', 'ngay')}"></div>
+                    <a class="btn btn-sm btn-outline-success text-nowrap" th:href="@{/admin/accounting/vnpay.xlsx(day=${day})}">
+                        <i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+                </div>
             </div>
 
             <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>

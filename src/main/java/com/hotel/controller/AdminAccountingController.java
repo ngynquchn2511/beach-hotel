@@ -62,8 +62,11 @@ public class AdminAccountingController {
 
     @GetMapping("/vnpay")
     public String vnpay(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day,
-                        @RequestParam(defaultValue = "1") int page, Model model) {
-        LocalDate d = day != null ? day : LocalDate.now().minusDays(1);
+                        @RequestParam(defaultValue = "1") int page, @RequestParam(required = false) String ngay,
+                        @RequestParam(required = false) String ky, Model model) {
+        // Mac dinh hom qua (sao ke VNPay co sau 1 ngay); bo chon ky chung kieu chi Ngay ("Hom nay" gui ky ma khong co ngay)
+        LocalDate d = day != null ? day : ngay != null || ky != null ? com.hotel.util.ReportPeriod.parse("ngay", ngay, com.hotel.util.ReportPeriod.Grain.DAY, LocalDate.now()).from()
+                : LocalDate.now().minusDays(1);
         fillVnpay(model, d, page);
         return "admin/accounting/vnpay";
     }
@@ -112,6 +115,7 @@ public class AdminAccountingController {
     }
 
     private void fillVnpay(Model model, LocalDate day, int page) {
+        model.addAttribute("period", com.hotel.util.ReportPeriod.of(com.hotel.util.ReportPeriod.Grain.DAY, day));
         var txns = accountingService.vnpayDay(day);
         model.addAttribute("day", day);
         model.addAttribute("dayLabel", day.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));

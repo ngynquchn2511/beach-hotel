@@ -24,14 +24,16 @@
                     <p class="text-muted small mb-0">Tự động: giờ vào = lần đầu mở cổng quản trị trong ngày, giờ ra = lần thao tác cuối (hoặc lúc bấm «Kết thúc ca»).
                         Từ 4 tiếng = 1 công, ít hơn = nửa công. Sửa số công khi cần (bắt buộc ghi lý do).</p>
                 </div>
-                <form method="get" class="d-flex gap-2">
-                    <select name="staffId" class="form-select form-select-sm">
-                        <option value="">Tất cả nhân viên</option>
-                        <option th:each="u : ${staffList}" th:value="${u.id}" th:text="${u.fullName}" th:selected="${u.id == staffId}"></option>
-                    </select>
-                    <input type="month" name="month" class="form-control form-control-sm" th:value="${month}">
-                    <button class="btn btn-sm btn-outline-primary">Xem</button>
-                </form>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <div th:replace="~{fragments/period :: picker(${period}, '/admin/attendance', 'thang')}"></div>
+                    <form method="get" class="d-flex gap-2">
+                        <input type="hidden" name="month" th:value="${month}">
+                        <select name="staffId" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Nhân viên">
+                            <option value="">Tất cả nhân viên</option>
+                            <option th:each="u : ${staffList}" th:value="${u.id}" th:text="${u.fullName}" th:selected="${u.id == staffId}"></option>
+                        </select>
+                    </form>
+                </div>
             </div>
 
             <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
