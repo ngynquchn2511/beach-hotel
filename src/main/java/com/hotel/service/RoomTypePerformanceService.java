@@ -64,8 +64,13 @@ public class RoomTypePerformanceService {
 
     @Transactional(readOnly = true)
     public List<Row> month(YearMonth m) {
-        LocalDate from = m.atDay(1);
-        LocalDate to = m.plusMonths(1).atDay(1);
+        return range(m.atDay(1), m.plusMonths(1).atDay(1));
+    }
+
+    // Khoang [from, to): 1 ngay / 1 thang / 1 nam (bo chon ky trang Lai lo)
+    @Transactional(readOnly = true)
+    public List<Row> range(LocalDate from, LocalDate to) {
+        long days = ChronoUnit.DAYS.between(from, to);
         Map<Long, RoomType> types = new LinkedHashMap<>();
         Map<Long, Integer> roomsPerType = new HashMap<>();
         for (Room r : roomRepository.findAll()) {
@@ -110,7 +115,7 @@ public class RoomTypePerformanceService {
         for (Map.Entry<Long, RoomType> t : types.entrySet()) {
             long sold = nights.getOrDefault(t.getKey(), new long[1])[0];
             int rooms = roomsPerType.get(t.getKey());
-            rows.add(new Row(t.getValue(), rooms, sold, (long) rooms * m.lengthOfMonth(), revenue.getOrDefault(t.getKey(), BigDecimal.ZERO),
+            rows.add(new Row(t.getValue(), rooms, sold, (long) rooms * days, revenue.getOrDefault(t.getKey(), BigDecimal.ZERO),
                     services.getOrDefault(t.getKey(), BigDecimal.ZERO),
                     perNight.multiply(BigDecimal.valueOf(sold)).add(serviceCost.getOrDefault(t.getKey(), BigDecimal.ZERO))));
         }

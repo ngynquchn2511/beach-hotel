@@ -26,17 +26,35 @@
         .pl-nav a { font-size: .78rem; padding: .2rem .7rem; border-radius: 999px; border: 1.5px solid #d6ebf8; background: #fff; color: #13395e; text-decoration: none; font-weight: 600; }
         .pl-nav a:hover { border-color: #3d9bd6; background: #e8f5fd; }
 
-        /* 1 hang the */
-        .pl-kpis { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(138px, 1fr); gap: .75rem;
-            overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 1rem; scroll-snap-type: x proximity; }
-        .pl-kpi { background: #fff; border-radius: .9rem; box-shadow: 0 1px 3px rgba(19,57,94,.12); padding: .8rem .9rem; scroll-snap-align: start;
-            display: flex; flex-direction: column; gap: .15rem; min-width: 0; border-top: 3px solid var(--kc, #3d9bd6); }
-        .pl-kpi .lbl { color: #6c7a89; font-size: .74rem; font-weight: 600; white-space: nowrap; }
-        .pl-kpi .val { font-size: 1.35rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; color: #13395e; }
+        .pl-top { display: flex; justify-content: space-between; align-items: center; gap: .75rem 1.25rem; flex-wrap: wrap; margin-bottom: .35rem; }
+        .pl-desc { margin: 0 0 1rem; max-width: 80ch; }
+        .pl-top > div:first-child { min-width: 0; } .pl-top h3 { margin: 0 !important; }
+        .pl-tools { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+
+        /* 4 the chinh: chia deu, man hep 2 cot - khong cuon ngang, chu khong bi cat */
+        .pl-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin-bottom: .75rem; }
+        @media (max-width: 1199.98px) { .pl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .pl-kpi { background: #fff; border-radius: .9rem; box-shadow: 0 1px 3px rgba(19,57,94,.12); padding: .85rem 1rem;
+            display: flex; flex-direction: column; gap: .2rem; min-width: 0; border-top: 3px solid var(--kc, #3d9bd6); }
+        .pl-kpi .lbl { color: #6c7a89; font-size: .76rem; font-weight: 600; display: flex; align-items: center; gap: .35rem; }
+        .pl-kpi .val { font-size: 1.6rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; color: #13395e; letter-spacing: -.01em; }
         .pl-kpi .val.neg { color: #c23d58; } .pl-kpi .val.pos { color: #1d7a4c; }
-        .pl-kpi .sub { color: #6c7a89; font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .pl-kpi .bar { height: 5px; border-radius: 3px; background: #edf3f8; overflow: hidden; margin: .2rem 0; }
+        .pl-kpi .sub { color: #6c7a89; font-size: .74rem; }
+        .pl-kpi .chg { font-size: .74rem; color: #6c7a89; line-height: 1.35; }
+        .pl-kpi .chg b { font-weight: 700; font-variant-numeric: tabular-nums; }
+        .pl-kpi .chg.up b { color: #1d7a4c; } .pl-kpi .chg.down b { color: #c23d58; }
+        .pl-kpi .bar { height: 6px; border-radius: 3px; background: #edf3f8; overflow: hidden; margin: .25rem 0 .1rem; }
         .pl-kpi .bar > i { display: block; height: 100%; background: var(--kc, #3d9bd6); }
+
+        /* Dai chi so phong: 1 khoi, o chia bang vach mong */
+        .pl-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); background: #fff; border-radius: .9rem;
+            box-shadow: 0 1px 3px rgba(19,57,94,.12); margin-bottom: 1rem; overflow: hidden; }
+        .pl-metrics > div { padding: .6rem .9rem; border-left: 1px solid #edf2f6; display: flex; flex-direction: column; min-width: 0; }
+        .pl-metrics > div:first-child { border-left: 0; }
+        .pl-metrics span { font-size: .72rem; font-weight: 700; color: #6c7a89; letter-spacing: .04em; }
+        .pl-metrics b { font-size: 1.05rem; color: #13395e; font-variant-numeric: tabular-nums; }
+        .pl-metrics b.neg { color: #c23d58; }
+        .pl-metrics small { font-size: .7rem; color: #8a99a8; }
 
         /* So voi ke hoach: bang thanh muc dat */
         .pl-plan td { vertical-align: middle; }
@@ -54,15 +72,16 @@
         .pl-sub { color: #6c7a89; font-size: .78rem; }
         .pl-body { flex: 1 1 0; min-height: 0; display: flex; gap: 1.25rem; }
         .pl-chart { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; }
-        .pl-side { flex: 0 0 250px; overflow-y: auto; min-height: 0; }
+        .pl-side { flex: 0 0 280px; overflow-y: auto; min-height: 0; }
         .pl-facts { list-style: none; margin: 0; padding: 0; font-size: .85rem; }
         .pl-facts li { display: flex; justify-content: space-between; gap: .75rem; padding: .45rem 0; border-bottom: 1px dashed #e3e9ef; }
         .pl-facts li:last-child { border-bottom: 0; }
         .pl-facts .k { color: #6c7a89; }
         .pl-facts .v { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
         .pl-facts li.tot { border-bottom: 1px solid #cfdbe6; }
+        .pl-facts li.stack { display: block; } .pl-facts li.stack .v { display: block; text-align: left; white-space: normal; margin-top: .15rem; }
         .pl-facts li.tot .k { color: #13395e; font-weight: 700; }
-        .pl-facts li.big .v { font-size: 1.25rem; }
+        .pl-facts li.big .v { font-size: 1.15rem; }
         .pl-facts .neg { color: #c23d58; } .pl-facts .pos { color: #1d7a4c; }
         .pl-facts .note { display: block; font-size: .72rem; color: #6c7a89; font-weight: 400; }
 
@@ -80,30 +99,27 @@
 
 <div th:replace="~{fragments/header :: header}"></div>
 
-<main class="container py-5 pl" th:with="r=${report}, c=${report.current}, p=${report.previous}, y=${report.lastYear},
-        H=${T(com.hotel.controller.AdminProfitController)}">
+<main class="container py-5 pl" th:with="r=${report}, c=${report.current}, p=${report.previous}, y=${report.compare},
+        H=${T(com.hotel.controller.AdminProfitController)}, P=${period}">
     <div class="row g-4">
         <div class="col-md-3">
             <div th:replace="~{fragments/admin-sidebar :: sidebar}"></div>
         </div>
 
         <div class="col-md-9">
-            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+            <div class="pl-top">
                 <div>
-                    <h3 class="fw-bold mb-1">Lãi lỗ tháng <span th:text="${month.monthValue} + '/' + ${month.year}"></span></h3>
-                    <p class="text-muted small mb-0">Doanh thu ghi nhận theo đêm ở / ngày phát sinh dịch vụ (không tính tiền bán thẻ quà tặng).
-                        Chi phí = giá vốn dịch vụ + chi phí mỗi phòng-đêm + phí cổng thanh toán + chi phí vận hành.</p>
+                    <h3 class="fw-bold mb-1">Lãi lỗ <span class="text-muted fw-semibold" th:text="'· ' + ${P.label()}"></span></h3>
                 </div>
-                <div class="d-flex gap-2 align-items-center flex-wrap">
-                    <form method="get" class="vz-period" aria-label="Chọn tháng">
-                        <a th:href="@{/admin/accounting/pnl(month=${month.minusMonths(1)})}" title="Tháng trước"><i class="bi bi-chevron-left"></i></a>
-                        <input type="month" name="month" th:value="${month}" onchange="this.form.submit()" aria-label="Tháng">
-                        <a th:href="@{/admin/accounting/pnl(month=${month.plusMonths(1)})}" title="Tháng sau"><i class="bi bi-chevron-right"></i></a>
-                    </form>
-                    <a class="btn btn-sm btn-success text-nowrap" th:href="@{/admin/accounting/pnl/export(month=${month})}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
-                    <a class="btn btn-sm btn-primary text-nowrap" th:href="@{/admin/accounting/insights(month=${month})}"><i class="bi bi-stars me-1"></i>Phân tích</a>
+                <div class="pl-tools">
+                    <div th:replace="~{fragments/period :: picker(${P}, '/admin/accounting/pnl', 'ngay,thang,nam')}"></div>
+                    <a class="btn btn-sm btn-outline-success text-nowrap" th:href="@{/admin/accounting/pnl/export(ky=${P.grain().param}, ngay=${P.value()})}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+                    <a class="btn btn-sm btn-outline-primary text-nowrap" th:href="@{/admin/accounting/insights(month=${month})}"><i class="bi bi-stars me-1"></i>Phân tích</a>
                 </div>
             </div>
+                    <p class="text-muted small pl-desc">Doanh thu ghi nhận theo đêm ở / ngày phát sinh dịch vụ (không tính tiền bán thẻ quà tặng).
+                        Chi phí = giá vốn dịch vụ + chi phí mỗi phòng-đêm + phí cổng thanh toán + chi phí vận hành<span th:if="${P.grain().name() == 'DAY'}">
+                        (chi phí vận hành nhập theo tháng được chia đều theo ngày)</span>.</p>
 
             <div class="alert alert-warning small" th:unless="${hasCosts}">
                 <i class="bi bi-exclamation-triangle me-1"></i>Chưa có chi phí nào - lãi đang bằng doanh thu.
@@ -113,58 +129,53 @@
             <nav class="pl-nav" aria-label="Đi tới phần">
                 <a href="#ke-hoach">Kế hoạch</a>
                 <a href="#doanh-thu-den-lai">Từ doanh thu đến lãi</a>
-                <a href="#12-thang">12 tháng</a>
+                <a href="#xu-huong" th:text="${P.trendTitle()}">Xu hướng</a>
                 <a href="#loai-phong" th:unless="${#lists.isEmpty(roomTypes)}">Loại phòng</a>
                 <a href="#bang-lai-lo">Bảng lãi lỗ</a>
             </nav>
 
-            <!-- ===== 1 hang the ===== -->
+            <!-- ===== The so lieu: 4 the chinh (tu xuong dong, khong cuon ngang) + dai chi so phong ===== -->
             <div class="pl-kpis">
-                <div class="pl-kpi" th:style="'--kc:' + (${c.operatingProfit.signum() < 0} ? '#c23d58' : '#2a9d6a')">
-                    <div class="lbl"><i class="bi bi-cash-stack me-1"></i>Lãi vận hành (GOP)</div>
-                    <div class="val" th:classappend="${c.operatingProfit.signum() < 0} ? 'neg' : 'pos'"
-                         th:text="${#numbers.formatDecimal(c.operatingProfit, 1, 'POINT', 0, 'COMMA')}"></div>
-                    <div class="sub" th:text="'Biên ' + ${c.margin} + '% · ' + (${r.vsPrevious.marginPoints >= 0} ? '+' : '') + ${r.vsPrevious.marginPoints} + ' điểm'"></div>
-                    <div class="sub"><span th:replace="~{fragments/delta :: delta(${r.vsPrevious.profit}, 'tháng trước', false)}"></span></div>
+                <div class="pl-kpi" th:with="dp=${c.operatingProfit.subtract(p.operatingProfit)}"
+                     th:style="'--kc:' + (${c.operatingProfit.signum() < 0} ? '#c23d58' : '#2a9d6a')"
+                     th:title="${#numbers.formatDecimal(c.operatingProfit, 1, 'POINT', 0, 'COMMA')} + ' đ'">
+                    <div class="lbl"><i class="bi bi-cash-stack"></i>Lãi vận hành</div>
+                    <div class="val" th:classappend="${c.operatingProfit.signum() < 0} ? 'neg' : 'pos'" th:text="${H.money(c.operatingProfit)}"></div>
+                    <div class="sub" th:text="${c.operatingProfit.signum() < 0} ? 'Đang lỗ · biên ' + ${c.margin} + '%' : 'Biên lợi nhuận ' + ${c.margin} + '%'"></div>
+                    <div class="chg" th:classappend="${dp.signum() >= 0} ? 'up' : 'down'">
+                        <b th:text="(${dp.signum() >= 0} ? '▲ ' : '▼ ') + ${H.signedMoney(dp)}"></b> <span th:text="'so với ' + ${P.previousName()}"></span></div>
                 </div>
-                <div class="pl-kpi" style="--kc:#3d9bd6">
-                    <div class="lbl"><i class="bi bi-arrow-down-left me-1"></i>Doanh thu</div>
-                    <div class="val" th:text="${#numbers.formatDecimal(c.totalRevenue, 1, 'POINT', 0, 'COMMA')}"></div>
-                    <div class="sub"><span th:replace="~{fragments/delta :: delta(${r.vsPrevious.revenue}, 'tháng trước', false)}"></span></div>
-                    <div class="sub"><span th:replace="~{fragments/delta :: delta(${r.vsLastYear.revenue}, 'cùng kỳ', false)}"></span></div>
+                <div class="pl-kpi" style="--kc:#3d9bd6" th:title="${#numbers.formatDecimal(c.totalRevenue, 1, 'POINT', 0, 'COMMA')} + ' đ'">
+                    <div class="lbl"><i class="bi bi-arrow-down-left"></i>Doanh thu</div>
+                    <div class="val" th:text="${H.money(c.totalRevenue)}"></div>
+                    <div class="chg" th:if="${r.vsPrevious.revenue != null and r.vsPrevious.revenue < 1000 and r.vsPrevious.revenue > -1000}" th:classappend="${r.vsPrevious.revenue >= 0} ? 'up' : 'down'">
+                        <b th:text="(${r.vsPrevious.revenue >= 0} ? '▲ +' : '▼ ') + ${r.vsPrevious.revenue} + '%'"></b> <span th:text="'so với ' + ${P.previousName()}"></span></div>
+                    <div class="chg" th:if="${r.vsCompare.revenue != null and r.vsCompare.revenue < 1000 and r.vsCompare.revenue > -1000}" th:classappend="${r.vsCompare.revenue >= 0} ? 'up' : 'down'">
+                        <b th:text="(${r.vsCompare.revenue >= 0} ? '▲ +' : '▼ ') + ${r.vsCompare.revenue} + '%'"></b> <span th:text="'so với ' + ${P.compareName()}"></span></div>
                 </div>
-                <div class="pl-kpi" style="--kc:#e0607a">
-                    <div class="lbl"><i class="bi bi-arrow-up-right me-1"></i>Chi phí</div>
-                    <div class="val" th:text="${#numbers.formatDecimal(c.totalCost, 1, 'POINT', 0, 'COMMA')}"></div>
-                    <div class="sub"><span th:replace="~{fragments/delta :: delta(${r.vsPrevious.cost}, 'tháng trước', true)}"></span></div>
-                    <div class="sub"><span th:replace="~{fragments/delta :: delta(${r.vsLastYear.cost}, 'cùng kỳ', true)}"></span></div>
+                <div class="pl-kpi" style="--kc:#e0607a" th:title="${#numbers.formatDecimal(c.totalCost, 1, 'POINT', 0, 'COMMA')} + ' đ'">
+                    <div class="lbl"><i class="bi bi-arrow-up-right"></i>Chi phí</div>
+                    <div class="val" th:text="${H.money(c.totalCost)}"></div>
+                    <!-- chi phi tang la xau -> do -->
+                    <div class="chg" th:if="${r.vsPrevious.cost != null and r.vsPrevious.cost < 1000 and r.vsPrevious.cost > -1000}" th:classappend="${r.vsPrevious.cost <= 0} ? 'up' : 'down'">
+                        <b th:text="(${r.vsPrevious.cost >= 0} ? '▲ +' : '▼ ') + ${r.vsPrevious.cost} + '%'"></b> <span th:text="'so với ' + ${P.previousName()}"></span></div>
+                    <div class="chg" th:if="${r.vsCompare.cost != null and r.vsCompare.cost < 1000 and r.vsCompare.cost > -1000}" th:classappend="${r.vsCompare.cost <= 0} ? 'up' : 'down'">
+                        <b th:text="(${r.vsCompare.cost >= 0} ? '▲ +' : '▼ ') + ${r.vsCompare.cost} + '%'"></b> <span th:text="'so với ' + ${P.compareName()}"></span></div>
                 </div>
                 <div class="pl-kpi" style="--kc:#2a9d6a" title="Phòng-đêm có khách / phòng-đêm sẵn có">
-                    <div class="lbl"><i class="bi bi-moon-stars me-1"></i>Công suất</div>
+                    <div class="lbl"><i class="bi bi-moon-stars"></i>Công suất</div>
                     <div class="val" th:text="${c.occupancy} + '%'"></div>
                     <div class="bar"><i th:style="'width:' + ${c.occupancy > 100 ? 100 : c.occupancy} + '%'"></i></div>
-                    <div class="sub" th:text="${c.soldRoomNights} + '/' + ${c.availableRoomNights} + ' phòng-đêm'"></div>
+                    <div class="sub" th:text="${c.soldRoomNights} + ' / ' + ${c.availableRoomNights} + ' phòng-đêm'"></div>
                 </div>
-                <div class="pl-kpi" style="--kc:#7b61c9" title="Giá bán trung bình mỗi phòng-đêm có khách">
-                    <div class="lbl">ADR</div>
-                    <div class="val" th:text="${#numbers.formatDecimal(c.adr, 1, 'POINT', 0, 'COMMA')}"></div>
-                    <div class="sub">giá bán TB / đêm</div>
-                </div>
-                <div class="pl-kpi" style="--kc:#2bb3b1" title="Doanh thu phòng / phòng-đêm sẵn có">
-                    <div class="lbl">RevPAR</div>
-                    <div class="val" th:text="${#numbers.formatDecimal(c.revPar, 1, 'POINT', 0, 'COMMA')}"></div>
-                    <div class="sub">DT phòng / phòng-đêm sẵn có</div>
-                </div>
-                <div class="pl-kpi" th:style="'--kc:' + (${c.goppar.signum() < 0} ? '#c23d58' : '#13395e')" title="Lãi vận hành / phòng-đêm sẵn có">
-                    <div class="lbl">GOPPAR</div>
-                    <div class="val" th:classappend="${c.goppar.signum() < 0} ? 'neg'" th:text="${#numbers.formatDecimal(c.goppar, 1, 'POINT', 0, 'COMMA')}"></div>
-                    <div class="sub">lãi / phòng-đêm sẵn có</div>
-                </div>
-                <div class="pl-kpi" style="--kc:#f2b134" title="Tổng chi phí / phòng-đêm có khách">
-                    <div class="lbl">CPOR</div>
-                    <div class="val" th:text="${#numbers.formatDecimal(c.cpor, 1, 'POINT', 0, 'COMMA')}"></div>
-                    <div class="sub">chi phí / phòng-đêm có khách</div>
-                </div>
+            </div>
+            <div class="pl-metrics">
+                <div title="Giá bán trung bình mỗi phòng-đêm có khách"><span>ADR</span><b th:text="${#numbers.formatDecimal(c.adr, 1, 'POINT', 0, 'COMMA')}"></b><small>giá TB / đêm</small></div>
+                <div title="Doanh thu phòng / phòng-đêm sẵn có"><span>RevPAR</span><b th:text="${#numbers.formatDecimal(c.revPar, 1, 'POINT', 0, 'COMMA')}"></b><small>DT phòng / phòng sẵn có</small></div>
+                <div title="Lãi vận hành / phòng-đêm sẵn có"><span>GOPPAR</span><b th:classappend="${c.goppar.signum() < 0} ? 'neg'" th:text="${#numbers.formatDecimal(c.goppar, 1, 'POINT', 0, 'COMMA')}"></b><small>lãi / phòng sẵn có</small></div>
+                <div title="Tổng chi phí / phòng-đêm có khách"><span>CPOR</span><b th:text="${#numbers.formatDecimal(c.cpor, 1, 'POINT', 0, 'COMMA')}"></b><small>chi phí / phòng có khách</small></div>
+                <div title="Lãi gộp / tổng doanh thu" th:with="gm=${c.totalRevenue.signum() == 0 ? 0 : c.grossProfit.doubleValue() * 100 / c.totalRevenue.doubleValue()}">
+                    <span>Biên gộp</span><b th:text="${#numbers.formatDecimal(gm, 1, 'COMMA', 1, 'POINT')} + '%'"></b><small>sau giá vốn</small></div>
             </div>
 
             <!-- ===== So voi ke hoach: 4 dong cung cau truc ===== -->
@@ -203,7 +214,7 @@
                         <td class="r text-muted" th:text="${b.occupancyTarget} + '%'"></td>
                         <td><div class="d-flex align-items-center gap-2"><div class="track flex-grow-1">
                             <div class="fill" th:style="'width:' + ${pct > 120 ? 100 : pct / 1.2} + '%;background:' + (${ok} ? 'var(--vz-green)' : 'var(--vz-amber)')"></div><div class="mark"></div></div>
-                            <span class="pct" th:text="${#numbers.formatDecimal(pct, 1, 1)} + '%'"></span></div></td>
+                            <span class="pct" th:text="${#numbers.formatDecimal(pct, 1, 'COMMA', 1, 'POINT')} + '%'"></span></div></td>
                         <td><span th:class="'vz-pill ' + (${ok} ? 'ok' : 'warn')" th:text="(${ok} ? 'Vượt ' : 'Thiếu ') + ${ok ? v.occupancyPoints : -v.occupancyPoints} + ' điểm'"></span></td>
                     </tr>
                     <tr th:if="${v.adrPercent != null}" th:with="ok=${v.adrPercent >= 100}">
@@ -219,8 +230,10 @@
                 </table>
                 </div>
             </div>
-            <div class="small text-muted mb-3" id="ke-hoach" th:if="${variance == null}">
+            <div class="small text-muted mb-3" id="ke-hoach" th:if="${variance == null and P.grain().name() == 'MONTH'}">
                 Chưa có kế hoạch tháng này - <a th:href="@{/admin/accounting/budget(year=${month.year})}">nhập kế hoạch năm</a> để theo dõi % đạt chỉ tiêu.</div>
+            <div class="small text-muted mb-3" id="ke-hoach" th:if="${P.grain().name() != 'MONTH'}">
+                Kế hoạch được đặt theo tháng - chọn <b>Tháng</b> ở bộ chọn kỳ để so với kế hoạch.</div>
 
             <!-- ===== Man: tu doanh thu den lai ===== -->
             <section class="pl-screen" id="doanh-thu-den-lai">
@@ -236,12 +249,12 @@
                             <li class="tot"><span class="k">Tổng doanh thu</span><span class="v" th:text="${#numbers.formatDecimal(c.totalRevenue, 1, 'POINT', 0, 'COMMA')}"></span></li>
                             <li><span class="k">− Giá vốn & chi phí trực tiếp</span><span class="v neg" th:text="'−' + ${#numbers.formatDecimal(c.directCost, 1, 'POINT', 0, 'COMMA')}"></span></li>
                             <li class="tot" th:with="gm=${c.totalRevenue.signum() == 0 ? 0 : c.grossProfit.doubleValue() * 100 / c.totalRevenue.doubleValue()}">
-                                <span class="k">= Lãi gộp <span class="note" th:text="'biên gộp ' + ${#numbers.formatDecimal(gm, 1, 1)} + '%'"></span></span>
+                                <span class="k">= Lãi gộp <span class="note" th:text="'biên gộp ' + ${#numbers.formatDecimal(gm, 1, 'COMMA', 1, 'POINT')} + '%'"></span></span>
                                 <span class="v" th:classappend="${c.grossProfit.signum() < 0} ? 'neg'" th:text="${#numbers.formatDecimal(c.grossProfit, 1, 'POINT', 0, 'COMMA')}"></span></li>
                             <li><span class="k">− Chi phí vận hành</span><span class="v neg" th:text="'−' + ${#numbers.formatDecimal(c.expensesTotal, 1, 'POINT', 0, 'COMMA')}"></span></li>
                             <li class="tot big"><span class="k">= Lãi vận hành <span class="note" th:text="'biên ' + ${c.margin} + '%'"></span></span>
                                 <span class="v" th:classappend="${c.operatingProfit.signum() < 0} ? 'neg' : 'pos'" th:text="${#numbers.formatDecimal(c.operatingProfit, 1, 'POINT', 0, 'COMMA')}"></span></li>
-                            <li><span class="k">Khoản chi lớn nhất</span><span class="v" id="pnlTopCost">-</span></li>
+                            <li class="stack"><span class="k">Khoản chi lớn nhất</span><span class="v" id="pnlTopCost">-</span></li>
                         </ul>
                     </div>
                     <div class="pl-chart"><canvas id="pnlWaterfall" role="img" aria-label="Từ doanh thu đến lãi"></canvas></div>
@@ -249,25 +262,25 @@
             </section>
 
             <!-- ===== Man: 12 thang ===== -->
-            <section class="pl-screen" id="12-thang">
+            <section class="pl-screen" id="xu-huong">
                 <div class="pl-screen-head">
-                    <div><div class="pl-title"><i class="bi bi-graph-up me-1"></i>12 tháng gần nhất</div>
-                        <div class="pl-sub">Cột: doanh thu và chi phí · đường: lãi vận hành (đoạn đỏ là tháng lỗ)</div></div>
+                    <div><div class="pl-title"><i class="bi bi-graph-up me-1"></i><span th:text="${P.trendTitle()}"></span></div>
+                        <div class="pl-sub">Cột: doanh thu và chi phí · đường: lãi vận hành (đoạn đỏ là kỳ lỗ)</div></div>
                     <div class="vz-key"><span><i style="background:var(--vz-blue)"></i>Doanh thu</span><span><i style="background:#f3b3c0"></i>Chi phí</span>
                         <span><i class="line" style="border-color:var(--vz-green)"></i>Lãi vận hành</span></div>
                 </div>
                 <div class="pl-body">
                     <div class="pl-side">
                         <ul class="pl-facts" id="pnlTrendFacts">
-                            <li><span class="k">Doanh thu 12 tháng</span><span class="v" data-f="rev">-</span></li>
-                            <li><span class="k">Chi phí 12 tháng</span><span class="v" data-f="cost">-</span></li>
-                            <li class="tot big"><span class="k">Lãi 12 tháng <span class="note" data-f="margin"></span></span><span class="v" data-f="prof">-</span></li>
-                            <li><span class="k">Tháng lãi cao nhất</span><span class="v pos" data-f="best">-</span></li>
-                            <li><span class="k">Tháng thấp nhất</span><span class="v" data-f="worst">-</span></li>
-                            <li><span class="k">Số tháng lỗ</span><span class="v" data-f="loss">-</span></li>
+                            <li><span class="k">Tổng doanh thu</span><span class="v" data-f="rev">-</span></li>
+                            <li><span class="k">Tổng chi phí</span><span class="v" data-f="cost">-</span></li>
+                            <li class="tot big"><span class="k">Tổng lãi <span class="note" data-f="margin"></span></span><span class="v" data-f="prof">-</span></li>
+                            <li><span class="k">Lãi cao nhất</span><span class="v pos" data-f="best">-</span></li>
+                            <li><span class="k">Thấp nhất</span><span class="v" data-f="worst">-</span></li>
+                            <li><span class="k">Số kỳ lỗ</span><span class="v" data-f="loss">-</span></li>
                         </ul>
                     </div>
-                    <div class="pl-chart"><canvas id="pnlTrend" role="img" aria-label="Doanh thu, chi phí và lãi 12 tháng"></canvas></div>
+                    <div class="pl-chart"><canvas id="pnlTrend" role="img" aria-label="Doanh thu, chi phí và lãi theo kỳ"></canvas></div>
                 </div>
             </section>
 
@@ -292,30 +305,30 @@
 
             <!-- ===== Bang lai lo day du ===== -->
             <div class="vz-card" id="bang-lai-lo">
-                <div class="vz-head"><div><h5>Báo cáo lãi lỗ</h5><div class="sub">% DT = tỷ trọng trên tổng doanh thu tháng này · so với tháng trước và cùng kỳ năm trước</div></div></div>
+                <div class="vz-head"><div><h5>Báo cáo lãi lỗ</h5><div class="sub" th:text="'% DT = tỷ trọng trên tổng doanh thu kỳ này · so với ' + ${P.previousName()} + ' và ' + ${P.compareName()}"></div></div></div>
                 <div class="table-responsive">
                 <table class="vz-table" id="pnlTable" th:with="rev=${c.totalRevenue.signum() == 0 ? 1 : c.totalRevenue.doubleValue()}">
                     <thead><tr><th>Khoản mục</th>
-                        <th class="r" th:text="${c.month.monthValue} + '/' + ${c.month.year}"></th>
+                        <th class="r" th:text="${P.label()}"></th>
                         <th class="r">% DT</th>
-                        <th class="r" th:text="${p.month.monthValue} + '/' + ${p.month.year}"></th>
-                        <th class="r" th:text="${y.month.monthValue} + '/' + ${y.month.year}"></th></tr></thead>
+                        <th class="r" th:text="${P.previous().label()}"></th>
+                        <th class="r" th:text="${P.comparePeriod().label()}"></th></tr></thead>
                     <tbody>
                     <tr data-wf="in" th:attr="data-v=${c.roomRevenue}"><td>Doanh thu phòng</td>
                         <td class="r" th:text="${#numbers.formatDecimal(c.roomRevenue, 1, 'POINT', 0, 'COMMA')}"></td>
-                        <td class="r text-muted" th:text="${#numbers.formatDecimal(c.roomRevenue.doubleValue() * 100 / rev, 1, 1)} + '%'"></td>
+                        <td class="r text-muted" th:text="${#numbers.formatDecimal(c.roomRevenue.doubleValue() * 100 / rev, 1, 'COMMA', 1, 'POINT')} + '%'"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(p.roomRevenue, 1, 'POINT', 0, 'COMMA')}"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(y.roomRevenue, 1, 'POINT', 0, 'COMMA')}"></td></tr>
                     <tr class="sub" data-wf="in" data-group="Dịch vụ" th:each="t : ${chargeTypes}" th:if="${c.serviceRevenue.containsKey(t) or p.serviceRevenue.containsKey(t) or y.serviceRevenue.containsKey(t)}"
                         th:attr="data-v=${H.of(c.serviceRevenue, t)}">
                         <td th:text="${t.vietnameseLabel}"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(H.of(c.serviceRevenue, t), 1, 'POINT', 0, 'COMMA')}"></td>
-                        <td class="r text-muted" th:text="${#numbers.formatDecimal(H.of(c.serviceRevenue, t).doubleValue() * 100 / rev, 1, 1)} + '%'"></td>
+                        <td class="r text-muted" th:text="${#numbers.formatDecimal(H.of(c.serviceRevenue, t).doubleValue() * 100 / rev, 1, 'COMMA', 1, 'POINT')} + '%'"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(H.of(p.serviceRevenue, t), 1, 'POINT', 0, 'COMMA')}"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(H.of(y.serviceRevenue, t), 1, 'POINT', 0, 'COMMA')}"></td></tr>
                     <tr data-wf="in" th:attr="data-v=${c.forfeitedDeposits}"><td>Cọc giữ lại (hủy / không đến)</td>
                         <td class="r" th:text="${#numbers.formatDecimal(c.forfeitedDeposits, 1, 'POINT', 0, 'COMMA')}"></td>
-                        <td class="r text-muted" th:text="${#numbers.formatDecimal(c.forfeitedDeposits.doubleValue() * 100 / rev, 1, 1)} + '%'"></td>
+                        <td class="r text-muted" th:text="${#numbers.formatDecimal(c.forfeitedDeposits.doubleValue() * 100 / rev, 1, 'COMMA', 1, 'POINT')} + '%'"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(p.forfeitedDeposits, 1, 'POINT', 0, 'COMMA')}"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(y.forfeitedDeposits, 1, 'POINT', 0, 'COMMA')}"></td></tr>
                     <tr class="sum" data-wf="total" th:attr="data-v=${c.totalRevenue}"><td>Tổng doanh thu</td>
@@ -325,19 +338,19 @@
                         <td class="r" th:text="${#numbers.formatDecimal(y.totalRevenue, 1, 'POINT', 0, 'COMMA')}"></td></tr>
                     <tr data-wf="out" data-name="Giá vốn & chi phí trực tiếp" th:attr="data-v=${c.directCost}"><td>Giá vốn dịch vụ + chi phí phòng-đêm + phí thanh toán</td>
                         <td class="r vz-neg" th:text="'−' + ${#numbers.formatDecimal(c.directCost, 1, 'POINT', 0, 'COMMA')}"></td>
-                        <td class="r text-muted" th:text="${#numbers.formatDecimal(c.directCost.doubleValue() * 100 / rev, 1, 1)} + '%'"></td>
+                        <td class="r text-muted" th:text="${#numbers.formatDecimal(c.directCost.doubleValue() * 100 / rev, 1, 'COMMA', 1, 'POINT')} + '%'"></td>
                         <td class="r vz-neg" th:text="'−' + ${#numbers.formatDecimal(p.directCost, 1, 'POINT', 0, 'COMMA')}"></td>
                         <td class="r vz-neg" th:text="'−' + ${#numbers.formatDecimal(y.directCost, 1, 'POINT', 0, 'COMMA')}"></td></tr>
                     <tr class="sum" data-wf="total" th:attr="data-v=${c.grossProfit}"><td>Lãi gộp</td>
                         <td class="r" th:classappend="${c.grossProfit.signum() < 0} ? 'vz-neg'" th:text="${#numbers.formatDecimal(c.grossProfit, 1, 'POINT', 0, 'COMMA')}"></td>
-                        <td class="r text-muted" th:text="${#numbers.formatDecimal(c.grossProfit.doubleValue() * 100 / rev, 1, 1)} + '%'"></td>
+                        <td class="r text-muted" th:text="${#numbers.formatDecimal(c.grossProfit.doubleValue() * 100 / rev, 1, 'COMMA', 1, 'POINT')} + '%'"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(p.grossProfit, 1, 'POINT', 0, 'COMMA')}"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(y.grossProfit, 1, 'POINT', 0, 'COMMA')}"></td></tr>
                     <tr class="sub" data-wf="out" data-group="exp" th:each="cat : ${expenseCategories}" th:if="${c.expenses.containsKey(cat) or p.expenses.containsKey(cat) or y.expenses.containsKey(cat)}"
                         th:attr="data-v=${H.of(c.expenses, cat)}">
                         <td th:text="${cat.label}"></td>
                         <td class="r vz-neg" th:text="'−' + ${#numbers.formatDecimal(H.of(c.expenses, cat), 1, 'POINT', 0, 'COMMA')}"></td>
-                        <td class="r text-muted" th:text="${#numbers.formatDecimal(H.of(c.expenses, cat).doubleValue() * 100 / rev, 1, 1)} + '%'"></td>
+                        <td class="r text-muted" th:text="${#numbers.formatDecimal(H.of(c.expenses, cat).doubleValue() * 100 / rev, 1, 'COMMA', 1, 'POINT')} + '%'"></td>
                         <td class="r vz-neg" th:text="'−' + ${#numbers.formatDecimal(H.of(p.expenses, cat), 1, 'POINT', 0, 'COMMA')}"></td>
                         <td class="r vz-neg" th:text="'−' + ${#numbers.formatDecimal(H.of(y.expenses, cat), 1, 'POINT', 0, 'COMMA')}"></td></tr>
                     <tr class="sum" data-wf="total" data-name="Lãi vận hành" th:attr="data-v=${c.operatingProfit}"><td>Lãi vận hành (GOP)</td>
@@ -376,13 +389,13 @@
 
             <!-- Bang so lieu 12 thang (doc duoc khong can nhin mau) -->
             <details class="vz-card">
-                <summary class="fw-semibold small">Bảng số liệu 12 tháng</summary>
+                <summary class="fw-semibold small" th:text="'Bảng số liệu: ' + ${P.trendTitle()}"></summary>
                 <div class="table-responsive mt-2">
                 <table class="vz-table">
-                    <thead><tr><th>Tháng</th><th class="r">Doanh thu</th><th class="r">Chi phí</th><th class="r">Lãi vận hành</th><th class="r">Biên</th><th class="r">Công suất</th></tr></thead>
+                    <thead><tr><th>Kỳ</th><th class="r">Doanh thu</th><th class="r">Chi phí</th><th class="r">Lãi vận hành</th><th class="r">Biên</th><th class="r">Công suất</th></tr></thead>
                     <tbody>
-                    <tr th:each="m : ${r.trend}">
-                        <td th:text="${m.month.monthValue} + '/' + ${m.month.year}"></td>
+                    <tr th:each="m, st : ${r.trend}">
+                        <td th:text="${r.trendLabels[st.index]}"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(m.totalRevenue, 1, 'POINT', 0, 'COMMA')}"></td>
                         <td class="r" th:text="${#numbers.formatDecimal(m.totalCost, 1, 'POINT', 0, 'COMMA')}"></td>
                         <td class="r" th:classappend="${m.operatingProfit.signum() < 0} ? 'vz-neg'" th:text="${#numbers.formatDecimal(m.operatingProfit, 1, 'POINT', 0, 'COMMA')}"></td>
@@ -402,7 +415,7 @@
 <script th:inline="javascript">
     /*<![CDATA[*/
     const PNL = {
-        months: /*[[${report.trend.![month.monthValue + '/' + (month.year % 100)]}]]*/ [],
+        months: /*[[${report.trendLabels}]]*/ [],
         revenue: /*[[${report.trend.![totalRevenue]}]]*/ [],
         cost: /*[[${report.trend.![totalCost]}]]*/ [],
         profit: /*[[${report.trend.![operatingProfit]}]]*/ [],
@@ -462,13 +475,13 @@
                 borderRadius: 3, borderSkipped: false, categoryPercentage: .78, barPercentage: .9, maxBarThickness: 30 }] },
             options: {
                 indexAxis: 'y',
-                layout: { padding: { right: 70 } },
+                layout: { padding: { right: 70, left: 8 } },
                 plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: {
                     title: it => steps[it[0].dataIndex].name,
                     label: it => { const s = steps[it.dataIndex]; return (s.kind === 'total' ? (s.v < 0 ? '−' : '') : (s.v > 0 ? '+' : '−')) + vnd(Math.abs(s.v)) + ' đ'; },
                     afterLabel: it => { const s = steps[it.dataIndex]; return s.kind === 'total' ? '' : 'Còn lại sau bước này: ' + vnd(s.b) + ' đ'; } } } },
                 scales: {
-                    x: axisY({ min: minV < 0 ? undefined : 0, suggestedMax: maxV,
+                    x: axisY({ suggestedMin: minV < 0 ? minV - (maxV - minV) * .18 : 0, suggestedMax: maxV + (maxV - minV) * .12, min: minV < 0 ? undefined : 0,
                                grid: { color: c => c.tick.value === 0 ? '#9fb3c6' : C.grid },
                                ticks: { color: C.mut, maxTicksLimit: 6, callback: v => short(v) } }),
                     y: { grid: { display: false }, border: { color: '#d6e2ec' }, afterFit: a => { a.width += 14; },
@@ -485,12 +498,18 @@
                     ctx.beginPath(); ctx.moveTo(x, bar.y + bar.height / 2); ctx.lineTo(x, nx.y - nx.height / 2); ctx.stroke(); });
                 ctx.setLineDash([]);
                 ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-                meta.data.forEach((bar, k) => { const s = steps[k], right = Math.max(bar.x, bar.base);
+                // Nhan dat o dau thanh theo huong di chuyen: khoan tru / tong am -> ben TRAI thanh; khoan cong / tong duong -> ben PHAI
+                meta.data.forEach((bar, k) => { const s = steps[k], left = Math.min(bar.x, bar.base), right = Math.max(bar.x, bar.base);
+                    const goesLeft = s.kind === 'out' || (s.kind === 'total' && s.v < 0);
                     ctx.font = (s.kind === 'total' ? '700 ' : '600 ') + '11.5px "Be Vietnam Pro", system-ui';
-                    ctx.fillStyle = s.kind === 'out' || s.v < 0 ? '#b03a55' : s.kind === 'in' ? '#1f6fa3' : C.ink;
+                    ctx.fillStyle = goesLeft ? '#b03a55' : s.kind === 'in' ? '#1f6fa3' : C.ink;
                     // Tong / lai am (lo) phai co dau tru, khong thi doc nham thanh lai
                     const sign = s.kind === 'out' ? '−' : s.kind === 'in' ? '+' : (s.v < 0 ? '−' : '');
-                    ctx.fillText(sign + short(Math.abs(s.v)) + (s.kind === 'total' && s.v < 0 ? ' (lỗ)' : ''), right + 6, bar.y); });
+                    const text = sign + short(Math.abs(s.v)) + (s.kind === 'total' && s.v < 0 ? ' (lỗ)' : '');
+                    // Khong du cho ben trai (sat truc ten khoan) -> dat ben phai de khong de len chu
+                    const toLeft = goesLeft && left - c.chartArea.left > ctx.measureText(text).width + 10;
+                    ctx.textAlign = toLeft ? 'right' : 'left';
+                    ctx.fillText(text, toLeft ? left - 6 : right + 6, bar.y); });
                 ctx.restore();
             } }]
         });

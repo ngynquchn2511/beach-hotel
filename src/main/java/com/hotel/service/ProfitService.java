@@ -144,6 +144,36 @@ public class ProfitService {
         return new Report(current, previous, lastYear, delta(current, previous), delta(current, lastYear), trend);
     }
 
+    // Bao cao theo ky bat ky (ngay / thang / nam): ky nay, ky truoc, ky so sanh (cung ky nam truoc; voi nam = 2 nam truoc),
+    // xu huong (30 ngay / 12 thang / cac thang cua nam) kem nhan ngan cho truc bieu do
+    public record PeriodReport(com.hotel.util.ReportPeriod period, MonthPnl current, MonthPnl previous, MonthPnl compare,
+                               Delta vsPrevious, Delta vsCompare, List<MonthPnl> trend, List<String> trendLabels) {
+    }
+
+    @Transactional(readOnly = true)
+    public PeriodReport periodReport(com.hotel.util.ReportPeriod period) {
+        List<com.hotel.util.ReportPeriod> buckets = period.trend();
+        LocalDate from = buckets.get(0).from().isBefore(period.previous().from()) ? buckets.get(0).from() : period.previous().from();
+        LocalDate to = period.toExclusive().isAfter(buckets.get(buckets.size() - 1).toExclusive()) ? period.toExclusive()
+                : buckets.get(buckets.size() - 1).toExclusive();
+        List<Booking> bookings = bookingRepository.findForPeriod(from, to, from.atStartOfDay(), to.atStartOfDay());
+        List<BookingCharge> charges = chargeRepository.findCreatedBetween(from.atStartOfDay(), to.atStartOfDay());
+        long rooms = roomRepository.count();
+        MonthPnl current = range(period.from(), period.toExclusive(), bookings, charges, rooms);
+        MonthPnl previous = range(period.previous().from(), period.previous().toExclusive(), bookings, charges, rooms);
+        com.hotel.util.ReportPeriod cp = period.comparePeriod();
+        List<Booking> cb = bookingRepository.findForPeriod(cp.from(), cp.toExclusive(), cp.from().atStartOfDay(), cp.toExclusive().atStartOfDay());
+        List<BookingCharge> cc = chargeRepository.findCreatedBetween(cp.from().atStartOfDay(), cp.toExclusive().atStartOfDay());
+        MonthPnl compare = range(cp.from(), cp.toExclusive(), cb, cc, rooms);
+        List<MonthPnl> trend = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (com.hotel.util.ReportPeriod b : buckets) {
+            trend.add(b.equals(period) ? current : range(b.from(), b.toExclusive(), bookings, charges, rooms));
+            labels.add(b.shortLabel());
+        }
+        return new PeriodReport(period, current, previous, compare, delta(current, previous), delta(current, compare), trend, labels);
+    }
+
     @Transactional(readOnly = true)
     public MonthPnl month(YearMonth month) {
         return month(month, periodBookings(month, month), periodCharges(month, month), roomRepository.count());
@@ -160,8 +190,12 @@ public class ProfitService {
     }
 
     private MonthPnl month(YearMonth month, List<Booking> bookings, List<BookingCharge> charges, long rooms) {
-        LocalDate from = month.atDay(1);
-        LocalDate toExclusive = month.plusMonths(1).atDay(1);
+        return range(month.atDay(1), month.plusMonths(1).atDay(1), bookings, charges, rooms);
+    }
+
+    // Lai lo cua khoang [from, toExclusive): 1 ngay, 1 thang hoac 1 nam. Chi phi van hanh nhap theo thang ->
+    // khoang khong tron thang thi phan bo theo so ngay (vd. 1 ngay cua thang 31 ngay = 1/31 chi phi thang)
+    private MonthPnl range(LocalDate from, LocalDate toExclusive, List<Booking> bookings, List<BookingCharge> charges, long rooms) {
         long sold = 0;
         BigDecimal roomRevenue = BigDecimal.ZERO;
         BigDecimal forfeited = BigDecimal.ZERO;
@@ -177,13 +211,13 @@ public class ProfitService {
                             .divide(BigDecimal.valueOf(nights), 0, RoundingMode.HALF_UP));
                 }
             } else if (b.getStatus() == BookingStatus.CANCELLED && b.getCancelledAt() != null
-                    && YearMonth.from(b.getCancelledAt()).equals(month)) {
+                    && inRange(b.getCancelledAt().toLocalDate(), from, toExclusive)) {
                 forfeited = forfeited.add(b.getForfeitedDepositAmount());
             }
         }
         Map<ChargeType, BigDecimal> serviceRevenue = new EnumMap<>(ChargeType.class);
         for (BookingCharge c : charges) {
-            if (c.getCreatedAt() != null && YearMonth.from(c.getCreatedAt()).equals(month)
+            if (c.getCreatedAt() != null && inRange(c.getCreatedAt().toLocalDate(), from, toExclusive)
                     && c.getBooking().getStatus() != BookingStatus.CANCELLED) {
                 if (c.getType() == ChargeType.EXTENDED_STAY) {
                     // Tien dem o them la doanh thu phong, khong phai dich vu
@@ -206,8 +240,27 @@ public class ProfitService {
                 .map(PaymentService.LedgerEntry::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal fees = online.multiply(expenseService.paymentFeePercent()).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
         BigDecimal variable = expenseService.variableCostPerNight().multiply(BigDecimal.valueOf(sold));
-        return new MonthPnl(month, roomRevenue, serviceRevenue, forfeited, serviceCost, variable, fees,
-                expenseService.totalsByCategory(month), sold, rooms * month.lengthOfMonth());
+        return new MonthPnl(YearMonth.from(from), roomRevenue, serviceRevenue, forfeited, serviceCost, variable, fees,
+                expenses(from, toExclusive), sold, rooms * ChronoUnit.DAYS.between(from, toExclusive));
+    }
+
+    private static boolean inRange(LocalDate d, LocalDate from, LocalDate toExclusive) {
+        return !d.isBefore(from) && d.isBefore(toExclusive);
+    }
+
+    private Map<Expense.Category, BigDecimal> expenses(LocalDate from, LocalDate toExclusive) {
+        Map<Expense.Category, BigDecimal> out = new EnumMap<>(Expense.Category.class);
+        for (YearMonth m = YearMonth.from(from); m.atDay(1).isBefore(toExclusive); m = m.plusMonths(1)) {
+            LocalDate s = m.atDay(1).isAfter(from) ? m.atDay(1) : from;
+            LocalDate e = m.plusMonths(1).atDay(1).isBefore(toExclusive) ? m.plusMonths(1).atDay(1) : toExclusive;
+            long days = ChronoUnit.DAYS.between(s, e);
+            boolean whole = days == m.lengthOfMonth();
+            int len = m.lengthOfMonth();
+            expenseService.totalsByCategory(m).forEach((cat, amount) -> out.merge(cat,
+                    whole ? amount : amount.multiply(BigDecimal.valueOf(days)).divide(BigDecimal.valueOf(len), 0, RoundingMode.HALF_UP),
+                    BigDecimal::add));
+        }
+        return out;
     }
 
     static Delta delta(MonthPnl a, MonthPnl b) {
@@ -227,7 +280,12 @@ public class ProfitService {
 
     @Transactional(readOnly = true)
     public byte[] excel(YearMonth month) {
-        Report r = report(month);
+        return excel(com.hotel.util.ReportPeriod.month(month));
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] excel(com.hotel.util.ReportPeriod period) {
+        PeriodReport r = periodReport(period);
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             CellStyle bold = wb.createCellStyle();
             Font font = wb.createFont();
@@ -236,16 +294,16 @@ public class ProfitService {
             CellStyle money = wb.createCellStyle();
             money.setDataFormat(wb.createDataFormat().getFormat("#,##0"));
 
-            Sheet s = wb.createSheet("Lai lo " + month);
+            Sheet s = wb.createSheet("Lai lo " + period.value());
             int[] row = {0};
-            String[] head = {"Khoản mục", "Tháng " + month, "Tháng trước", "Cùng kỳ năm trước"};
+            String[] head = {"Khoản mục", period.label(), period.previous().label(), period.comparePeriod().label()};
             Row h = s.createRow(row[0]++);
             for (int i = 0; i < head.length; i++) {
                 Cell c = h.createCell(i);
                 c.setCellValue(head[i]);
                 c.setCellStyle(bold);
             }
-            MonthPnl[] cols = {r.current(), r.previous(), r.lastYear()};
+            MonthPnl[] cols = {r.current(), r.previous(), r.compare()};
             line(s, row, "Doanh thu phòng", bold, money, false, Arrays.stream(cols).map(MonthPnl::roomRevenue).toArray(BigDecimal[]::new));
             for (ChargeType t : ChargeType.values()) {
                 if (Arrays.stream(cols).anyMatch(p -> p.serviceRevenue().containsKey(t))) {
@@ -283,8 +341,8 @@ public class ProfitService {
                 s.autoSizeColumn(i);
             }
 
-            Sheet t = wb.createSheet("Xu huong 12 thang");
-            String[] th = {"Tháng", "Doanh thu", "Chi phí", "Lãi vận hành", "Biên (%)", "Công suất (%)", "ADR"};
+            Sheet t = wb.createSheet("Xu huong");
+            String[] th = {"Kỳ", "Doanh thu", "Chi phí", "Lãi vận hành", "Biên (%)", "Công suất (%)", "ADR"};
             Row tr = t.createRow(0);
             for (int i = 0; i < th.length; i++) {
                 Cell c = tr.createCell(i);
@@ -292,9 +350,10 @@ public class ProfitService {
                 c.setCellStyle(bold);
             }
             int i = 1;
-            for (MonthPnl p : r.trend()) {
+            for (int k = 0; k < r.trend().size(); k++) {
+                MonthPnl p = r.trend().get(k);
                 Row x = t.createRow(i++);
-                x.createCell(0).setCellValue(p.month().toString());
+                x.createCell(0).setCellValue(r.trendLabels().get(k));
                 cell(x, 1, p.totalRevenue(), money);
                 cell(x, 2, p.totalCost(), money);
                 cell(x, 3, p.operatingProfit(), money);

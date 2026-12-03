@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
+import com.hotel.util.ReportPeriod;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 
@@ -36,31 +38,69 @@ public class AdminProfitController {
         this.roomTypePerformance = roomTypePerformance;
     }
 
+    // Xem theo ngay / thang / nam: ?ky=ngay|thang|nam&ngay=... (bo chon ky dung chung). ?month=yyyy-MM giu cho link cu.
     @GetMapping
-    public String page(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, Model model) {
-        YearMonth m = month != null ? month : YearMonth.now();
-        ProfitService.Report report = profitService.report(m);
-        List<ProfitService.MonthPnl> trend = report.trend();
-        model.addAttribute("month", m);
+    public String page(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                       @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, Model model) {
+        ReportPeriod period = period(ky, ngay, month);
+        ProfitService.PeriodReport report = profitService.periodReport(period);
+        model.addAttribute("period", period);
+        model.addAttribute("month", period.yearMonth());
         model.addAttribute("report", report);
         model.addAttribute("chargeTypes", ChargeType.values());
         model.addAttribute("expenseCategories", Expense.Category.values());
-        model.addAttribute("hasCosts", trend.stream().anyMatch(p -> p.totalCost().signum() > 0));
-        budgetService.variance(report.current()).ifPresent(v -> model.addAttribute("variance", v));
-        model.addAttribute("roomTypes", roomTypePerformance.month(m));
+        model.addAttribute("hasCosts", report.trend().stream().anyMatch(p -> p.totalCost().signum() > 0)
+                || report.current().totalCost().signum() > 0);
+        // Ke hoach dat theo thang -> chi so sanh khi xem 1 thang
+        if (period.grain() == ReportPeriod.Grain.MONTH) {
+            budgetService.variance(report.current()).ifPresent(v -> model.addAttribute("variance", v));
+        }
+        model.addAttribute("roomTypes", roomTypePerformance.range(period.from(), period.toExclusive()));
         return "admin/accounting/pnl";
     }
 
     @GetMapping("/export")
-    public ResponseEntity<byte[]> export(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
-        YearMonth m = month != null ? month : YearMonth.now();
+    public ResponseEntity<byte[]> export(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                                         @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
+        ReportPeriod period = period(ky, ngay, month);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"lai-lo-" + m + ".xlsx\"")
-                .body(profitService.excel(m));
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"lai-lo-" + period.value() + ".xlsx\"")
+                .body(profitService.excel(period));
     }
 
-    // Dung trong template: so tien theo khoa, khong co = 0
+    private static ReportPeriod period(String ky, String ngay, YearMonth month) {
+        if (month != null && ky == null) {
+            return ReportPeriod.month(month);
+        }
+        return ReportPeriod.parse(ky, ngay, ReportPeriod.Grain.MONTH, LocalDate.now());
+    }
+
+    // Tien rut gon cho the so lieu: 428.564.350 -> "428,6 tr", 1.360.000.000 -> "1,36 tỷ", -200.345.600 -> "−200,3 tr"
+    public static String money(BigDecimal v) {
+        if (v == null) {
+            return "0";
+        }
+        double d = v.doubleValue(), a = Math.abs(d);
+        String sign = d < 0 ? "−" : "";
+        java.text.DecimalFormatSymbols vi = new java.text.DecimalFormatSymbols();
+        vi.setDecimalSeparator(',');
+        vi.setGroupingSeparator('.');
+        if (a >= 1e9) {
+            return sign + new java.text.DecimalFormat("#,##0.##", vi).format(a / 1e9) + " tỷ";
+        }
+        if (a >= 1e6) {
+            return sign + new java.text.DecimalFormat("#,##0.#", vi).format(a / 1e6) + " tr";
+        }
+        return sign + new java.text.DecimalFormat("#,##0", vi).format(a);
+    }
+
+    // Chenh lech co dau: "+12,5 tr" / "−213,4 tr"
+    public static String signedMoney(BigDecimal v) {
+        return v == null ? "0" : (v.signum() > 0 ? "+" : "") + money(v);
+    }
+
+    // Lay gia tri theo khoa, khong co thi 0 (dung trong template)
     public static BigDecimal of(java.util.Map<?, BigDecimal> map, Object key) {
         BigDecimal v = map.get(key);
         return v == null ? BigDecimal.ZERO : v;

@@ -101,9 +101,37 @@ class ProfitIT extends ItFixtures {
                 // Kieu dashboard: 1 hang the, moi bieu do 1 man (thac nuoc, 12 thang), so lieu ky canh bieu do, bang co cot % DT
                 .andExpect(content().string(containsString("class=\"pl-kpis\"")))
                 .andExpect(content().string(containsString("<section class=\"pl-screen\" id=\"doanh-thu-den-lai\">")))
-                .andExpect(content().string(containsString("<section class=\"pl-screen\" id=\"12-thang\">")))
+                .andExpect(content().string(containsString("<section class=\"pl-screen\" id=\"xu-huong\">")))
                 .andExpect(content().string(containsString("id=\"pnlTrendFacts\"")))
                 .andExpect(content().string(containsString("<th class=\"r\">% DT</th>")));
+        // Xem theo nam: ky nam = tong cac thang; xu huong = 12 thang cua nam; theo ngay: 30 ngay, chi phi thang chia theo ngay
+        var year = profitService.periodReport(com.hotel.util.ReportPeriod.of(com.hotel.util.ReportPeriod.Grain.YEAR, march.atDay(1)));
+        assertThat(year.trend()).hasSize(12);
+        assertThat(year.trendLabels().get(0)).isEqualTo("1/25");
+        assertThat(year.current().totalRevenue()).isEqualByComparingTo(
+                year.trend().stream().map(ProfitService.MonthPnl::totalRevenue).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));
+        assertThat(year.current().operatingProfit()).isEqualByComparingTo(
+                year.trend().stream().map(ProfitService.MonthPnl::operatingProfit).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));
+        var day = profitService.periodReport(com.hotel.util.ReportPeriod.of(com.hotel.util.ReportPeriod.Grain.DAY, march.atDay(31)));
+        assertThat(day.trend()).hasSize(30);
+        assertThat(day.trendLabels().get(29)).isEqualTo("31/03");
+        assertThat(day.current().availableRoomNights()).isEqualTo(roomRepository.count());
+        java.math.BigDecimal marchExp = profitService.month(march).expensesTotal();
+        assertThat(day.current().expensesTotal().doubleValue()).isCloseTo(marchExp.doubleValue() / 31, org.assertj.core.data.Offset.offset(5.0));
+
+        mockMvc.perform(get("/admin/accounting/pnl").with(as(accountant)).param("ky", "nam").param("ngay", "2025"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Năm 2025")))
+                .andExpect(content().string(containsString("Các tháng của năm 2025")))
+                .andExpect(content().string(containsString("class=\"rp-seg\"")))
+                .andExpect(content().string(containsString("Kế hoạch được đặt theo tháng")));
+        mockMvc.perform(get("/admin/accounting/pnl").with(as(accountant)).param("ky", "ngay").param("ngay", "2025-03-31"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("31/03/2025")))
+                .andExpect(content().string(containsString("type=\"date\" name=\"ngay\" value=\"2025-03-31\"")));
+        mockMvc.perform(get("/admin/accounting/pnl/export").with(as(accountant)).param("ky", "nam").param("ngay", "2025"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("lai-lo-2025.xlsx")));
         byte[] xlsx = mockMvc.perform(get("/admin/accounting/pnl/export").with(as(accountant)).param("month", "2025-03"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         try (var wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
