@@ -32,7 +32,8 @@ public class AdminCashShiftController {
     }
 
     @GetMapping
-    public String index(@RequestParam(defaultValue = "1") int page, Model model) {
+    public String index(@RequestParam(defaultValue = "1") int page,
+                        @RequestParam(required = false) String ky, @RequestParam(required = false) String ngay, Model model) {
         cashShiftService.current().ifPresentOrElse(shift -> {
             List<PaymentService.LedgerEntry> ledger = cashShiftService.ledger(shift);
             BigDecimal cashIn = PaymentService.totalsByMethod(ledger).get(com.hotel.entity.PaymentMethod.CASH);
@@ -41,8 +42,44 @@ public class AdminCashShiftController {
             model.addAttribute("totals", PaymentService.totalsByMethod(ledger));
             model.addAttribute("expectedCash", shift.getOpeningCash().add(cashIn));
         }, () -> cashShiftService.lastClosed().ifPresent(last -> model.addAttribute("lastClosed", last)));
-        Pager<CashShift> pager = Pager.of(cashShiftService.all().stream().filter(s -> !s.isOpen()).toList(), page,
-                PaginationUtil.DEFAULT_PAGE_SIZE);
+        // Ca da dong trong ky (ngay / thang / nam theo gio mo ca); bieu do: tung ca, xem nam thi cong theo thang
+        com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, java.time.LocalDate.now());
+        List<CashShift> inPeriod = cashShiftService.all().stream().filter(s -> !s.isOpen())
+                .filter(s -> period.contains(s.getOpenedAt().toLocalDate())).toList();
+        List<CashShift> asc = inPeriod.stream().sorted(java.util.Comparator.comparing(CashShift::getOpenedAt)).toList();
+        List<String> labels = new java.util.ArrayList<>();
+        List<String> titles = new java.util.ArrayList<>();
+        List<BigDecimal> shorts = new java.util.ArrayList<>();
+        List<BigDecimal> overs = new java.util.ArrayList<>();
+        List<BigDecimal> cashIns = new java.util.ArrayList<>();
+        java.time.format.DateTimeFormatter dm = java.time.format.DateTimeFormatter.ofPattern("dd/MM");
+        java.time.format.DateTimeFormatter full = java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM");
+        if (period.grain() == com.hotel.util.ReportPeriod.Grain.YEAR) {
+            for (int m = 1; m <= 12; m++) {
+                int mm = m;
+                List<CashShift> ofMonth = asc.stream().filter(s -> s.getOpenedAt().getMonthValue() == mm).toList();
+                labels.add("T" + m);
+                titles.add("Tháng " + m + " · " + ofMonth.size() + " ca");
+                shorts.add(ofMonth.stream().map(CashShift::getCashDifference).filter(d -> d.signum() < 0).reduce(BigDecimal.ZERO, BigDecimal::add));
+                overs.add(ofMonth.stream().map(CashShift::getCashDifference).filter(d -> d.signum() > 0).reduce(BigDecimal.ZERO, BigDecimal::add));
+                cashIns.add(ofMonth.stream().map(CashShift::getCashIn).reduce(BigDecimal.ZERO, BigDecimal::add));
+            }
+        } else {
+            for (CashShift s : asc) {
+                BigDecimal d = s.getCashDifference();
+                labels.add(period.grain() == com.hotel.util.ReportPeriod.Grain.DAY ? s.getOpenedAt().getHour() + "h" : s.getOpenedAt().format(dm));
+                titles.add(s.getOpenedAt().format(full) + " · " + s.getOpenedBy().getFullName());
+                shorts.add(d.signum() < 0 ? d : BigDecimal.ZERO);
+                overs.add(d.signum() > 0 ? d : BigDecimal.ZERO);
+                cashIns.add(s.getCashIn());
+            }
+        }
+        model.addAttribute("period", period);
+        model.addAttribute("chart", java.util.Map.of("labels", labels, "titles", titles, "shorts", shorts, "overs", overs, "cashIn", cashIns));
+        model.addAttribute("periodShiftCount", inPeriod.size());
+        model.addAttribute("periodShort", inPeriod.stream().map(CashShift::getCashDifference).filter(d -> d.signum() < 0).reduce(BigDecimal.ZERO, BigDecimal::add));
+        model.addAttribute("periodOff", inPeriod.stream().filter(s -> s.getCashDifference().signum() != 0).count());
+        Pager<CashShift> pager = Pager.of(inPeriod, page, PaginationUtil.DEFAULT_PAGE_SIZE);
         model.addAttribute("pager", pager);
         model.addAttribute("history", pager.items());
         model.addAttribute("noteRequiredDiff", CashShiftService.NOTE_REQUIRED_DIFF);

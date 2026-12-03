@@ -73,6 +73,12 @@ class CashShiftIT extends ItFixtures {
         assertThat(next.getOpeningDifference()).isEqualByComparingTo("50000");
         mockMvc.perform(get("/admin/shifts").with(as(evening)))
                 .andExpect(content().string(containsString("lệch 50.000 đ")));
+        // Ca da dong theo ky: hom nay co ca vua dong, nam ngoai thi khong
+        mockMvc.perform(get("/admin/shifts").with(as(evening)).param("ky", "ngay"))
+                .andExpect(content().string(containsString("Chênh lệch tiền mặt từng ca")))
+                .andExpect(content().string(containsString("class=\"rp-seg\"")));
+        mockMvc.perform(get("/admin/shifts").with(as(evening)).param("ky", "nam").param("ngay", String.valueOf(java.time.LocalDate.now().getYear() - 1)))
+                .andExpect(content().string(containsString("Không có ca nào đóng trong năm")));
     }
 
     @Test
