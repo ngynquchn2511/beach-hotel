@@ -57,6 +57,16 @@ class DepositListIT extends ItFixtures {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Khách Đã Cọc")));
 
+        // Theo thang: khach coc trong thang (ca khach coc hom khac trong thang neu cung thang); theo nam: bang theo thang
+        mockMvc.perform(get("/admin/deposits").with(as(staff)).param("ky", "thang").param("ngay", day.toString().substring(0, 7)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Khách Đã Cọc")))
+                .andExpect(content().string(not(containsString("Hết hạn cọc ngày này"))));
+        mockMvc.perform(get("/admin/deposits").with(as(staff)).param("ky", "nam").param("ngay", String.valueOf(day.getYear())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Theo tháng")))
+                .andExpect(content().string(containsString("Tháng 12/" + day.getYear())))
+                .andExpect(content().string(not(containsString("Khách Đã Cọc"))));
         mockMvc.perform(get("/admin/deposits").with(as(persistUser(UserRole.HOUSEKEEPER, null)))).andExpect(status().isForbidden());
         mockMvc.perform(get("/admin/deposits").with(as(staff)).param("view", "lung-tung")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Đã cọc trong ngày")));
