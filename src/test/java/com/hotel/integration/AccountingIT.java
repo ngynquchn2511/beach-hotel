@@ -93,6 +93,21 @@ class AccountingIT extends ItFixtures {
                 .andExpect(content().string(containsString("1.750.000")))
                 .andExpect(content().string(containsString("Hoàn cọc đơn #" + refunded.getCode())));
 
+        // Xem theo nam (o = thang) va theo ngay (o = gio): cung tong thuc thu cua cac khoan trong ky
+        mockMvc.perform(get("/admin/accounting/ledger").with(as(accountant)).param("ky", "nam").param("ngay", "2025"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Năm 2025")))
+                .andExpect(content().string(containsString("Dòng tiền theo tháng")))
+                .andExpect(content().string(containsString("Tháng 3")))
+                .andExpect(content().string(containsString("1.750.000")));
+        mockMvc.perform(get("/admin/accounting/ledger").with(as(accountant)).param("ky", "ngay").param("ngay", "2025-03-14"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("14/03/2025")))
+                .andExpect(content().string(containsString("Dòng tiền theo giờ")));
+        mockMvc.perform(get("/admin/accounting/ledger.xlsx").with(as(accountant)).param("ky", "nam").param("ngay", "2025"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("so-quy-2025.xlsx")));
+
         byte[] xlsx = mockMvc.perform(get("/admin/accounting/ledger.xlsx").with(as(accountant)).param("month", "2025-03"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", containsString("so-quy-2025-03.xlsx")))

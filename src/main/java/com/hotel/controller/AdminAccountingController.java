@@ -32,23 +32,32 @@ public class AdminAccountingController {
         this.accountingService = accountingService;
     }
 
+    // So quy theo ngay / thang / nam: ?ky=ngay|thang|nam&ngay=... ; ?month=yyyy-MM giu cho link cu
     @GetMapping({"", "/ledger"})
-    public String ledger(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, Model model) {
-        YearMonth m = month != null ? month : YearMonth.now();
-        model.addAttribute("month", m);
-        model.addAttribute("report", accountingService.month(m));
-        // So voi thang truoc (thuc thu) cho o so lieu chinh
-        model.addAttribute("prevNet", accountingService.month(m.minusMonths(1)).net());
-        model.addAttribute("prevMonth", m.minusMonths(1));
-        model.addAttribute("nextMonth", m.plusMonths(1));
-        model.addAttribute("isCurrentMonth", !m.isBefore(YearMonth.now()));
+    public String ledger(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                         @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, Model model) {
+        com.hotel.util.ReportPeriod period = period(ky, ngay, month);
+        AccountingService.LedgerView view = accountingService.view(period);
+        model.addAttribute("period", period);
+        model.addAttribute("month", period.yearMonth());
+        model.addAttribute("view", view);
+        model.addAttribute("report", view.report());
+        model.addAttribute("prevNet", view.previousNet());
         return "admin/accounting/ledger";
     }
 
     @GetMapping("/ledger.xlsx")
-    public ResponseEntity<byte[]> ledgerExcel(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
-        YearMonth m = month != null ? month : YearMonth.now();
-        return excel(accountingService.monthExcel(m), "so-quy-" + m + ".xlsx");
+    public ResponseEntity<byte[]> ledgerExcel(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                                              @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
+        com.hotel.util.ReportPeriod period = period(ky, ngay, month);
+        return excel(accountingService.excel(period), "so-quy-" + period.value() + ".xlsx");
+    }
+
+    private static com.hotel.util.ReportPeriod period(String ky, String ngay, YearMonth month) {
+        if (month != null && ky == null) {
+            return com.hotel.util.ReportPeriod.month(month);
+        }
+        return com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, LocalDate.now());
     }
 
     @GetMapping("/vnpay")

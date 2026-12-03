@@ -89,31 +89,25 @@
         </div>
 
         <div class="col-md-9">
-            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-                <div>
-                    <h3 class="fw-bold mb-1">Sổ quỹ tháng</h3>
-                    <p class="text-muted small mb-0">Mọi khoản thu (thanh toán đơn, nhận cọc, bán thẻ quà tặng) và chi (hoàn cọc), theo ngày ghi nhận.</p>
-                </div>
-                <div class="d-flex gap-2 align-items-center">
-                    <form method="get" class="mnav" aria-label="Chọn tháng">
-                        <a th:href="@{/admin/accounting/ledger(month=${prevMonth})}" title="Tháng trước"><i class="bi bi-chevron-left"></i></a>
-                        <input type="month" name="month" th:value="${month}" onchange="this.form.submit()" aria-label="Tháng">
-                        <a th:href="@{/admin/accounting/ledger(month=${nextMonth})}" th:classappend="${isCurrentMonth} ? 'off'" title="Tháng sau"><i class="bi bi-chevron-right"></i></a>
-                    </form>
-                    <a class="btn btn-sm btn-success text-nowrap" th:href="@{/admin/accounting/ledger.xlsx(month=${month})}">
-                        <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                <h3 class="fw-bold m-0">Sổ quỹ <span class="text-muted fw-semibold" th:text="'· ' + ${period.label()}"></span></h3>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <div th:replace="~{fragments/period :: picker(${period}, '/admin/accounting/ledger', 'ngay,thang,nam')}"></div>
+                    <a class="btn btn-sm btn-outline-success text-nowrap" th:href="@{/admin/accounting/ledger.xlsx(ky=${period.grain().param}, ngay=${period.value()})}">
+                        <i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
                 </div>
             </div>
+            <p class="text-muted small mb-3">Mọi khoản thu (thanh toán đơn, nhận cọc, bán thẻ quà tặng) và chi (hoàn cọc), theo thời điểm ghi nhận.</p>
 
             <!-- So lieu chinh -->
             <div class="row g-3 mb-3">
                 <div class="col-lg-4">
                     <div class="kpi hero">
-                        <div class="lbl" th:text="'Thực thu tháng ' + ${month.monthValue} + '/' + ${month.year}"></div>
+                        <div class="lbl" th:text="'Thực thu · ' + ${period.label()}"></div>
                         <div class="val" th:text="${#numbers.formatDecimal(report.net, 1, 'POINT', 0, 'COMMA')} + ' đ'"></div>
                         <div class="sub d-flex align-items-center gap-2 mt-1">
                             <span id="lgDelta" class="delta"></span>
-                            <span th:if="${prevNet != null}" th:text="'Tháng trước: ' + ${#numbers.formatDecimal(prevNet, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
+                            <span th:if="${prevNet != null}" th:text="${#strings.capitalize(period.previousName())} + ': ' + ${#numbers.formatDecimal(prevNet, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
                         </div>
                     </div>
                 </div>
@@ -130,13 +124,13 @@
                 <div class="col-12 col-lg">
                     <div class="kpi"><div class="lbl"><i class="bi bi-receipt me-1"></i>Giao dịch</div>
                         <div class="val" th:text="${#lists.size(report.entries)}"></div>
-                        <div class="sub" th:text="${#lists.size(report.days)} + ' ngày có thu chi'"></div></div>
+                        <div class="sub" th:text="${#lists.size(view.rows())} + ' ' + (${period.grain().name() == 'DAY'} ? 'giờ' : (${period.grain().name() == 'MONTH'} ? 'ngày' : 'tháng')) + ' có thu chi'"></div></div>
                 </div>
             </div>
 
-            <div th:if="${#lists.isEmpty(report.days)}" class="lg-card empty"><i class="bi bi-journal-x"></i>Tháng này chưa có khoản thu chi nào.</div>
+            <div th:if="${#lists.isEmpty(report.entries)}" class="lg-card empty"><i class="bi bi-journal-x"></i><span th:text="${period.label()} + ' chưa có khoản thu chi nào.'"></span></div>
 
-            <th:block th:unless="${#lists.isEmpty(report.days)}">
+            <th:block th:unless="${#lists.isEmpty(report.entries)}">
             <!-- Co cau theo phuong thuc -->
             <div class="lg-card" th:with="M=${T(com.hotel.entity.PaymentMethod)}">
                 <div class="lg-head">
@@ -157,7 +151,7 @@
             <!-- Bieu do theo ngay -->
             <div class="lg-card">
                 <div class="lg-head">
-                    <div><h5>Dòng tiền theo ngày</h5>
+                    <div><h5 th:text="'Dòng tiền theo ' + (${period.grain().name() == 'DAY'} ? 'giờ' : (${period.grain().name() == 'MONTH'} ? 'ngày' : 'tháng'))">Dòng tiền</h5>
                         <div class="sub" id="lgDailySub">Cột trên trục: tiền vào theo phương thức · dưới trục: hoàn cọc</div></div>
                     <div class="key">
                         <span><i style="background:var(--c-cash)"></i>Tiền mặt</span>
@@ -172,14 +166,13 @@
 
             <!-- Bang theo ngay -->
             <div class="lg-card">
-                <div class="lg-head"><div><h5>Theo ngày</h5><div class="sub">Chỉ những ngày có phát sinh</div></div></div>
+                <div class="lg-head"><div><h5 th:text="'Theo ' + (${period.grain().name() == 'DAY'} ? 'giờ' : (${period.grain().name() == 'MONTH'} ? 'ngày' : 'tháng'))">Theo ngày</h5><div class="sub">Chỉ những ô có phát sinh</div></div></div>
                 <div class="table-responsive">
                     <table class="lg-table">
-                        <thead><tr><th>Ngày</th><th class="r">Tiền mặt</th><th class="r">Chuyển khoản</th><th class="r">Thẻ</th><th class="r">Online</th><th class="r">Hoàn cọc</th><th class="r">Thực thu</th><th title="Đối soát VNPay"></th></tr></thead>
+                        <thead><tr><th th:text="${period.grain().name() == 'DAY'} ? 'Giờ' : (${period.grain().name() == 'MONTH'} ? 'Ngày' : 'Tháng')">Ngày</th><th class="r">Tiền mặt</th><th class="r">Chuyển khoản</th><th class="r">Thẻ</th><th class="r">Online</th><th class="r">Hoàn cọc</th><th class="r">Thực thu</th><th title="Đối soát VNPay"></th></tr></thead>
                         <tbody>
-                        <tr th:each="d : ${report.days}">
-                            <td class="text-nowrap"><b th:text="${#temporals.format(d.day, 'dd/MM')}"></b>
-                                <span class="dow" th:text="${ {'T2','T3','T4','T5','T6','T7','CN'}[d.day.dayOfWeek.value - 1] }"></span></td>
+                        <tr th:each="d : ${view.rows()}">
+                            <td class="text-nowrap"><b th:text="${d.title}"></b></td>
                             <td class="r" th:classappend="${d.cash.signum() == 0} ? 'zero'" th:text="${d.cash.signum() == 0} ? '–' : ${#numbers.formatDecimal(d.cash, 1, 'POINT', 0, 'COMMA')}"></td>
                             <td class="r" th:classappend="${d.transfer.signum() == 0} ? 'zero'" th:text="${d.transfer.signum() == 0} ? '–' : ${#numbers.formatDecimal(d.transfer, 1, 'POINT', 0, 'COMMA')}"></td>
                             <td class="r" th:classappend="${d.card.signum() == 0} ? 'zero'" th:text="${d.card.signum() == 0} ? '–' : ${#numbers.formatDecimal(d.card, 1, 'POINT', 0, 'COMMA')}"></td>
@@ -187,12 +180,12 @@
                             <td class="r" th:classappend="${d.refunds.signum() > 0} ? 'neg' : 'zero'" th:text="${d.refunds.signum() > 0} ? '−' + ${#numbers.formatDecimal(d.refunds, 1, 'POINT', 0, 'COMMA')} : '–'"></td>
                             <td class="r fw-bold"><div class="netbar"><span class="b" th:attr="data-net=${d.net}"></span>
                                 <span th:classappend="${d.net.signum() < 0} ? 'neg'" th:text="${#numbers.formatDecimal(d.net, 1, 'POINT', 0, 'COMMA')}"></span></div></td>
-                            <td class="text-end"><a class="small text-nowrap" th:if="${d.online.signum() > 0 or d.refunds.signum() > 0}"
-                                   th:href="@{/admin/accounting/vnpay(day=${d.day})}" title="Đối soát VNPay ngày này" aria-label="Đối soát VNPay"><i class="bi bi-shield-check"></i></a></td>
+                            <td class="text-end"><a class="small text-nowrap" th:if="${(d.day != null or period.grain().name() == 'DAY') and (d.online.signum() > 0 or d.refunds.signum() > 0)}"
+                                   th:href="@{/admin/accounting/vnpay(day=${d.day != null ? d.day : period.from()})}" title="Đối soát VNPay ngày này" aria-label="Đối soát VNPay"><i class="bi bi-shield-check"></i></a></td>
                         </tr>
                         </tbody>
                         <tfoot><tr>
-                            <td>Cả tháng</td>
+                            <td>Cả kỳ</td>
                             <td class="r" th:text="${#numbers.formatDecimal(report.totals[T(com.hotel.entity.PaymentMethod).CASH] ?: 0, 1, 'POINT', 0, 'COMMA')}"></td>
                             <td class="r" th:text="${#numbers.formatDecimal(report.totals[T(com.hotel.entity.PaymentMethod).BANK_TRANSFER] ?: 0, 1, 'POINT', 0, 'COMMA')}"></td>
                             <td class="r" th:text="${#numbers.formatDecimal(report.totals[T(com.hotel.entity.PaymentMethod).CARD] ?: 0, 1, 'POINT', 0, 'COMMA')}"></td>
@@ -203,11 +196,20 @@
                         </tr></tfoot>
                     </table>
                 </div>
-                <div class="small text-muted mt-2">Dòng «Cả tháng» theo phương thức đã trừ hoàn cọc của phương thức đó · <i class="bi bi-shield-check"></i> = mở đối soát VNPay của ngày.</div>
+                <div class="small text-muted mt-2">Dòng «Cả kỳ» theo phương thức đã trừ hoàn cọc của phương thức đó · <i class="bi bi-shield-check"></i> = mở đối soát VNPay của ngày.</div>
             </div>
 
-            <!-- Chi tiet tung khoan -->
-            <div class="lg-card">
+            <!-- Chi tiet tung khoan: ca nam co hang nghin khoan -> chi hien khi xem ngay / thang -->
+            <div class="lg-card" th:if="${period.grain().name() == 'YEAR'}">
+                <div class="lg-head"><div><h5>Chi tiết từng khoản</h5>
+                    <div class="sub" th:text="${#lists.size(report.entries)} + ' khoản trong năm - chọn một tháng để xem và lọc từng khoản, hoặc tải Excel.'"></div></div></div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:each="r : ${view.rows()}" class="btn btn-sm btn-outline-primary"
+                       th:href="@{/admin/accounting/ledger(ky='thang', ngay=${period.from().year + '-' + (r.label.substring(1).length() == 1 ? '0' : '') + r.label.substring(1)})}"
+                       th:text="${r.title}"></a>
+                </div>
+            </div>
+            <div class="lg-card" th:unless="${period.grain().name() == 'YEAR'}">
                 <div class="lg-head">
                     <div><h5>Chi tiết từng khoản</h5><div class="sub"><span id="lgShown" th:text="${#lists.size(report.entries)}"></span> khoản</div></div>
                     <div class="d-flex gap-2 flex-wrap align-items-center">
@@ -245,7 +247,7 @@
 
             <!-- Ca truc -->
             <div class="lg-card" th:unless="${#lists.isEmpty(report.shifts)}">
-                <div class="lg-head"><div><h5>Ca trực trong tháng</h5><div class="sub">Tiền mặt thu trong ca, chênh lệch khi đóng ca và tiền nộp két</div></div></div>
+                <div class="lg-head"><div><h5>Ca trực trong kỳ</h5><div class="sub">Tiền mặt thu trong ca, chênh lệch khi đóng ca và tiền nộp két</div></div></div>
                 <div class="table-responsive">
                     <table class="lg-table">
                         <thead><tr><th>Ca</th><th>Mở</th><th>Đóng</th><th class="r">Thu tiền mặt</th><th class="r">Chênh lệch</th><th class="r">Nộp két</th></tr></thead>
@@ -277,13 +279,15 @@
 <script th:inline="javascript">
     /*<![CDATA[*/
     const LG = {
-        month: /*[[${month.toString()}]]*/ '2026-11',
-        days: /*[[${report.days.![day.toString()]}]]*/ [],
-        cash: /*[[${report.days.![cash]}]]*/ [],
-        card: /*[[${report.days.![card]}]]*/ [],
-        bank: /*[[${report.days.![transfer]}]]*/ [],
-        online: /*[[${report.days.![online]}]]*/ [],
-        out: /*[[${report.days.![refunds]}]]*/ [],
+        labels: /*[[${view.slots().![label]}]]*/ [],
+        titles: /*[[${view.slots().![title]}]]*/ [],
+        unit: /*[[${period.grain().name() == 'DAY' ? 'giờ' : (period.grain().name() == 'MONTH' ? 'ngày' : 'tháng')}]]*/ 'ngày',
+        cumName: /*[[${period.grain().name() == 'DAY' ? 'ngày' : (period.grain().name() == 'MONTH' ? 'tháng' : 'năm')}]]*/ 'tháng',
+        cash: /*[[${view.slots().![cash]}]]*/ [],
+        card: /*[[${view.slots().![card]}]]*/ [],
+        bank: /*[[${view.slots().![transfer]}]]*/ [],
+        online: /*[[${view.slots().![online]}]]*/ [],
+        out: /*[[${view.slots().![refunds]}]]*/ [],
         net: /*[[${report.net}]]*/ 0,
         prev: /*[[${prevNet}]]*/ 0
     };
@@ -346,23 +350,17 @@
         // Bieu do dong tien: moi ngay trong thang (ngay khong phat sinh = 0)
         const canvas = document.getElementById('lgDaily');
         if (!canvas) return;
-        const [y, m] = LG.month.split('-').map(Number);
-        const nDays = new Date(y, m, 0).getDate();
-        const idx = {}; LG.days.forEach((d, k) => idx[Number(d.slice(8, 10))] = k);
-        const pick = (arr, day) => idx[day] === undefined ? 0 : Number(arr[idx[day]]) || 0;
-        const labels = [], cash = [], bank = [], card = [], online = [], out = [], netDay = [], cum = [];
+        // Moi o cua ky (gio / ngay / thang), o khong phat sinh = 0
+        const nDays = LG.labels.length, N = a => a.map(v => Number(v) || 0);
+        const labels = LG.labels, cash = N(LG.cash), bank = N(LG.bank), card = N(LG.card), online = N(LG.online), out = N(LG.out).map(v => -v);
+        const netDay = [], cum = [];
         let run = 0;
-        for (let d = 1; d <= nDays; d++) {
-            labels.push(d); cash.push(pick(LG.cash, d)); bank.push(pick(LG.bank, d)); card.push(pick(LG.card, d)); online.push(pick(LG.online, d));
-            const o = pick(LG.out, d); out.push(-o);
-            const nd = cash[d - 1] + bank[d - 1] + card[d - 1] + online[d - 1] - o; netDay.push(nd); run += nd; cum.push(run);
-        }
+        for (let k = 0; k < nDays; k++) { const nd = cash[k] + bank[k] + card[k] + online[k] + out[k]; netDay.push(nd); run += nd; cum.push(run); }
         let best = 0; netDay.forEach((v, k) => { if (v > netDay[best]) best = k; });
         const active = netDay.filter(v => v !== 0).length;
-        document.getElementById('lgDailySub').textContent = 'Ngày thu nhiều nhất: ' + (best + 1) + '/' + m + ' (' + short(netDay[best]) + ')'
-            + ' · trung bình ' + short(active ? net / active : 0) + ' / ngày có phát sinh';
-        const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-        const maxIn = Math.max(1, ...netDay.map((v, k) => cash[k] + bank[k] + card[k] + online[k]));
+        document.getElementById('lgDailySub').textContent = 'Thu nhiều nhất: ' + LG.titles[best] + ' (' + short(netDay[best]) + ')'
+            + ' · trung bình ' + short(active ? net / active : 0) + ' / ' + LG.unit + ' có phát sinh';
+        const maxIn = Math.max(1, ...cash.map((v, k) => cash[k] + bank[k] + card[k] + online[k]));
         const maxOut = Math.max(0, ...out.map(v => -v));
         const yMin = maxOut === 0 ? 0 : -Math.max(maxOut * 1.15, maxIn * 0.06);
         Chart.defaults.font.family = "'Be Vietnam Pro', system-ui, sans-serif";
@@ -378,13 +376,13 @@
                     tooltip: { backgroundColor: INK, padding: 10, cornerRadius: 6, boxPadding: 4, usePointStyle: true,
                         filter: i => i.parsed.y !== 0,
                         callbacks: {
-                            title: it => { const d = new Date(y, m - 1, Number(it[0].label)); return DOW[d.getDay()] + ', ' + it[0].label + '/' + m + '/' + y; },
+                            title: it => LG.titles[it[0].dataIndex],
                             label: c => ' ' + c.dataset.label + ': ' + vnd(c.parsed.y) + ' đ',
-                            footer: it => { const k = it[0].dataIndex; return ['Thực thu ngày: ' + vnd(netDay[k]) + ' đ', 'Lũy kế tháng: ' + vnd(cum[k]) + ' đ']; } } } },
+                            footer: it => { const k = it[0].dataIndex; return ['Thực thu ' + LG.unit + ': ' + vnd(netDay[k]) + ' đ', 'Lũy kế ' + LG.cumName + ': ' + vnd(cum[k]) + ' đ']; } } } },
                 scales: {
                     x: { stacked: true, grid: { display: false }, border: { color: '#d6e2ec' },
                          ticks: { color: MUT, maxRotation: 0, autoSkip: false, font: { size: 10.5 },
-                                  callback: (v, k) => (k === 0 || (k + 1) % 5 === 0 || k === nDays - 1) ? k + 1 : '' } },
+                                  callback: (v, k) => nDays <= 12 || k === 0 || (k + 1) % (nDays > 24 ? 5 : 3) === 0 || k === nDays - 1 ? labels[k] : '' } },
                     y: { stacked: true, grid: { color: c => c.tick.value === 0 ? '#9fb3c6' : GRID }, border: { display: false },
                          min: yMin, ticks: { color: MUT, maxTicksLimit: 6, callback: v => v < 0 && maxOut < maxIn * 0.15 ? '' : short(v) } }
                 }

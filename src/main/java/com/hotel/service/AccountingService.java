@@ -77,6 +77,68 @@ public class AccountingService {
                 cashShiftRepository.findOpenedBetween(from, to));
     }
 
+    // ===== So quy theo ky bat ky (ngay / thang / nam) =====
+
+    // 1 o cua bieu do / 1 dong bang: theo gio (xem ngay), theo ngay (xem thang), theo thang (xem nam).
+    // day = ngay cua o (de mo doi soat VNPay); null khi o la 1 gio hoac 1 thang
+    public record Slot(String label, String title, LocalDate day, BigDecimal cash, BigDecimal transfer, BigDecimal card,
+                       BigDecimal online, BigDecimal refunds, BigDecimal net) {
+        public boolean isEmpty() {
+            return cash.signum() == 0 && transfer.signum() == 0 && card.signum() == 0 && online.signum() == 0 && refunds.signum() == 0;
+        }
+    }
+
+    public record LedgerView(com.hotel.util.ReportPeriod period, MonthReport report, List<Slot> slots, BigDecimal previousNet) {
+        // Dong cua bang: chi cac o co phat sinh
+        public List<Slot> rows() {
+            return slots.stream().filter(s -> !s.isEmpty()).toList();
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public LedgerView view(com.hotel.util.ReportPeriod period) {
+        LocalDateTime from = period.from().atStartOfDay();
+        LocalDateTime to = period.toExclusive().atStartOfDay().minusNanos(1);
+        List<PaymentService.LedgerEntry> entries = paymentService.ledger(from, to);
+        String[] dow = {"T2", "T3", "T4", "T5", "T6", "T7", "CN"};
+        List<Slot> slots = new ArrayList<>();
+        switch (period.grain()) {
+            case DAY -> {
+                for (int h = 0; h < 24; h++) {
+                    int hour = h;
+                    slots.add(slot(h + "h", String.format("%02d:00 - %02d:59", h, h), null,
+                            entries.stream().filter(e -> e.time().getHour() == hour).toList()));
+                }
+            }
+            case MONTH -> {
+                for (LocalDate d = period.from(); d.isBefore(period.toExclusive()); d = d.plusDays(1)) {
+                    LocalDate day = d;
+                    slots.add(slot(String.valueOf(d.getDayOfMonth()), dow[d.getDayOfWeek().getValue() - 1] + ", " + d.format(DAY), d,
+                            entries.stream().filter(e -> e.time().toLocalDate().equals(day)).toList()));
+                }
+            }
+            case YEAR -> {
+                for (int m = 1; m <= 12; m++) {
+                    YearMonth ym = YearMonth.of(period.from().getYear(), m);
+                    slots.add(slot("T" + m, "Tháng " + m, null,
+                            entries.stream().filter(e -> YearMonth.from(e.time()).equals(ym)).toList()));
+                }
+            }
+        }
+        List<DaySummary> days = slots.stream().filter(sl -> sl.day() != null && !sl.isEmpty())
+                .map(sl -> new DaySummary(sl.day(), sl.cash(), sl.transfer(), sl.card(), sl.online(), sl.refunds(), sl.net())).toList();
+        MonthReport report = new MonthReport(period.yearMonth(), days, PaymentService.totalsByMethod(entries), refunds(entries), sum(entries),
+                entries, cashShiftRepository.findOpenedBetween(from, to));
+        com.hotel.util.ReportPeriod prev = period.previous();
+        BigDecimal prevNet = sum(paymentService.ledger(prev.from().atStartOfDay(), prev.toExclusive().atStartOfDay().minusNanos(1)));
+        return new LedgerView(period, report, slots, prevNet);
+    }
+
+    private static Slot slot(String label, String title, LocalDate day, List<PaymentService.LedgerEntry> es) {
+        return new Slot(label, title, day, income(es, PaymentMethod.CASH), income(es, PaymentMethod.BANK_TRANSFER),
+                income(es, PaymentMethod.CARD), income(es, PaymentMethod.ONLINE), refunds(es), sum(es));
+    }
+
     private static BigDecimal income(List<PaymentService.LedgerEntry> entries, PaymentMethod method) {
         return entries.stream().filter(e -> e.method() == method && e.amount().signum() > 0)
                 .map(PaymentService.LedgerEntry::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -94,16 +156,24 @@ public class AccountingService {
 
     @Transactional(readOnly = true)
     public byte[] monthExcel(YearMonth month) {
-        MonthReport report = month(month);
+        return excel(com.hotel.util.ReportPeriod.month(month));
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] excel(com.hotel.util.ReportPeriod period) {
+        LedgerView view = view(period);
+        MonthReport report = view.report();
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Styles st = new Styles(wb);
 
-            Sheet summary = wb.createSheet("Tong hop theo ngay");
-            header(summary, st, "Ngày", "Tiền mặt", "Chuyển khoản", "Thẻ ngân hàng", "Online (VNPay)", "Hoàn cọc (chi)", "Thực thu");
+            String unit = switch (period.grain()) { case DAY -> "Giờ"; case MONTH -> "Ngày"; case YEAR -> "Tháng"; };
+            Sheet summary = wb.createSheet(switch (period.grain()) {
+                case DAY -> "Tong hop theo gio"; case MONTH -> "Tong hop theo ngay"; case YEAR -> "Tong hop theo thang"; });
+            header(summary, st, unit, "Tiền mặt", "Chuyển khoản", "Thẻ ngân hàng", "Online (VNPay)", "Hoàn cọc (chi)", "Thực thu");
             int r = 1;
-            for (DaySummary d : report.days()) {
+            for (Slot d : view.rows()) {
                 Row row = summary.createRow(r++);
-                row.createCell(0).setCellValue(d.day().format(DAY));
+                row.createCell(0).setCellValue(d.title());
                 money(row, 1, d.cash(), st);
                 money(row, 2, d.transfer(), st);
                 money(row, 3, d.card(), st);
@@ -113,7 +183,7 @@ public class AccountingService {
             }
             Row total = summary.createRow(r);
             Cell label = total.createCell(0);
-            label.setCellValue("Cộng tháng " + month.getMonthValue() + "/" + month.getYear());
+            label.setCellValue("Cộng " + period.label());
             label.setCellStyle(st.bold);
             money(total, 1, incomeTotal(report, PaymentMethod.CASH), st.boldMoney);
             money(total, 2, incomeTotal(report, PaymentMethod.BANK_TRANSFER), st.boldMoney);
