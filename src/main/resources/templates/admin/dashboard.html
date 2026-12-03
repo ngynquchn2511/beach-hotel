@@ -7,286 +7,324 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link th:href="@{/css/eaut-theme.css}" rel="stylesheet">
+    <!--
+        Tong quan (thiet ke lai 03/12/2026):
+        - Dau trang: viec can xu ly + DUNG 1 HANG THE so lieu (man hep thi cuon ngang, khong xuong dong) + so do phong.
+        - Moi bieu do nam trong 1 "man" (.db-screen) cao bang man hinh tru thanh header: cuon xuong la thay tron 1 bieu do,
+          bieu do co gian theo khung nen man hinh be khong bi cat. So lieu phu nam trong danh sach gon canh bieu do, khong lam the.
+    -->
+    <style th:replace="~{fragments/ops-board :: styles}"></style>
+    <style>
+        :root { --db-top: 96px; }
+        html:has(.db-screen) { scroll-padding-top: var(--db-top); scroll-snap-type: y proximity; }
+        .db { --db-h: clamp(360px, calc(100vh - var(--db-top) - 16px), 900px); }
+        @supports (height: 100svh) { .db { --db-h: clamp(360px, calc(100svh - var(--db-top) - 16px), 900px); } }
+        .db .xb-card { height: auto; }   /* the dung chung (Can xu ly, So do phong) dat height:100%: o day de cao theo noi dung */
+        .db-card { background: #fff; border-radius: .9rem; box-shadow: 0 1px 3px rgba(19,57,94,.12); padding: 1rem 1.1rem; }
+        .db-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+        .db-head h3 { margin: 0; }
+        .db-meta { color: #6c7a89; font-size: .8rem; }
+        .db-nav { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; }
+        .db-nav a { font-size: .78rem; padding: .2rem .7rem; border-radius: 999px; border: 1.5px solid #d6ebf8; background: #fff; color: #13395e; text-decoration: none; font-weight: 600; }
+        .db-nav a:hover { border-color: #3d9bd6; background: #e8f5fd; }
+        .db-eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6c7a89; margin: 0 0 .5rem; }
+
+        /* --- 1 hang the duy nhat --- */
+        .db-kpis { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(132px, 1fr); gap: .75rem;
+            overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 1rem; scroll-snap-type: x proximity; }
+        .db-kpi { background: #fff; border-radius: .9rem; box-shadow: 0 1px 3px rgba(19,57,94,.12); padding: .8rem .9rem; scroll-snap-align: start;
+            display: flex; flex-direction: column; gap: .15rem; min-width: 0; text-decoration: none; color: inherit; border-top: 3px solid var(--kc, #3d9bd6); }
+        a.db-kpi:hover { box-shadow: 0 4px 12px rgba(19,57,94,.16); }
+        .db-kpi .lbl { color: #6c7a89; font-size: .74rem; font-weight: 600; display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
+        .db-kpi .val { font-size: 1.5rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; color: #13395e; }
+        .db-kpi .val small { font-size: .85rem; color: #6c7a89; font-weight: 600; }
+        .db-kpi .sub { color: #6c7a89; font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .db-kpi .bar { height: 5px; border-radius: 3px; background: #edf3f8; overflow: hidden; margin: .2rem 0; }
+        .db-kpi .bar > i { display: block; height: 100%; background: var(--kc, #3d9bd6); }
+
+        /* --- Moi bieu do = 1 man --- */
+        .db-screen { height: var(--db-h); scroll-snap-align: start; scroll-margin-top: var(--db-top); display: flex; flex-direction: column;
+            background: #fff; border-radius: .9rem; box-shadow: 0 1px 3px rgba(19,57,94,.12); padding: 1rem 1.1rem; margin-bottom: 1rem; min-height: 0; }
+        .db-screen-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem; flex: 0 0 auto; }
+        .db-title { font-weight: 700; font-size: 1rem; color: #13395e; }
+        .db-title i { color: #3d9bd6; }
+        .db-sub { color: #6c7a89; font-size: .78rem; }
+        .db-link { font-size: .8rem; font-weight: 600; white-space: nowrap; }
+        .db-body { flex: 1 1 0; min-height: 0; display: flex; gap: 1.25rem; }
+        .db-chart { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; }
+        .db-side { flex: 0 0 260px; overflow-y: auto; min-height: 0; }
+        .db-facts { list-style: none; margin: 0; padding: 0; font-size: .85rem; }
+        .db-facts li { display: flex; justify-content: space-between; gap: .75rem; padding: .45rem 0; border-bottom: 1px dashed #e3e9ef; }
+        .db-facts li:last-child { border-bottom: 0; }
+        .db-facts .k { color: #6c7a89; }
+        .db-facts .v { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+        .db-facts .big .v { font-size: 1.3rem; color: #198754; }
+        .db-inline { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .82rem; }
+        .db-inline b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+        .db-delta.up { color: #198754; } .db-delta.down { color: #dc3545; }
+        .db-legend-line { color: #6c7a89; font-size: .76rem; flex: 0 0 auto; margin-top: .4rem; }
+
+        /* Man co cau: donut + cot ngang canh nhau */
+        .db-pair { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; grid-template-rows: minmax(0, 1fr); gap: 1.25rem; flex: 1 1 0; min-height: 0; }
+        .db-pair > div { display: flex; flex-direction: column; min-height: 0; }
+        .ch-donut { position: relative; flex: 1 1 0; min-height: 0; }
+        .ch-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+        .ch-center b { font-size: 1.6rem; line-height: 1; }
+        .ch-center span { color: #6c7a89; font-size: .75rem; }
+        .ch-legend { list-style: none; padding: 0; margin: .6rem 0 0; font-size: .82rem; flex: 0 0 auto; }
+        .ch-legend li { display: flex; align-items: center; gap: .5rem; padding: .22rem .3rem; border-radius: .35rem; }
+        .ch-legend li:hover { background: #f2f8fc; }
+        .ch-legend i { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+        .ch-legend .n { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .ch-legend .p { width: 3.2rem; text-align: right; color: #6c7a89; font-variant-numeric: tabular-nums; }
+        .ch-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+        .ch-empty { color: #6c7a89; font-size: .85rem; text-align: center; padding: 2rem 0; }
+
+        .db-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; }
+        .db-filter label { font-size: .72rem; color: #6c7a89; margin-bottom: .15rem; display: block; }
+
+        /* Man hep: cot phu len tren thanh dai ngang, bieu do lay phan con lai cua man */
+        @media (max-width: 991.98px) {
+            .db-body { flex-direction: column; gap: .75rem; }
+            .db-side { flex: 0 0 auto; overflow: visible; }
+            .db-facts { display: flex; flex-wrap: wrap; gap: .1rem 1.2rem; }
+            .db-facts li { border: 0; padding: .1rem 0; display: block; }
+            .db-facts .k { font-size: .72rem; display: block; }
+            .db-facts .big .v { font-size: 1.05rem; }
+            .db-pair { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; }
+            .ch-legend { columns: 2; font-size: .76rem; }
+        }
+    </style>
 </head>
 <body class="eaut eaut-admin">
 
 <div th:replace="~{fragments/header :: header}"></div>
 
-<main class="container py-5">
+<main class="container py-4 db">
     <div class="row g-4">
         <div class="col-md-3">
             <div th:replace="~{fragments/admin-sidebar :: sidebar}"></div>
         </div>
         <div class="col-md-9">
-            <h3 class="fw-bold mb-4">Tổng quan hệ thống</h3>
+
+            <!-- ===== Dau trang ===== -->
+            <div class="db-head">
+                <div>
+                    <h3 class="fw-bold mb-1">Tổng quan hệ thống</h3>
+                    <div class="db-meta" th:if="${board != null}"
+                         th:text="'Bảng điều hành · số liệu lúc ' + ${#temporals.format(board.generatedAt, 'HH:mm dd/MM/yyyy')} + ' · tải lại trang để cập nhật'"></div>
+                </div>
+                <div class="d-flex gap-2" th:if="${board != null}">
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/admin/today}" th:if="${boardOperations}"><i class="bi bi-calendar-day"></i> Hôm nay</a>
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/admin/reports/daily}"><i class="bi bi-journal-text"></i> Chốt ngày</a>
+                </div>
+            </div>
+
+            <nav class="db-nav" aria-label="Đi nhanh tới">
+                <a href="#hom-nay">Hôm nay</a>
+                <a href="#so-do-phong" th:if="${board != null}">Sơ đồ phòng</a>
+                <a href="#14-ngay-toi" th:if="${board != null}">14 ngày tới</a>
+                <a href="#lai-lo-thang" th:if="${board != null and board.finance != null}">Lãi lỗ tháng</a>
+                <a href="#phan-tich-ky">Doanh thu theo kỳ</a>
+                <a href="#co-cau">Cơ cấu đơn</a>
+                <a href="#so-sanh" th:if="${comparison != null}">So sánh cùng kỳ</a>
+                <a href="#bao-cao">Báo cáo chi tiết</a>
+            </nav>
+
             <th:block th:if="${onDuty != null}"><div th:replace="~{fragments/on-duty :: box(${onDuty})}"></div></th:block>
-            <p class="text-muted small" sec:authorize="hasRole('ADMIN')">Đăng nhập thành công với quyền Quản trị viên. Bạn có thể quản lý loại phòng, phòng, combo, mã giảm giá, tài khoản nhân viên và xem nhật ký thao tác ở menu bên trái.</p>
 
-            <!-- ===== Bang dieu hanh: nhin 1 trang biet tinh hinh resort ===== -->
-            <style>
-                .xb-card { background: #fff; border-radius: .75rem; box-shadow: 0 1px 3px rgba(19,57,94,.12); padding: 1rem; height: 100%; }
-                .xb-title { font-weight: 700; font-size: .95rem; margin-bottom: .6rem; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
-                .xb-title a { font-weight: 500; font-size: .8rem; }
-                .xb-kpi .lbl { color: #6c7a89; font-size: .78rem; }
-                .xb-kpi .val { font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
-                .xb-kpi .sub { color: #6c7a89; font-size: .75rem; }
-                .xb-alert { display: flex; align-items: center; gap: .6rem; padding: .45rem .7rem; border-radius: .5rem; text-decoration: none; color: inherit; border-left: 4px solid; margin-bottom: .35rem; }
-                .xb-alert:hover { filter: brightness(.97); }
-                .xb-alert .cnt { margin-left: auto; font-weight: 800; font-size: 1.05rem; }
-                .xb-alert.danger { background: #fdecee; border-color: #dc3545; }
-                .xb-alert.warning { background: #fff6e0; border-color: #f0ad00; }
-                .xb-alert.info { background: #eaf5fc; border-color: #3d9bd6; }
-                .xb-delta.up { color: #198754; } .xb-delta.down { color: #dc3545; }
-            </style>
+            <th:block th:if="${board != null and (boardOperations or !#lists.isEmpty(board.alerts))}">
+                <div th:replace="~{fragments/ops-board :: alerts(${board})}"></div>
+            </th:block>
 
-            <div th:if="${board != null}" id="bang-dieu-hanh" class="mb-4">
-                <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
-                    <div>
-                        <h5 class="fw-bold mb-0">Bảng điều hành</h5>
-                        <div class="small text-muted" th:text="'Số liệu lúc ' + ${#temporals.format(board.generatedAt, 'HH:mm dd/MM/yyyy')} + ' · tải lại trang để cập nhật'"></div>
+            <div class="alert alert-warning py-2 small" th:if="${board != null and !#lists.isEmpty(board.shiftGaps)}" id="ca-trong">
+                <i class="bi bi-person-exclamation"></i> <b>Ca chưa xếp người trực (3 ngày tới):</b>
+                <span th:text="${#strings.listJoin(board.shiftGaps, ', ')}"></span>
+                <a class="ms-1" th:href="@{/admin/duty-roster}">Xếp ca</a>
+            </div>
+
+            <!-- ===== 1 hang the duy nhat ===== -->
+            <div class="db-eyebrow" id="bang-dieu-hanh">Bảng điều hành hôm nay</div>
+            <div class="db-kpis" id="hom-nay">
+                <th:block th:if="${board != null}">
+                    <div class="db-kpi" style="--kc:#2a9d6a" title="Số phòng có khách đêm nay / số phòng có thể bán">
+                        <div class="lbl"><i class="bi bi-moon-stars"></i>Công suất đêm nay</div>
+                        <div class="val" th:text="${#numbers.formatDecimal(board.today.occupancy, 1, 0)} + '%'"></div>
+                        <div class="bar"><i th:style="'width:' + ${board.today.occupancy > 100 ? 100 : board.today.occupancy} + '%'"></i></div>
+                        <div class="sub" th:text="${board.today.soldRooms} + ' / ' + ${board.today.sellableRooms} + ' phòng'"></div>
                     </div>
-                    <div class="d-flex gap-2">
-                        <a class="btn btn-sm btn-outline-primary" th:href="@{/admin/today}" th:if="${boardOperations}"><i class="bi bi-calendar-day"></i> Hôm nay</a>
-                        <a class="btn btn-sm btn-outline-primary" th:href="@{/admin/reports/daily}"><i class="bi bi-journal-text"></i> Chốt ngày</a>
+                    <div class="db-kpi" style="--kc:#3d9bd6">
+                        <div class="lbl"><i class="bi bi-box-arrow-in-right"></i>Khách đến hôm nay</div>
+                        <div class="val"><span th:text="${board.today.arrivalsDone}"></span><small th:text="' / ' + ${board.today.arrivals}"></small></div>
+                        <div class="bar"><i th:style="'width:' + ${board.today.arrivals == 0 ? 0 : board.today.arrivalsDone * 100 / board.today.arrivals} + '%'"></i></div>
+                        <div class="sub" th:text="${board.today.arrivals - board.today.arrivalsDone} + ' khách chưa nhận phòng'"></div>
                     </div>
-                </div>
-
-                <!-- 1. Can xu ly ngay -->
-                <th:block th:if="${boardOperations or !#lists.isEmpty(board.alerts)}">
-                    <div th:replace="~{fragments/ops-board :: alerts(${board})}"></div>
+                    <div class="db-kpi" style="--kc:#13395e">
+                        <div class="lbl"><i class="bi bi-box-arrow-right"></i>Khách trả phòng hôm nay</div>
+                        <div class="val"><span th:text="${board.today.departuresDone}"></span><small th:text="' / ' + ${board.today.departures}"></small></div>
+                        <div class="bar"><i th:style="'width:' + ${board.today.departures == 0 ? 0 : board.today.departuresDone * 100 / board.today.departures} + '%'"></i></div>
+                        <div class="sub" th:text="${board.today.inHouse} + ' phòng đang có khách ở'"></div>
+                    </div>
+                    <div class="db-kpi" style="--kc:#198754" title="Tiền thu trong ngày (tiền phòng, cọc, dịch vụ), đã trừ hoàn tiền">
+                        <div class="lbl"><i class="bi bi-cash-coin"></i>Tiền thu hôm nay</div>
+                        <div class="val text-success" th:text="${#numbers.formatDecimal(board.today.collected, 1, 'POINT', 0, 'COMMA')}"></div>
+                        <div class="sub"><span th:text="${board.today.newBookings} + ' đơn mới · ' + ${board.today.cancellations} + ' hủy'"></span><span
+                                th:if="${board.today.refunded.signum() > 0}" th:text="' · hoàn ' + ${#numbers.formatDecimal(board.today.refunded, 1, 'POINT', 0, 'COMMA')}"></span></div>
+                    </div>
+                    <a class="db-kpi" id="danh-gia" style="--kc:#f2b134" th:href="${boardOperations} ? @{/admin/reviews} : null"
+                       th:title="${#lists.isEmpty(board.reviews.latestLow)} ? 'Không có đánh giá thấp trong 30 ngày' : 'Đánh giá thấp gần nhất: ' + ${board.reviews.latestLow[0].comment ?: ''}">
+                        <div class="lbl"><i class="bi bi-star-fill text-warning"></i>Đánh giá 30 ngày</div>
+                        <div class="val"><span th:text="${board.reviews.count > 0} ? ${#numbers.formatDecimal(board.reviews.average, 1, 1)} : '-'"></span><small> ★</small></div>
+                        <div class="sub" th:text="${board.reviews.count} + ' lượt · ' + ${board.reviews.low} + ' thấp · ' + ${board.reviews.unreplied} + ' chưa trả lời'"></div>
+                        <div class="sub fst-italic" th:if="${!#lists.isEmpty(board.reviews.latestLow)}"
+                             th:text="${board.reviews.latestLow[0].rating} + '★ «' + ${board.reviews.latestLow[0].comment ?: ''} + '»'"></div>
+                    </a>
                 </th:block>
+                <a class="db-kpi" th:style="'--kc:' + (${pendingRefunds > 0} ? '#dc3545' : '#9aa8b6')" th:href="@{/admin/bookings(refund='pending')}">
+                    <div class="lbl"><i class="bi bi-arrow-counterclockwise"></i>Đơn hủy chờ hoàn cọc</div>
+                    <div class="val" th:classappend="${pendingRefunds > 0} ? 'text-danger'" th:text="${pendingRefunds}"></div>
+                    <div class="sub" th:text="${pendingRefunds > 0} ? 'Bấm để xem và hoàn cọc' : 'Không có đơn chờ hoàn'"></div>
+                </a>
+            </div>
 
-                <!-- 2. Hom nay -->
-                <div class="row g-3 mb-3" id="hom-nay">
-                    <div class="col-6 col-lg-3">
-                        <div class="xb-card xb-kpi" title="Số phòng có khách đêm nay / số phòng có thể bán">
-                            <div class="lbl">Công suất đêm nay</div>
-                            <div class="val" th:text="${#numbers.formatDecimal(board.today.occupancy, 1, 0)} + '%'"></div>
-                            <div class="progress my-1" style="height:6px"><div class="progress-bar bg-success" th:style="'width:' + ${board.today.occupancy > 100 ? 100 : board.today.occupancy} + '%'"></div></div>
-                            <div class="sub" th:text="${board.today.soldRooms} + ' / ' + ${board.today.sellableRooms} + ' phòng'"></div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-lg-3">
-                        <div class="xb-card xb-kpi">
-                            <div class="lbl">Khách đến hôm nay</div>
-                            <div class="val"><span th:text="${board.today.arrivalsDone}"></span><span class="fs-6 text-muted" th:text="' / ' + ${board.today.arrivals}"></span></div>
-                            <div class="progress my-1" style="height:6px"><div class="progress-bar" th:style="'width:' + ${board.today.arrivals == 0 ? 0 : board.today.arrivalsDone * 100 / board.today.arrivals} + '%'"></div></div>
-                            <div class="sub" th:text="${board.today.arrivals - board.today.arrivalsDone} + ' khách chưa nhận phòng'"></div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-lg-3">
-                        <div class="xb-card xb-kpi">
-                            <div class="lbl">Khách trả phòng hôm nay</div>
-                            <div class="val"><span th:text="${board.today.departuresDone}"></span><span class="fs-6 text-muted" th:text="' / ' + ${board.today.departures}"></span></div>
-                            <div class="progress my-1" style="height:6px"><div class="progress-bar bg-info" th:style="'width:' + ${board.today.departures == 0 ? 0 : board.today.departuresDone * 100 / board.today.departures} + '%'"></div></div>
-                            <div class="sub" th:text="${board.today.inHouse} + ' phòng đang có khách ở'"></div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-lg-3">
-                        <div class="xb-card xb-kpi" title="Tiền thu trong ngày (tiền phòng, cọc, dịch vụ), đã trừ hoàn tiền ở dòng dưới">
-                            <div class="lbl">Tiền thu hôm nay</div>
-                            <div class="val text-success" th:text="${#numbers.formatDecimal(board.today.collected, 1, 'POINT', 0, 'COMMA')}"></div>
-                            <div class="sub"><span th:text="${board.today.newBookings} + ' đơn mới · '"></span>
-                                <span th:text="${board.today.cancellations} + ' hủy'"></span>
-                                <span th:if="${board.today.refunded.signum() > 0}" th:text="' · hoàn ' + ${#numbers.formatDecimal(board.today.refunded, 1, 'POINT', 0, 'COMMA')}"></span></div>
-                        </div>
-                    </div>
-                </div>
-
+            <th:block th:if="${board != null}">
                 <div th:replace="~{fragments/ops-board :: roomMap(${board.rooms}, ${boardOperations})}"></div>
 
-                <div class="row g-3 mb-3">
-                    <!-- 4. 14 ngay toi -->
-                    <div class="col-lg-7">
-                        <div class="xb-card" id="14-ngay-toi">
-                            <div class="xb-title">
-                                <span><i class="bi bi-graph-up-arrow me-1"></i>Công suất 14 ngày tới</span>
-                                <a th:href="@{/admin/forecast}">Dự báo chi tiết <i class="bi bi-arrow-right"></i></a>
-                            </div>
-                            <div class="row text-center g-2 mb-2 xb-kpi">
-                                <div class="col-4"><div class="lbl">Trung bình</div>
-                                    <div class="fs-5 fw-bold" th:text="${board.forecast.averageOccupancy} + '%'"></div></div>
-                                <div class="col-4"><div class="lbl">Tiền phòng đã đặt</div>
-                                    <div class="fs-5 fw-bold text-primary" th:text="${#numbers.formatDecimal(board.forecast.revenue, 1, 'POINT', 0, 'COMMA')}"></div></div>
-                                <div class="col-4" th:title="'Ngày công suất dưới ' + ${T(com.hotel.service.ForecastService).LOW_OCCUPANCY_PERCENT} + '% - nên chạy khuyến mãi'">
-                                    <div class="lbl">Ngày vắng khách</div>
-                                    <div class="fs-5 fw-bold" th:classappend="${board.forecast.lowDays > 0} ? 'text-danger'" th:text="${board.forecast.lowDays}"></div></div>
-                            </div>
-                            <canvas id="xbForecastChart" height="150"></canvas>
-                        </div>
-                    </div>
-                    <!-- 5. Danh gia khach -->
-                    <div class="col-lg-5">
-                        <div class="xb-card" id="danh-gia">
-                            <div class="xb-title">
-                                <span><i class="bi bi-star-fill text-warning me-1"></i>Khách đánh giá (30 ngày)</span>
-                                <a th:href="@{/admin/reviews}" th:if="${boardOperations}">Xem tất cả <i class="bi bi-arrow-right"></i></a>
-                            </div>
-                            <div class="d-flex align-items-center gap-3 mb-2">
-                                <div class="display-6 fw-bold" th:text="${board.reviews.count > 0} ? ${#numbers.formatDecimal(board.reviews.average, 1, 1)} : '-'"></div>
-                                <div class="small">
-                                    <div><span class="text-warning" th:each="i : ${#numbers.sequence(1, 5)}"><i class="bi" th:classappend="${i <= board.reviews.average + 0.5} ? 'bi-star-fill' : 'bi-star'"></i></span></div>
-                                    <div class="text-muted" th:text="${board.reviews.count} + ' lượt · ' + ${board.reviews.low} + ' lượt ≤ 3 sao · ' + ${board.reviews.unreplied} + ' chưa trả lời'"></div>
-                                </div>
-                            </div>
-                            <div th:if="${#lists.isEmpty(board.reviews.latestLow)}" class="small text-success"><i class="bi bi-emoji-smile"></i> Không có đánh giá thấp trong 30 ngày.</div>
-                            <div th:each="r : ${board.reviews.latestLow}" class="border-start border-3 border-danger ps-2 mb-2 small">
-                                <div><b th:text="${r.rating} + '★'"></b> · <span th:text="${r.displayName}"></span>
-                                    <span class="text-muted" th:text="'· ' + ${#temporals.format(r.createdAt, 'dd/MM')}"></span>
-                                    <span class="badge bg-success-subtle text-success-emphasis" th:if="${r.replied}">đã trả lời</span></div>
-                                <div class="text-muted text-truncate" th:text="${r.comment}"></div>
+                <!-- ===== Man: cong suat 14 ngay toi ===== -->
+                <section class="db-screen" id="14-ngay-toi">
+                    <div class="db-screen-head">
+                        <div>
+                            <div class="db-title"><i class="bi bi-graph-up-arrow me-1"></i>Công suất 14 ngày tới</div>
+                            <div class="db-inline mt-1">
+                                <span>Trung bình <b th:text="${board.forecast.averageOccupancy} + '%'"></b></span>
+                                <span>Tiền phòng đã đặt <b class="text-primary" th:text="${#numbers.formatDecimal(board.forecast.revenue, 1, 'POINT', 0, 'COMMA')}"></b></span>
+                                <span th:title="'Ngày công suất dưới ' + ${T(com.hotel.service.ForecastService).LOW_OCCUPANCY_PERCENT} + '% - nên chạy khuyến mãi'">Ngày vắng khách
+                                    <b th:classappend="${board.forecast.lowDays > 0} ? 'text-danger'" th:text="${board.forecast.lowDays}"></b></span>
                             </div>
                         </div>
+                        <a class="db-link" th:href="@{/admin/forecast}">Dự báo chi tiết <i class="bi bi-arrow-right"></i></a>
                     </div>
-                </div>
+                    <div class="db-chart"><canvas id="xbForecastChart" role="img" aria-label="Công suất 14 ngày tới"></canvas></div>
+                </section>
 
-                <!-- 6. Lai lo thang nay (quan tri / ke toan) -->
-                <div class="xb-card mb-3" id="lai-lo-thang" th:if="${board.finance != null}" th:with="p=${board.finance.pnl}, cur=${board.finance.pnl.current}">
-                    <div class="xb-title">
-                        <span><i class="bi bi-cash-stack me-1"></i>Lãi lỗ tháng <span th:text="${cur.month.monthValue} + '/' + ${cur.month.year}"></span>
-                            <span class="text-muted fw-normal small">· đến hôm nay, so với tháng trước</span></span>
-                        <a th:href="@{/admin/accounting/pnl}">Báo cáo lãi lỗ <i class="bi bi-arrow-right"></i></a>
-                    </div>
-                    <div class="row g-3">
-                        <div class="col-lg-5">
-                            <div class="row g-2 xb-kpi">
-                                <div class="col-6"><div class="lbl">Doanh thu</div>
-                                    <div class="fs-5 fw-bold" th:text="${#numbers.formatDecimal(cur.totalRevenue(), 1, 'POINT', 0, 'COMMA')}"></div>
-                                    <div class="sub xb-delta" th:if="${p.vsPrevious.revenue != null}" th:classappend="${p.vsPrevious.revenue >= 0} ? 'up' : 'down'"
-                                         th:text="(${p.vsPrevious.revenue >= 0} ? '▲ +' : '▼ ') + ${#numbers.formatDecimal(p.vsPrevious.revenue, 1, 1)} + '%'"></div></div>
-                                <div class="col-6"><div class="lbl">Chi phí</div>
-                                    <div class="fs-5 fw-bold" th:text="${#numbers.formatDecimal(cur.totalCost(), 1, 'POINT', 0, 'COMMA')}"></div>
-                                    <div class="sub xb-delta" th:if="${p.vsPrevious.cost != null}" th:classappend="${p.vsPrevious.cost <= 0} ? 'up' : 'down'"
-                                         th:text="(${p.vsPrevious.cost >= 0} ? '▲ +' : '▼ ') + ${#numbers.formatDecimal(p.vsPrevious.cost, 1, 1)} + '%'"></div></div>
-                                <div class="col-6"><div class="lbl">Lãi</div>
-                                    <div class="fs-5 fw-bold" th:classappend="${cur.operatingProfit().signum() >= 0} ? 'text-success' : 'text-danger'"
-                                         th:text="${#numbers.formatDecimal(cur.operatingProfit(), 1, 'POINT', 0, 'COMMA')}"></div>
-                                    <div class="sub xb-delta" th:if="${p.vsPrevious.profit != null}" th:classappend="${p.vsPrevious.profit >= 0} ? 'up' : 'down'"
-                                         th:text="(${p.vsPrevious.profit >= 0} ? '▲ +' : '▼ ') + ${#numbers.formatDecimal(p.vsPrevious.profit, 1, 1)} + '%'"></div></div>
-                                <div class="col-6"><div class="lbl">Tỷ suất lãi</div>
-                                    <div class="fs-5 fw-bold" th:text="${#numbers.formatDecimal(cur.margin(), 1, 1)} + '%'"></div>
-                                    <div class="sub xb-delta" th:classappend="${p.vsPrevious.marginPoints >= 0} ? 'up' : 'down'"
-                                         th:text="(${p.vsPrevious.marginPoints >= 0} ? '▲ +' : '▼ ') + ${#numbers.formatDecimal(p.vsPrevious.marginPoints, 1, 1)} + ' điểm'"></div></div>
-                            </div>
-                            <div class="mt-3" th:if="${board.finance.budget != null and board.finance.budget.revenuePercent != null}">
-                                <div class="d-flex justify-content-between small"><span>Đạt kế hoạch doanh thu</span>
-                                    <b th:text="${#numbers.formatDecimal(board.finance.budget.revenuePercent, 1, 1)} + '%'"></b></div>
-                                <div class="progress" style="height:8px"><div class="progress-bar"
-                                     th:classappend="${board.finance.budget.revenuePercent >= 100} ? 'bg-success' : 'bg-warning'"
-                                     th:style="'width:' + ${board.finance.budget.revenuePercent > 100 ? 100 : board.finance.budget.revenuePercent} + '%'"></div></div>
-                                <div class="small text-muted" th:if="${board.finance.budget.revenueShortfall.signum() > 0}"
-                                     th:text="'Còn thiếu ' + ${#numbers.formatDecimal(board.finance.budget.revenueShortfall, 1, 'POINT', 0, 'COMMA')} + ' VND'"></div>
-                            </div>
-                            <div class="small text-muted mt-3" th:if="${board.finance.budget == null}">Chưa đặt kế hoạch tháng này
-                                (<a th:href="@{/admin/accounting/budget}">đặt kế hoạch</a>).</div>
+                <!-- ===== Man: lai lo thang nay (quan tri / ke toan) ===== -->
+                <section class="db-screen" id="lai-lo-thang" th:if="${board.finance != null}" th:with="p=${board.finance.pnl}, cur=${board.finance.pnl.current}">
+                    <div class="db-screen-head">
+                        <div>
+                            <div class="db-title"><i class="bi bi-cash-stack me-1"></i>Lãi lỗ tháng <span th:text="${cur.month.monthValue} + '/' + ${cur.month.year}"></span></div>
+                            <div class="db-sub">Số liệu đến hôm nay, so với tháng trước · biểu đồ 12 tháng gần nhất</div>
                         </div>
-                        <div class="col-lg-7">
-                            <canvas id="xbPnlChart" height="170"></canvas>
-                        </div>
+                        <a class="db-link" th:href="@{/admin/accounting/pnl}">Báo cáo lãi lỗ <i class="bi bi-arrow-right"></i></a>
                     </div>
-                </div>
+                    <div class="db-body">
+                        <div class="db-side">
+                            <ul class="db-facts">
+                                <li><span class="k">Doanh thu</span><span class="v"><span th:text="${#numbers.formatDecimal(cur.totalRevenue(), 1, 'POINT', 0, 'COMMA')}"></span>
+                                    <div class="small db-delta" th:if="${p.vsPrevious.revenue != null}" th:classappend="${p.vsPrevious.revenue >= 0} ? 'up' : 'down'"
+                                         th:text="(${p.vsPrevious.revenue >= 0} ? '▲ +' : '▼ ') + ${#numbers.formatDecimal(p.vsPrevious.revenue, 1, 1)} + '%'"></div></span></li>
+                                <li><span class="k">Chi phí</span><span class="v"><span th:text="${#numbers.formatDecimal(cur.totalCost(), 1, 'POINT', 0, 'COMMA')}"></span>
+                                    <div class="small db-delta" th:if="${p.vsPrevious.cost != null}" th:classappend="${p.vsPrevious.cost <= 0} ? 'up' : 'down'"
+                                         th:text="(${p.vsPrevious.cost >= 0} ? '▲ +' : '▼ ') + ${#numbers.formatDecimal(p.vsPrevious.cost, 1, 1)} + '%'"></div></span></li>
+                                <li><span class="k">Lãi</span><span class="v"><span th:classappend="${cur.operatingProfit().signum() >= 0} ? 'text-success' : 'text-danger'"
+                                        th:text="${#numbers.formatDecimal(cur.operatingProfit(), 1, 'POINT', 0, 'COMMA')}"></span>
+                                    <div class="small db-delta" th:if="${p.vsPrevious.profit != null}" th:classappend="${p.vsPrevious.profit >= 0} ? 'up' : 'down'"
+                                         th:text="(${p.vsPrevious.profit >= 0} ? '▲ +' : '▼ ') + ${#numbers.formatDecimal(p.vsPrevious.profit, 1, 1)} + '%'"></div></span></li>
+                                <li><span class="k">Tỷ suất lãi</span><span class="v"><span th:text="${#numbers.formatDecimal(cur.margin(), 1, 1)} + '%'"></span>
+                                    <div class="small db-delta" th:classappend="${p.vsPrevious.marginPoints >= 0} ? 'up' : 'down'"
+                                         th:text="(${p.vsPrevious.marginPoints >= 0} ? '▲ +' : '▼ ') + ${#numbers.formatDecimal(p.vsPrevious.marginPoints, 1, 1)} + ' điểm'"></div></span></li>
+                                <li th:if="${board.finance.budget != null and board.finance.budget.revenuePercent != null}">
+                                    <span class="k">Đạt kế hoạch doanh thu
+                                        <span class="d-block" th:if="${board.finance.budget.revenueShortfall.signum() > 0}"
+                                              th:text="'còn thiếu ' + ${#numbers.formatDecimal(board.finance.budget.revenueShortfall, 1, 'POINT', 0, 'COMMA')}"></span></span>
+                                    <span class="v" th:classappend="${board.finance.budget.revenuePercent >= 100} ? 'text-success' : 'text-warning'"
+                                          th:text="${#numbers.formatDecimal(board.finance.budget.revenuePercent, 1, 1)} + '%'"></span></li>
+                                <li th:if="${board.finance.budget == null}"><span class="k">Chưa đặt kế hoạch tháng này</span>
+                                    <a class="v" th:href="@{/admin/accounting/budget}">Đặt kế hoạch</a></li>
+                            </ul>
+                        </div>
+                        <div class="db-chart"><canvas id="xbPnlChart" role="img" aria-label="Doanh thu, chi phí, lãi 12 tháng"></canvas></div>
+                    </div>
+                </section>
+            </th:block>
 
-                <!-- 7. Ca truc trong 3 ngay toi chua co ai -->
-                <div class="alert alert-warning py-2 small" th:if="${!#lists.isEmpty(board.shiftGaps)}" id="ca-trong">
-                    <i class="bi bi-person-exclamation"></i> <b>Ca chưa xếp người trực (3 ngày tới):</b>
-                    <span th:text="${#strings.listJoin(board.shiftGaps, ', ')}"></span>
-                    <a class="ms-1" th:href="@{/admin/duty-roster}">Xếp ca</a>
-                </div>
-            </div>
-
-            <h5 class="fw-bold mt-4 mb-1" id="phan-tich-ky">Phân tích theo khoảng ngày</h5>
-            <p class="text-muted small mb-2">Chọn khoảng ngày để xem tiền đã thu, công suất, so sánh cùng kỳ và báo cáo chi tiết.</p>
-            <form method="get" th:action="@{/admin/dashboard}" class="d-flex flex-wrap align-items-end gap-2 bg-white p-3 rounded shadow-sm mt-4">
+            <!-- ===== Phan tich theo khoang ngay ===== -->
+            <div class="db-head mt-4" id="phan-tich-ky">
                 <div>
-                    <label class="form-label small text-muted mb-1" for="fromDate">Từ ngày</label>
-                    <input type="date" id="fromDate" name="fromDate" class="form-control form-control-sm" th:value="${fromDate}">
+                    <h5 class="fw-bold mb-1">Phân tích theo khoảng ngày</h5>
+                    <div class="db-meta">Tiền đã thu, công suất, so sánh cùng kỳ và báo cáo chi tiết của khoảng ngày đã chọn.</div>
                 </div>
-                <div>
-                    <label class="form-label small text-muted mb-1" for="toDate">Đến ngày</label>
-                    <input type="date" id="toDate" name="toDate" class="form-control form-control-sm" th:value="${toDate}">
-                </div>
-                <button type="submit" class="btn btn-primary btn-sm">Xem thống kê</button>
-                <button type="submit" class="btn btn-outline-success btn-sm" th:formaction="@{/admin/dashboard/export}">Xuất Excel</button>
-            </form>
-
-            <div class="row g-3 mt-2">
-                <div class="col-md-3">
-                    <div class="bg-white p-3 rounded shadow-sm text-center h-100">
-                        <div class="text-muted small">Tiền đã thu (theo ngày thanh toán)</div>
-                        <div class="fs-3 fw-bold text-success" th:text="${#numbers.formatDecimal(paidTotal, 1, 'POINT', 0, 'COMMA')} + ' VND'"></div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="bg-white p-3 rounded shadow-sm text-center h-100">
-                        <div class="text-muted small">Thu bằng tiền mặt</div>
-                        <div class="fs-4 fw-bold" th:text="${#numbers.formatDecimal(paidCash, 1, 'POINT', 0, 'COMMA')} + ' VND'"></div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="bg-white p-3 rounded shadow-sm text-center h-100">
-                        <div class="text-muted small">Thu bằng chuyển khoản</div>
-                        <div class="fs-4 fw-bold text-primary" th:text="${#numbers.formatDecimal(paidTransfer, 1, 'POINT', 0, 'COMMA')} + ' VND'"></div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="bg-white p-3 rounded shadow-sm text-center h-100">
-                        <div class="text-muted small">Cọc online qua VNPay</div>
-                        <div class="fs-4 fw-bold text-info" th:text="${#numbers.formatDecimal(paidOnline, 1, 'POINT', 0, 'COMMA')} + ' VND'"></div>
-                    </div>
-                </div>
+                <form method="get" th:action="@{/admin/dashboard}" class="db-filter">
+                    <div><label for="fromDate">Từ ngày</label>
+                        <input type="date" id="fromDate" name="fromDate" class="form-control form-control-sm" th:value="${fromDate}"></div>
+                    <div><label for="toDate">Đến ngày</label>
+                        <input type="date" id="toDate" name="toDate" class="form-control form-control-sm" th:value="${toDate}"></div>
+                    <button type="submit" class="btn btn-primary btn-sm">Xem thống kê</button>
+                    <button type="submit" class="btn btn-outline-success btn-sm" th:formaction="@{/admin/dashboard/export}">Xuất Excel</button>
+                </form>
             </div>
 
-            <!-- Huy don & hoan coc -->
-            <div class="row g-3 mt-2">
-                <div class="col-md-6">
-                    <a th:href="@{/admin/bookings(refund='pending')}" class="text-decoration-none text-reset">
-                        <div class="bg-white p-3 rounded shadow-sm text-center h-100">
-                            <div class="text-muted small">Đơn hủy chờ hoàn cọc (hiện tại)</div>
-                            <div class="fs-3 fw-bold" th:classappend="${pendingRefunds > 0} ? 'text-danger'" th:text="${pendingRefunds}"></div>
+            <!-- Man: doanh thu theo thoi gian + so lieu ky (danh sach, khong lam the) -->
+            <section class="db-screen" id="doanh-thu-ky">
+                <div class="db-screen-head">
+                    <div>
+                        <div class="db-title"><i class="bi bi-activity me-1"></i>Doanh thu theo thời gian</div>
+                        <div class="db-sub" id="trendSub">Đường đứt: trung bình kỳ</div>
+                    </div>
+                    <div class="db-sub" th:text="${#temporals.format(fromDate, 'dd/MM/yyyy')} + ' - ' + ${#temporals.format(toDate, 'dd/MM/yyyy')}"></div>
+                </div>
+                <div class="db-body">
+                    <div class="db-chart"><canvas id="trendLineChart" aria-label="Doanh thu theo thời gian" role="img"></canvas></div>
+                    <div class="db-side">
+                        <ul class="db-facts">
+                            <li class="big" title="Theo ngày thanh toán"><span class="k">Tiền đã thu</span>
+                                <span class="v" th:text="${#numbers.formatDecimal(paidTotal, 1, 'POINT', 0, 'COMMA')}"></span></li>
+                            <li><span class="k">Tiền mặt</span><span class="v" th:text="${#numbers.formatDecimal(paidCash, 1, 'POINT', 0, 'COMMA')}"></span></li>
+                            <li><span class="k">Chuyển khoản</span><span class="v text-primary" th:text="${#numbers.formatDecimal(paidTransfer, 1, 'POINT', 0, 'COMMA')}"></span></li>
+                            <li><span class="k">Cọc online VNPay</span><span class="v text-info" th:text="${#numbers.formatDecimal(paidOnline, 1, 'POINT', 0, 'COMMA')}"></span></li>
+                            <li title="Phần tiền cọc không hoàn lại do khách hủy muộn, theo ngày hủy. Đã gồm trong tiền thu bằng chuyển khoản.">
+                                <span class="k">Cọc giữ lại do hủy muộn</span><span class="v" th:text="${#numbers.formatDecimal(forfeitedDeposits, 1, 'POINT', 0, 'COMMA')}"></span></li>
+                            <li title="Số đêm-phòng đã bán / (số phòng x số ngày). Tính theo ngày khách ở, gồm đơn đã xác nhận, đang ở, đã trả phòng.">
+                                <span class="k">Công suất phòng
+                                    <span class="d-block small" th:text="${kpi.soldRoomNights} + ' / ' + ${kpi.availableRoomNights} + ' đêm-phòng'"></span></span>
+                                <span class="v" th:text="${#numbers.formatDecimal(kpi.occupancyRate, 1, 1)} + '%'"></span></li>
+                            <li title="Tiền đơn (phòng + combo - giảm giá, không gồm phụ phí) / số đêm-phòng đã bán.">
+                                <span class="k">Giá TB mỗi đêm (ADR)</span><span class="v" th:text="${#numbers.formatDecimal(kpi.adr, 1, 'POINT', 0, 'COMMA')}"></span></li>
+                            <li title="Tiền đơn / tổng số đêm-phòng có thể bán (= ADR x công suất phòng).">
+                                <span class="k">Doanh thu mỗi phòng (RevPAR)</span><span class="v text-primary" th:text="${#numbers.formatDecimal(kpi.revPar, 1, 'POINT', 0, 'COMMA')}"></span></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="db-legend-line"><span style="display:inline-block;width:18px;border-top:2px solid #3d9bd6;vertical-align:middle"></span> Doanh thu
+                    <span style="display:inline-block;width:18px;border-top:2px dashed #f2b134;vertical-align:middle;margin-left:.8rem"></span> Trung bình kỳ
+                    <span class="ms-2">· đơn vị VND</span></div>
+            </section>
+
+            <!-- Man: co cau don (trang thai) + doanh thu theo loai phong -->
+            <section class="db-screen" id="co-cau">
+                <div class="db-screen-head">
+                    <div>
+                        <div class="db-title"><i class="bi bi-pie-chart me-1"></i>Cơ cấu đơn và doanh thu</div>
+                        <div class="db-sub">Trong khoảng ngày đã chọn</div>
+                    </div>
+                </div>
+                <div class="db-pair">
+                    <div>
+                        <div class="fw-semibold small mb-1">Đơn theo trạng thái</div>
+                        <div class="ch-donut">
+                            <canvas id="statusPieChart" aria-label="Tỷ lệ đơn theo trạng thái" role="img"></canvas>
+                            <div class="ch-center"><b id="statusTotal">0</b><span>đơn</span></div>
                         </div>
-                    </a>
-                </div>
-                <div class="col-md-6">
-                    <div class="bg-white p-3 rounded shadow-sm text-center h-100"
-                         title="Phần tiền cọc không hoàn lại do khách hủy muộn, theo ngày hủy. Đã gồm trong tiền thu bằng chuyển khoản.">
-                        <div class="text-muted small">Cọc giữ lại do khách hủy muộn</div>
-                        <div class="fs-4 fw-bold" th:text="${#numbers.formatDecimal(forfeitedDeposits, 1, 'POINT', 0, 'COMMA')} + ' VND'"></div>
+                        <ul class="ch-legend" id="statusLegend"></ul>
+                    </div>
+                    <div>
+                        <div class="fw-semibold small mb-1">Doanh thu theo loại phòng <span class="text-muted fw-normal">· cao đến thấp, % là tỷ trọng</span></div>
+                        <div class="ch-scroll" id="roomTypeScroll"><div class="position-relative" id="roomTypeBox"><canvas id="roomTypeBarChart" aria-label="Doanh thu theo loại phòng" role="img"></canvas></div></div>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div class="row g-3 mt-2">
-                <div class="col-md-4">
-                    <div class="bg-white p-3 rounded shadow-sm text-center h-100"
-                         title="Số đêm-phòng đã bán / (số phòng x số ngày). Tính theo ngày khách ở, gồm đơn đã xác nhận, đang ở, đã trả phòng.">
-                        <div class="text-muted small">Công suất phòng</div>
-                        <div class="fs-3 fw-bold" th:text="${#numbers.formatDecimal(kpi.occupancyRate, 1, 1)} + '%'"></div>
-                        <div class="progress mt-1" style="height: 6px;">
-                            <div class="progress-bar bg-success" th:style="'width:' + ${kpi.occupancyRate > 100 ? 100 : kpi.occupancyRate} + '%'"></div>
-                        </div>
-                        <div class="text-muted small mt-1" th:text="${kpi.soldRoomNights} + ' / ' + ${kpi.availableRoomNights} + ' đêm-phòng'"></div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="bg-white p-3 rounded shadow-sm text-center h-100"
-                         title="Tiền đơn (phòng + combo - giảm giá, không gồm phụ phí) / số đêm-phòng đã bán.">
-                        <div class="text-muted small">Giá trung bình mỗi đêm (ADR)</div>
-                        <div class="fs-4 fw-bold" th:text="${#numbers.formatDecimal(kpi.adr, 1, 'POINT', 0, 'COMMA')} + ' VND'"></div>
-                        <div class="text-muted small mt-1">trên mỗi đêm-phòng đã bán</div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="bg-white p-3 rounded shadow-sm text-center h-100"
-                         title="Tiền đơn / tổng số đêm-phòng có thể bán (= ADR x công suất phòng).">
-                        <div class="text-muted small">Doanh thu mỗi phòng (RevPAR)</div>
-                        <div class="fs-4 fw-bold text-primary" th:text="${#numbers.formatDecimal(kpi.revPar, 1, 'POINT', 0, 'COMMA')} + ' VND'"></div>
-                        <div class="text-muted small mt-1">trên mỗi đêm-phòng có thể bán</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white p-3 rounded shadow-sm mt-3" th:if="${comparison != null}" id="so-sanh">
-                <div class="fw-semibold mb-2">So sánh cùng kỳ</div>
+            <div class="db-card mb-3" th:if="${comparison != null}" id="so-sanh">
+                <div class="db-title mb-2"><i class="bi bi-arrow-left-right me-1"></i>So sánh cùng kỳ</div>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0">
                         <thead><tr><th>Kỳ</th><th class="text-end">Tiền đã thu</th><th class="text-end">Công suất</th>
@@ -329,70 +367,12 @@
                 <div class="small text-muted mt-2">▲/▼: kỳ này so với kỳ đó. Kỳ trước = cùng số ngày ngay trước kỳ đang xem. Công suất so bằng điểm %.</div>
             </div>
 
-            <!-- Bieu do: duong doanh thu rong (xem xu huong), donut trang thai + chu giai co so, cot ngang loai phong (ten dai van doc duoc) -->
-            <style>
-                .ch-card { background:#fff; border-radius:.75rem; box-shadow:0 1px 3px rgba(19,57,94,.12); padding:1rem 1.1rem; height:100%; display:flex; flex-direction:column; }
-                .ch-head { display:flex; justify-content:space-between; align-items:flex-start; gap:.75rem; margin-bottom:.75rem; }
-                .ch-title { font-weight:700; font-size:.95rem; }
-                .ch-sub { color:#6c7a89; font-size:.78rem; }
-                .ch-big { font-size:1.35rem; font-weight:800; line-height:1.1; text-align:right; white-space:nowrap; }
-                .ch-box { position:relative; }
-                .ch-box.grow { flex:1 1 auto; min-height:290px; }
-                .ch-donut { position:relative; width:100%; max-width:200px; margin:0 auto; }
-                .ch-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
-                .ch-center b { font-size:1.6rem; line-height:1; }
-                .ch-center span { color:#6c7a89; font-size:.75rem; }
-                .ch-legend { list-style:none; padding:0; margin:.9rem 0 0; font-size:.83rem; }
-                .ch-legend li { display:flex; align-items:center; gap:.5rem; padding:.28rem .3rem; border-radius:.35rem; }
-                .ch-legend li:hover { background:#f2f8fc; }
-                .ch-legend i { width:10px; height:10px; border-radius:3px; flex:0 0 auto; }
-                .ch-legend .n { margin-left:auto; font-weight:700; font-variant-numeric:tabular-nums; }
-                .ch-legend .p { width:3.2rem; text-align:right; color:#6c7a89; font-variant-numeric:tabular-nums; }
-                .ch-empty { color:#6c7a89; font-size:.85rem; text-align:center; padding:2rem 0; }
-            </style>
-            <div class="row g-3 mt-2">
-                <div class="col-lg-8">
-                    <div class="ch-card">
-                        <div class="ch-head">
-                            <div><div class="ch-title">Doanh thu theo thời gian</div>
-                                <div class="ch-sub" id="trendSub">Đường đứt: trung bình kỳ</div></div>
-                            <div><div class="ch-big" id="trendTotal">-</div><div class="ch-sub text-end">tổng kỳ đang xem</div></div>
-                        </div>
-                        <div class="ch-box grow"><canvas id="trendLineChart" aria-label="Doanh thu theo thời gian" role="img"></canvas></div>
-                        <div class="ch-sub mt-2"><span style="display:inline-block;width:18px;border-top:2px solid #3d9bd6;vertical-align:middle"></span> Doanh thu
-                            <span style="display:inline-block;width:18px;border-top:2px dashed #f2b134;vertical-align:middle;margin-left:.8rem"></span> Trung bình kỳ</div>
-                    </div>
-                </div>
-                <div class="col-lg-4">
-                    <div class="ch-card">
-                        <div class="ch-head">
-                            <div><div class="ch-title">Đơn theo trạng thái</div>
-                                <div class="ch-sub">Trong khoảng ngày đã chọn</div></div>
-                        </div>
-                        <div class="ch-donut">
-                            <canvas id="statusPieChart" width="200" height="200" aria-label="Tỷ lệ đơn theo trạng thái" role="img"></canvas>
-                            <div class="ch-center"><b id="statusTotal">0</b><span>đơn</span></div>
-                        </div>
-                        <ul class="ch-legend" id="statusLegend"></ul>
-                    </div>
-                </div>
-                <div class="col-12">
-                    <div class="ch-card">
-                        <div class="ch-head">
-                            <div><div class="ch-title">Doanh thu theo loại phòng</div>
-                                <div class="ch-sub">Xếp từ cao đến thấp · % là tỷ trọng trong tổng</div></div>
-                        </div>
-                        <div class="ch-box" id="roomTypeBox"><canvas id="roomTypeBarChart" aria-label="Doanh thu theo loại phòng" role="img"></canvas></div>
-                    </div>
-                </div>
-            </div>
-
             <!-- Bao cao chi tiet (don tao trong khoang ngay, bo don huy; doanh thu gom phu phi) -->
-            <h5 class="fw-bold mt-5 mb-1">Báo cáo chi tiết</h5>
+            <h5 class="fw-bold mt-4 mb-1" id="bao-cao">Báo cáo chi tiết</h5>
             <p class="text-muted small mb-3">Theo ngày tạo đơn trong khoảng đã chọn, không tính đơn đã hủy; doanh thu gồm phụ phí và dịch vụ thêm.</p>
             <div class="row g-3">
                 <div class="col-lg-6">
-                    <div class="bg-white p-3 rounded shadow-sm h-100">
+                    <div class="db-card h-100">
                         <div class="fw-semibold mb-2">Doanh thu theo kênh đặt</div>
                         <table class="table table-sm mb-0">
                             <thead><tr><th>Kênh</th><th class="text-end">Số đơn</th><th class="text-end">Doanh thu</th><th class="text-end">Tỷ trọng</th></tr></thead>
@@ -408,24 +388,21 @@
                     </div>
                 </div>
                 <div class="col-lg-6">
-                    <div class="bg-white p-3 rounded shadow-sm h-100">
+                    <div class="db-card h-100">
                         <div class="fw-semibold mb-2">Hủy đơn</div>
-                        <div class="row text-center g-2">
-                            <div class="col-4"><div class="text-muted small">Tỷ lệ hủy</div>
-                                <div class="fs-4 fw-bold" th:classappend="${report.cancellations.cancelRate >= 20} ? 'text-danger'"
-                                     th:text="${#numbers.formatDecimal(report.cancellations.cancelRate, 1, 1)} + '%'"></div>
-                                <div class="small text-muted" th:text="${report.cancellations.cancelled} + ' / ' + ${report.cancellations.created} + ' đơn'"></div></div>
-                            <div class="col-4"><div class="text-muted small">Đã hoàn / cần hoàn cọc</div>
-                                <div class="fs-5 fw-bold" th:text="${#numbers.formatDecimal(report.cancellations.refunded, 1, 'POINT', 0, 'COMMA')}"></div>
-                                <div class="small text-muted" th:text="${report.cancellations.withDepositPaid} + ' đơn đã cọc'"></div></div>
-                            <div class="col-4"><div class="text-muted small">Cọc giữ lại</div>
-                                <div class="fs-5 fw-bold" th:text="${#numbers.formatDecimal(report.cancellations.forfeited, 1, 'POINT', 0, 'COMMA')}"></div>
-                                <div class="small text-muted">VND</div></div>
-                        </div>
+                        <ul class="db-facts">
+                            <li><span class="k">Tỷ lệ hủy <span class="d-block small" th:text="${report.cancellations.cancelled} + ' / ' + ${report.cancellations.created} + ' đơn'"></span></span>
+                                <span class="v" th:classappend="${report.cancellations.cancelRate >= 20} ? 'text-danger'"
+                                      th:text="${#numbers.formatDecimal(report.cancellations.cancelRate, 1, 1)} + '%'"></span></li>
+                            <li><span class="k">Đã hoàn / cần hoàn cọc <span class="d-block small" th:text="${report.cancellations.withDepositPaid} + ' đơn đã cọc'"></span></span>
+                                <span class="v" th:text="${#numbers.formatDecimal(report.cancellations.refunded, 1, 'POINT', 0, 'COMMA')}"></span></li>
+                            <li><span class="k">Cọc giữ lại</span>
+                                <span class="v" th:text="${#numbers.formatDecimal(report.cancellations.forfeited, 1, 'POINT', 0, 'COMMA')} + ' VND'"></span></li>
+                        </ul>
                     </div>
                 </div>
                 <div class="col-lg-6">
-                    <div class="bg-white p-3 rounded shadow-sm h-100">
+                    <div class="db-card h-100">
                         <div class="fw-semibold mb-2">Mã giảm giá được dùng</div>
                         <p th:if="${#lists.isEmpty(report.discounts)}" class="text-muted small mb-0">Không có đơn nào dùng mã giảm giá.</p>
                         <table class="table table-sm mb-0" th:unless="${#lists.isEmpty(report.discounts)}">
@@ -442,7 +419,7 @@
                     </div>
                 </div>
                 <div class="col-lg-6">
-                    <div class="bg-white p-3 rounded shadow-sm h-100">
+                    <div class="db-card h-100">
                         <div class="fw-semibold mb-2">Dịch vụ thêm &amp; phụ phí
                             <span class="text-muted fw-normal small" th:text="'· ' + ${#numbers.formatDecimal(report.servicesTotal(), 1, 'POINT', 0, 'COMMA')} + ' VND'"></span></div>
                         <p th:if="${#lists.isEmpty(report.services)}" class="text-muted small mb-0">Chưa có dịch vụ thêm / phụ phí.</p>
@@ -476,16 +453,23 @@
     const trendData = /*[[${trendData}]]*/ [];
     /*]]>*/
 
+    // Do cao thanh header dinh tren cung -> moi "man" bieu do cao vua phan con lai cua man hinh
+    (function () {
+        const h = document.querySelector('header');
+        const set = () => document.documentElement.style.setProperty('--db-top', ((h ? h.offsetHeight : 80) + 12) + 'px');
+        set(); window.addEventListener('resize', set);
+    })();
+
     // Cung bang mau voi theme: muc navy, xanh baby, vang tem, nhan trang thai giong badge
     const INK = '#13395e', BABY = '#89cff0', BABY_DEEP = '#3d9bd6';
     Chart.defaults.font.family = "'Be Vietnam Pro', system-ui, sans-serif";
     Chart.defaults.color = INK;
     Chart.defaults.borderColor = '#d6ebf8';
+    Chart.defaults.maintainAspectRatio = false;   // bieu do lay dung chieu cao khung (1 man), khong theo ti le
     // Truc tien: rut gon 1.500.000 -> 1,5tr de nhan khong bi cat trong khung hep
     const moneyTick = v => Math.abs(v) >= 1e9 ? (v / 1e9).toLocaleString('vi-VN') + ' tỷ'
         : Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('vi-VN') + 'tr'
         : Math.abs(v) >= 1e3 ? (v / 1e3).toLocaleString('vi-VN') + 'k' : v;
-    const moneyTooltip = { callbacks: { label: c => ' ' + Number(c.parsed.y).toLocaleString('vi-VN') + ' VND' } };
 
     const vnd = v => Number(v).toLocaleString('vi-VN');
     const pctText = (n, total) => (n * 100 / total).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%';
@@ -493,6 +477,7 @@
         : Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tr' : vnd(v);
     const tooltipBase = { backgroundColor: INK, padding: 10, cornerRadius: 6, titleFont: { weight: '600' }, displayColors: false };
     const GRID = '#edf3f8', MUTED = '#6c7a89';
+    const legendBottom = { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true, pointStyle: 'rectRounded', font: { size: 11 } } };
 
     // --- Trang thai: donut + chu giai co so va %; mau co dinh theo trang thai (khong theo thu tu) ---
     (function () {
@@ -527,12 +512,14 @@
     })();
 
     // --- Loai phong: cot ngang, sap giam dan, ten day du ben trai, nhan so tien + % cuoi cot ---
+    // Khung co chieu cao co dinh (1 man): it loai phong thi cot gian ra lap day, nhieu loai thi cuon trong khung.
     (function () {
         const rows = roomTypeLabels.map((l, k) => ({ l, v: Number(roomTypeRevenueData[k]) || 0 })).sort((x, y) => y.v - x.v);
-        const box = document.getElementById('roomTypeBox');
+        const scroll = document.getElementById('roomTypeScroll'), box = document.getElementById('roomTypeBox');
         const total = rows.reduce((s, r) => s + r.v, 0);
         if (!rows.length || !total) { box.innerHTML = '<div class="ch-empty">Chưa có doanh thu trong khoảng này</div>'; return; }
-        box.style.height = Math.max(140, rows.length * 34 + 34) + 'px';
+        const fit = () => { box.style.height = Math.max(rows.length * 34 + 34, scroll.clientHeight - 2) + 'px'; };
+        fit(); window.addEventListener('resize', fit);
         const endLabels = { id: 'endLabels', afterDatasetsDraw(chart) {
             const ctx = chart.ctx, meta = chart.getDatasetMeta(0);
             ctx.save(); ctx.font = '600 12px "Be Vietnam Pro", system-ui, sans-serif'; ctx.textBaseline = 'middle';
@@ -549,14 +536,14 @@
             type: 'bar',
             data: { labels: rows.map(r => r.l), datasets: [{ data: rows.map(r => r.v),
                     backgroundColor: rows.map((r, k) => k === 0 ? BABY_DEEP : '#a9d8f2'), hoverBackgroundColor: INK,
-                    borderRadius: 4, borderSkipped: 'start', barThickness: 18 }] },
-            options: { indexAxis: 'y', maintainAspectRatio: false, layout: { padding: { left: 4, right: 110 } },
+                    borderRadius: 4, borderSkipped: 'start', maxBarThickness: 26 }] },
+            options: { indexAxis: 'y', layout: { padding: { left: 4, right: 110 } },
                 plugins: { legend: { display: false },
                     tooltip: { ...tooltipBase, callbacks: { title: c => rows[c[0].dataIndex].l, label: c => ' ' + vnd(c.parsed.x) + ' VND · ' + pctText(c.parsed.x, total) } } },
                 scales: {
                     x: { beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { color: MUTED, callback: moneyTick, maxTicksLimit: 6 } },
-                    y: { grid: { display: false }, border: { display: false }, afterFit: s => { s.width = Math.min(Math.max(s.width + 12, 120), 280); },
-                         ticks: { color: INK, font: { size: 12 }, callback: (v, k) => rows[k].l.length > 34 ? rows[k].l.slice(0, 33) + '…' : rows[k].l } }
+                    y: { grid: { display: false }, border: { display: false }, afterFit: s => { s.width = Math.min(Math.max(s.width + 12, 110), 240); },
+                         ticks: { color: INK, font: { size: 12 }, callback: (v, k) => rows[k].l.length > 30 ? rows[k].l.slice(0, 29) + '…' : rows[k].l } }
                 } },
             plugins: [endLabels]
         });
@@ -568,12 +555,11 @@
         const total = data.reduce((s, v) => s + v, 0);
         const avg = data.length ? total / data.length : 0;
         const max = data.length ? Math.max(...data) : 0;
-        document.getElementById('trendTotal').textContent = shortMoney(total) + (total >= 1e6 ? '' : ' VND');
         document.getElementById('trendSub').textContent = data.length
-            ? 'Trung bình ' + shortMoney(avg) + ' / mốc · cao nhất ' + shortMoney(max) + ' (' + trendLabels[data.indexOf(max)] + ')'
+            ? 'Tổng ' + shortMoney(total) + ' · trung bình ' + shortMoney(avg) + ' / mốc · cao nhất ' + shortMoney(max) + ' (' + trendLabels[data.indexOf(max)] + ')'
             : 'Chưa có dữ liệu';
         const canvas = document.getElementById('trendLineChart');
-        const g = canvas.getContext('2d').createLinearGradient(0, 0, 0, canvas.parentNode.clientHeight || 290);
+        const g = canvas.getContext('2d').createLinearGradient(0, 0, 0, canvas.parentNode.clientHeight || 400);
         g.addColorStop(0, 'rgba(61,155,214,.28)'); g.addColorStop(1, 'rgba(61,155,214,0)');
         // Ve 1 duong doc tai vi tri dang re chuot
         const crosshair = { id: 'crosshair', afterDraw(chart) {
@@ -592,7 +578,7 @@
                 { label: 'Trung bình', data: data.map(() => avg), borderColor: '#f2b134', borderWidth: 1.5, borderDash: [5, 4],
                   pointRadius: 0, pointHoverRadius: 0, fill: false }
             ] },
-            options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            options: { interaction: { mode: 'index', intersect: false },
                 plugins: { legend: { display: false },
                     tooltip: { ...tooltipBase, filter: i => i.datasetIndex === 0,
                         callbacks: { label: c => ' ' + vnd(c.parsed.y) + ' VND', afterLabel: c => {
@@ -601,13 +587,12 @@
                             return ' ' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d).toLocaleString('vi-VN', { maximumFractionDigits: 0 }) + '% so với trung bình'; } } } },
                 scales: {
                     x: { grid: { display: false }, border: { color: GRID }, ticks: { color: MUTED, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
-                    y: { beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { color: MUTED, callback: moneyTick, maxTicksLimit: 5 } }
+                    y: { beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { color: MUTED, callback: moneyTick, maxTicksLimit: 6 } }
                 } },
             plugins: [crosshair]
         });
     })();
-    // Font web tai xong sau khi Chart.js do chu -> do lai de nhan dai khong bi cat
-    if (document.fonts) document.fonts.ready.then(() => Object.values(Chart.instances).forEach(c => c.update()));
+
     // ===== Bang dieu hanh: cong suat 14 ngay toi + lai lo 12 thang =====
     /*<![CDATA[*/
     const xbDays = /*[[${board != null ? board.forecast.days.![#temporals.format(date, 'dd/MM')] : {}}]]*/ [];
@@ -625,15 +610,16 @@
             data: {
                 labels: xbDays,
                 datasets: [
-                    { label: 'Đã xác nhận / đang ở', data: xbConfirmed, stack: 'o', borderRadius: 4,
+                    { label: 'Đã xác nhận / đang ở', data: xbConfirmed, stack: 'o', borderRadius: 4, maxBarThickness: 40,
                       backgroundColor: xbLow.map(l => l ? '#f4a3ad' : BABY_DEEP) },
-                    { label: 'Chờ xác nhận', data: xbPending, stack: 'o', borderRadius: 4, backgroundColor: '#ffcf73' }
+                    { label: 'Chờ xác nhận', data: xbPending, stack: 'o', borderRadius: 4, maxBarThickness: 40, backgroundColor: '#ffcf73' }
                 ]
             },
             options: {
-                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
-                           tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + c.parsed.y + '%' } } },
-                scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+                plugins: { legend: legendBottom,
+                           tooltip: { ...tooltipBase, displayColors: true, callbacks: { label: c => ' ' + c.dataset.label + ': ' + c.parsed.y + '%' } } },
+                scales: { x: { stacked: true, grid: { display: false }, ticks: { color: MUTED, maxRotation: 0, autoSkip: true } },
+                          y: { stacked: true, beginAtZero: true, max: 100, grid: { color: GRID }, border: { display: false }, ticks: { color: MUTED, callback: v => v + '%' } } }
             }
         });
     }
@@ -642,20 +628,24 @@
             data: {
                 labels: xbMonths,
                 datasets: [
-                    { type: 'bar', label: 'Doanh thu', data: xbRevenue, backgroundColor: BABY, borderRadius: 4 },
-                    { type: 'bar', label: 'Chi phí', data: xbCost, backgroundColor: '#ffd4dc', borderRadius: 4 },
+                    { type: 'bar', label: 'Doanh thu', data: xbRevenue, backgroundColor: BABY, borderRadius: 4, maxBarThickness: 28 },
+                    { type: 'bar', label: 'Chi phí', data: xbCost, backgroundColor: '#ffd4dc', borderRadius: 4, maxBarThickness: 28 },
                     { type: 'line', label: 'Lãi', data: xbProfit, borderColor: INK, backgroundColor: '#ffcf73',
                       pointBackgroundColor: '#ffcf73', pointBorderColor: INK, tension: 0.3 }
                 ]
             },
             options: {
-                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
-                           tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + Number(c.parsed.y).toLocaleString('vi-VN') + ' VND' } } },
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: legendBottom,
+                           tooltip: { ...tooltipBase, displayColors: true, callbacks: { label: c => ' ' + c.dataset.label + ': ' + Number(c.parsed.y).toLocaleString('vi-VN') + ' VND' } } },
                 layout: { padding: { left: 8 } },
-                scales: { y: { ticks: { callback: moneyTick } } }
+                scales: { x: { grid: { display: false }, ticks: { color: MUTED, maxRotation: 0, autoSkip: true } },
+                          y: { grid: { color: GRID }, border: { display: false }, ticks: { color: MUTED, callback: moneyTick } } }
             }
         });
     }
+    // Font web tai xong sau khi Chart.js do chu -> do lai de nhan dai khong bi cat
+    if (document.fonts) document.fonts.ready.then(() => Object.values(Chart.instances).forEach(c => c.update()));
 </script>
 
 </body>

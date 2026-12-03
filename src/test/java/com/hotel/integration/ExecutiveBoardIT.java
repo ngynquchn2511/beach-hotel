@@ -69,6 +69,13 @@ class ExecutiveBoardIT extends ItFixtures {
         assertThat(acc.alerts()).noneMatch(a -> a.link().startsWith("/admin/bookings"));
 
         User admin = persistUser(UserRole.ADMIN, null);
+        String html = mockMvc.perform(get("/admin/dashboard").with(as(admin)))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        // Bo cuc: dung 1 hang the; moi bieu do nam trong 1 "man" rieng (cao vua man hinh)
+        assertThat(html.split("class=\"db-kpis\"", -1)).hasSize(2);
+        assertThat(html).doesNotContain("class=\"row g-3 mt-2\"");
+        assertThat(html.split("class=\"db-screen\"", -1)).hasSize(5);   // 14 ngay toi, lai lo, doanh thu ky, co cau
+        assertThat(html).contains("id=\"doanh-thu-ky\"").contains("id=\"co-cau\"").contains("Đơn hủy chờ hoàn cọc");
         mockMvc.perform(get("/admin/dashboard").with(as(admin)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Bảng điều hành")))

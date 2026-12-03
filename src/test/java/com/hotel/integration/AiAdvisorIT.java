@@ -138,7 +138,7 @@ class AiAdvisorIT extends ItFixtures {
         AiReport saved = advisor.askStreaming(m, " Lãi tháng này? ", advisor.askSystemPrompt(m), "B", chunks::append);
         assertThat(chunks.toString()).isEqualTo("Lãi tăng khoảng 3 triệu.");
         // Yeu cau AI tra loi it chu, kem khoi chi so + bieu do de trang ve
-        assertThat(advisor.askSystemPrompt(m)).contains("```kpi").contains("```chart").contains("\"type\":\"bar\"");
+        assertThat(advisor.askSystemPrompt(m)).contains("kpis:").contains("charts:").contains("points: tối đa 3 ý");
         assertThat(saved.getQuestion()).isEqualTo("Lãi tháng này?");
         assertThat(advisor.questions(m)).hasSize(1);
         advisor.ask(m, "Câu hỏi mới nhất?", "B");

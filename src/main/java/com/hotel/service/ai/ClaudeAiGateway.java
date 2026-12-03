@@ -46,10 +46,12 @@ public class ClaudeAiGateway implements AiGateway {
     @Value("${app.ai.fallbacks:auto}")
     private String fallbacksMode = "auto";
 
-    public ClaudeAiGateway(@Value("${app.ai.api-key:}") String apiKey, @Value("${app.ai.model:claude-haiku-5-5}") String model,
-                           @Value("${app.ai.enabled:true}") boolean enabledFlag) {
+    // Moi lan goi AI (phan tich, hoi dap quan tri, tro ly Song cua khach) deu dung Haiku 5.5 - chu du an chon, khong doi qua cau hinh
+    public static final String MODEL = "claude-haiku-5-5";
+
+    public ClaudeAiGateway(@Value("${app.ai.api-key:}") String apiKey, @Value("${app.ai.enabled:true}") boolean enabledFlag) {
         this.apiKey = apiKey;
-        this.model = model;
+        this.model = MODEL;
         this.enabledFlag = enabledFlag;
     }
 
@@ -99,6 +101,31 @@ public class ClaudeAiGateway implements AiGateway {
             StructuredMessage<AiAnalysis> response = client().messages().create(params);
             checkStop(response.stopReason().orElse(null));
             AiAnalysis value = response.content().stream().flatMap(b -> b.text().stream()).map(t -> t.text()).findFirst()
+                    .orElseThrow(() -> new BusinessException("AI không trả về kết quả, vui lòng thử lại"));
+            return new Result<>(value, response.usage().inputTokens(), response.usage().outputTokens());
+        } catch (AnthropicServiceException ex) {
+            throw translate(ex);
+        }
+    }
+
+    // Hoi dap quan tri: structured output AiAnswer -> chac chan co o chi so + bieu do, chu chi vai y.
+    // Khong tat thinking: Haiku tinh nham ngam (khong lot phan tinh toan ra cau tra loi nhu khi viet tu do)
+    @Override
+    public Result<AiAnswer> answerVisual(String systemPrompt, String userContent) {
+        requireEnabled();
+        StructuredMessageCreateParams<AiAnswer> params = MessageCreateParams.builder()
+                .model(model)
+                .maxTokens(16000L)
+                .systemOfTextBlockParams(system(systemPrompt))
+                .addUserMessage(userContent)
+                .outputConfig(AiAnswer.class)
+                .putAllAdditionalHeaders(fallbackHeaders())
+                .putAllAdditionalBodyProperties(fallbackBody())
+                .build();
+        try {
+            StructuredMessage<AiAnswer> response = client().messages().create(params);
+            checkStop(response.stopReason().orElse(null));
+            AiAnswer value = response.content().stream().flatMap(b -> b.text().stream()).map(t -> t.text()).findFirst()
                     .orElseThrow(() -> new BusinessException("AI không trả về kết quả, vui lòng thử lại"));
             return new Result<>(value, response.usage().inputTokens(), response.usage().outputTokens());
         } catch (AnthropicServiceException ex) {

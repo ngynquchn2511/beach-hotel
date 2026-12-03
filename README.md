@@ -66,8 +66,7 @@ mvn test             # hơn 1.900 test: unit, integration (MockMvc + H2), đồn
 | `APP_BASE_URL` | Địa chỉ website, dùng cho link trong email |
 | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | Thông tin merchant VNPay. Để trống thì ẩn nút thanh toán VNPay |
 | `PAYMENT_BANK_ID`, `PAYMENT_ACCOUNT_NO`, `PAYMENT_ACCOUNT_NAME` | Tài khoản nhận chuyển khoản (mã QR) |
-| `ANTHROPIC_API_KEY` | Khóa API Claude cho trang Phân tích & AI. Để trống thì chỉ có nhận định tự động |
-| `AI_MODEL` | Mặc định `claude-haiku-5-5` (rẻ nhất); `claude-opus-5-5` cho phân tích sâu hơn |
+| `ANTHROPIC_API_KEY` | Khóa API Claude cho trang Phân tích & AI. Để trống thì chỉ có nhận định tự động. Mọi lần gọi AI đều dùng `claude-haiku-5-5` |
 | `AI_ENABLED`, `AI_FALLBACKS` | Tắt hẳn AI / chế độ dự phòng phía server (`auto`) |
 | `DAILY_REPORT_ENABLED`, `DAILY_REPORT_TO`, `MONTHLY_REPORT_ENABLED` | Email báo cáo cuối ngày (23h) và báo cáo tháng (8h ngày 1) |
 | `GUEST_EMAILS_ENABLED` | Email nhắc lịch nhận phòng và mời đánh giá |

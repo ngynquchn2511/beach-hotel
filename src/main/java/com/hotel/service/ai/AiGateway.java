@@ -13,6 +13,13 @@ public interface AiGateway {
     // Tra loi tu do (hoi dap ve so lieu)
     Result<String> answer(String systemPrompt, String userContent);
 
+    // Hoi dap cua quan tri: o chi so + bieu do + vai y ngan (structured output).
+    // Mac dinh (gateway gia trong test): ca cau tra loi tu do la chu
+    default Result<AiAnswer> answerVisual(String systemPrompt, String userContent) {
+        Result<String> r = answer(systemPrompt, userContent);
+        return new Result<>(AiAnswer.ofText(r.value()), r.inputTokens(), r.outputTokens());
+    }
+
     // Tra loi dang dong chay: goi onText voi tung doan chu. Mac dinh (gateway gia trong test): tra ca cau 1 lan
     default Result<String> streamAnswer(String systemPrompt, String userContent, java.util.function.Consumer<String> onText) {
         Result<String> r = answer(systemPrompt, userContent);

@@ -142,8 +142,7 @@ public class AiAdvisorService {
     @Transactional
     public AiReport ask(YearMonth month, String question, String requestedBy) {
         String q = validQuestion(question);
-        AiGateway.Result<String> result = gateway.answer(askSystemPrompt(month), q);
-        return saveAnswer(month, q, result, requestedBy);
+        return saveAnswer(month, q, visual(askSystemPrompt(month), q), requestedBy);
     }
 
     // Hoi dap dang dong chay: so lieu gom truoc (askSystemPrompt, transaction rieng) roi moi goi AI -
@@ -151,8 +150,16 @@ public class AiAdvisorService {
     public AiReport askStreaming(YearMonth month, String question, String systemPrompt, String requestedBy,
                                  java.util.function.Consumer<String> onText) {
         String q = validQuestion(question);
-        AiGateway.Result<String> result = gateway.streamAnswer(systemPrompt, q, onText);
+        // Cau tra loi co cau truc (o chi so + bieu do) chi dung duoc khi da nhan du -> gui ca cau 1 lan
+        AiGateway.Result<String> result = visual(systemPrompt, q);
+        onText.accept(result.value());
         return saveAnswer(month, q, result, requestedBy);
+    }
+
+    // Hoi dap: AI tra ve o chi so + bieu do + vai y ngan (structured output), doi thanh khoi ```kpi / ```chart de luu va ve
+    private AiGateway.Result<String> visual(String systemPrompt, String question) {
+        AiGateway.Result<AiAnswer> r = gateway.answerVisual(systemPrompt, question);
+        return new AiGateway.Result<>(r.value().toText(), r.inputTokens(), r.outputTokens());
     }
 
     public static String validQuestion(String question) {
@@ -172,21 +179,13 @@ public class AiAdvisorService {
 
     // Cach trinh bay cau tra loi hoi dap: it chu, uu tien bieu do. Trang ve khoi ```kpi / ```chart bang static/js/ai-answer.js
     static final String ASK_FORMAT = """
-            CÁCH TRÌNH BÀY (bắt buộc - người đọc muốn nhìn biểu đồ, không muốn đọc nhiều chữ):
-            1. Mở đầu bằng khối chỉ số chính (2-4 ô), đúng cú pháp:
-            ```kpi
-            [{"label":"Lãi vận hành","value":"-83,7 tr","note":"biên -14,2%","tone":"bad"},{"label":"Công suất","value":"26,6%","note":"-10,1 điểm so với T10","tone":"bad"}]
-            ```
-            tone là "good", "bad" hoặc "neutral".
-            2. Sau đó 1-2 biểu đồ minh họa trực tiếp cho câu hỏi, mỗi biểu đồ 1 khối JSON hợp lệ (số liệu lấy đúng từ SỐ LIỆU,
-            tiền đổi sang triệu đồng, làm tròn 1 chữ số thập phân):
-            ```chart
-            {"type":"bar","title":"Doanh thu và chi phí (triệu đồng)","unit":"tr","labels":["T9","T10","T11"],"series":[{"name":"Doanh thu","values":[620.5,640.2,560.1]},{"name":"Chi phí","values":[580,600,643.8]}]}
-            ```
-            type: "bar" (cột, nhiều series), "line" (đường, 1 series: "values" thay cho "series"), "hbar" (thanh ngang
-            xếp hạng / cơ cấu: "rows":[["Tiền phòng",500.2],["Lặn biển",15.7]]).
-            3. Cuối cùng tối đa 3 gạch đầu dòng ngắn (mỗi dòng dưới 20 từ): nhận định chính và việc nên làm.
-            Không viết đoạn văn dài, không lặp lại số đã có trong kpi / biểu đồ. Không đủ dữ liệu thì nói ngắn cần thêm gì.""";
+            CÁCH TRẢ LỜI (người hỏi muốn nhìn biểu đồ, không muốn đọc chữ):
+            - kpis: 2-4 ô chỉ số trả lời thẳng câu hỏi; value ngắn ("-83,7 tr", "26,6%"), tone "good" / "bad" / "neutral".
+            - charts: 1-2 biểu đồ minh họa trực tiếp cho câu hỏi. type "bar" (so sánh nhiều nhóm, nhiều series),
+              "line" (xu hướng theo tháng, 1 series), "hbar" (xếp hạng / cơ cấu, 1 series). Tiền đổi sang triệu đồng.
+              Câu hỏi dự đoán / giả định ("nếu tăng giá 10%...") thì vẽ so sánh hiện tại và ước tính.
+            - points: tối đa 3 ý, mỗi ý dưới 20 từ. Không viết đoạn văn, không viết phần tính toán, không nhắc lại câu hỏi.
+            - note: chỉ khi thiếu dữ liệu, 1 câu nói cần thêm gì.""";
 
     private AiReport saveAnswer(YearMonth month, String q, AiGateway.Result<String> result, String requestedBy) {
         return repository.save(AiReport.builder().reportMonth(month.atDay(1)).kind(AiReport.Kind.QUESTION).question(q)

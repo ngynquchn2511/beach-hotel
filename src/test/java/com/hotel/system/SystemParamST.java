@@ -163,7 +163,7 @@ class SystemParamST extends StBase {
             "/admin/today|STAFF|Hôm nay", "/admin/bookings|STAFF|Quản lý đặt phòng", "/admin/rooms|STAFF|Danh sách phòng",
             "/admin/room-types|STAFF|Danh sách loại phòng", "/admin/combos|STAFF|Danh sách combo", "/admin/discount-codes|STAFF|Mã giảm giá",
             "/admin/customers|STAFF|Danh sách khách hàng", "/admin/bookings/walk-in/new|STAFF|Đặt phòng tại quầy",
-            "/admin/dashboard|ADMIN|Đăng nhập thành công với quyền Quản trị viên", "/admin/dashboard|ADMIN|Tổng quan hệ thống",
+            "/admin/dashboard|ADMIN|Bảng điều hành hôm nay", "/admin/dashboard|ADMIN|Tổng quan hệ thống",
             "/admin/rooms/new|ADMIN|Thêm phòng", "/admin/room-types/new|ADMIN|Thêm loại phòng", "/admin/combos/new|ADMIN|Thêm combo",
             "/admin/discount-codes/new|ADMIN|Thêm mã giảm giá"})
     void adminPages(String path, UserRole role, String text) {
