@@ -58,7 +58,8 @@ class ExpenseIT extends ItFixtures {
         mockMvc.perform(get("/admin/accounting/expenses").with(as(accountant)).param("ky", "nam").param("ngay", "2025"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Cơ cấu chi · Năm 2025")))
-                .andExpect(content().string(containsString("Các tháng của năm 2025")))
+                .andExpect(content().string(containsString("Tổng chi · các tháng của năm 2025")))
+                .andExpect(content().string(containsString("class=\"ex-rank\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString(">Ngày</a>"))));
     }
 

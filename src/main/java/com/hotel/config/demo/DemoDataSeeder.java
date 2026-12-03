@@ -250,7 +250,8 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     // ===================== Mo phong lich phong =====================
 
-    private static final double[] MONTH_OCC = {0.36, 0.50, 0.40, 0.56, 0.62, 0.82, 0.88, 0.78, 0.50, 0.42, 0.36, 0.46};
+    // Resort kinh doanh tot: cong suat cao quanh nam (dong khach doan / MICE mua thap diem), he gan kin phong
+    private static final double[] MONTH_OCC = {0.84, 0.90, 0.86, 0.90, 0.92, 0.96, 0.97, 0.96, 0.92, 0.90, 0.86, 0.90};
 
     private static double holiday(LocalDate d) {
         int y = d.getYear();
@@ -284,7 +285,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             o *= 1.07;
         }
         DayOfWeek w = d.getDayOfWeek();
-        o += (w == DayOfWeek.FRIDAY || w == DayOfWeek.SATURDAY) ? 0.14 : w == DayOfWeek.SUNDAY ? -0.03 : -0.06;
+        o += (w == DayOfWeek.FRIDAY || w == DayOfWeek.SATURDAY) ? 0.10 : w == DayOfWeek.SUNDAY ? -0.02 : -0.03;
         double h = holiday(d);
         if (h >= 0) {
             o = h < 0.5 ? Math.min(o, h) : Math.max(o, h);
@@ -292,13 +293,13 @@ public class DemoDataSeeder implements CommandLineRunner {
         double price = room.getPrice().doubleValue();
         boolean summer = d.getMonthValue() >= 6 && d.getMonthValue() <= 8;
         if (price >= 5_000_000) {
-            o *= 0.55;
+            o *= 0.86;
         } else if (price >= 2_500_000) {
-            o *= 0.75;
+            o *= 0.93;
         } else if (room.getRoomType().getMaxGuests() != null && room.getRoomType().getMaxGuests() >= 4) {
-            o *= summer ? 1.12 : 0.85;
+            o *= summer ? 1.08 : 0.95;
         }
-        return Math.max(0.03, Math.min(0.96, o));
+        return Math.max(0.03, Math.min(0.97, o));
     }
 
     private boolean isHoliday(LocalDate d) {
@@ -1026,12 +1027,14 @@ public class DemoDataSeeder implements CommandLineRunner {
             rating = complaint ? 4 : rnd.nextInt(100) < 75 ? 5 : 4;
         } else {
             int r = rnd.nextInt(100);
-            rating = r < 55 ? 5 : r < 85 ? 4 : r < 95 ? 3 : 1 + rnd.nextInt(2);
+            // Resort duoc danh gia cao: phan lon 5 sao, rat it danh gia thap
+            rating = r < 68 ? 5 : r < 92 ? 4 : r < 98 ? 3 : 1 + rnd.nextInt(2);
             comment = people.pick(rating == 5 ? DemoTexts.REVIEW_5 : rating == 4 ? DemoTexts.REVIEW_4 : rating == 3 ? DemoTexts.REVIEW_3 : DemoTexts.REVIEW_LOW);
         }
         Review.ReviewBuilder rb = Review.builder().booking(b).customer(g.user).rating(rating).comment(comment).hidden(false);
         LocalDateTime replied = at.plusHours(6 + rnd.nextInt(24));
-        if ((rating <= 3 ? rnd.nextInt(100) < 85 : rnd.nextInt(100) < 35) && !replied.isAfter(now)) {
+        // Danh gia thap luon duoc tra loi (tru may cai vua dang 2 ngay nay - con viec cho quan ly); danh gia tot tra loi 40%
+        if ((rating <= 3 ? at.isBefore(now.minusDays(2)) : rnd.nextInt(100) < 40) && !replied.isAfter(now)) {
             rb.reply(rating <= 3 ? people.pick(DemoTexts.REPLY_BAD) : g.p.foreigner() ? DemoTexts.REPLY_GOOD[2] : people.pick(Arrays.copyOf(DemoTexts.REPLY_GOOD, 2)))
                     .repliedAt(replied);
         }
@@ -1292,11 +1295,12 @@ public class DemoDataSeeder implements CommandLineRunner {
         double avgPrice = roomList.stream().mapToDouble(r -> r.getPrice().doubleValue()).average().orElse(1_200_000);
         for (int month = 1; month <= 12; month++) {
             YearMonth m = YearMonth.of(2026, month);
-            int occ = (int) Math.round(Math.min(0.92, MONTH_OCC[month - 1] * 1.07 + 0.04) * 100);
+            // Ke hoach dat than trong dau nam -> khach san lam tot thi vuot ke hoach phan lon cac thang
+            int occ = (int) Math.round(Math.min(0.90, MONTH_OCC[month - 1] * 0.88) * 100);
             double season = month >= 6 && month <= 8 ? 1.2 : month >= 11 || month <= 3 ? 0.9 : 1.0;
-            BigDecimal adr = round(BigDecimal.valueOf(avgPrice * season * 1.08), 10_000);
+            BigDecimal adr = round(BigDecimal.valueOf(avgPrice * season * 0.95), 10_000);
             BigDecimal revenue = round(BigDecimal.valueOf(roomCount * m.lengthOfMonth() * occ / 100.0 * adr.doubleValue() * 1.12), 1_000_000);
-            BigDecimal cost = round(BigDecimal.valueOf(640_000_000 + roomCount * m.lengthOfMonth() * occ / 100.0 * 200_000), 1_000_000);
+            BigDecimal cost = round(BigDecimal.valueOf(1_050_000_000 + roomCount * m.lengthOfMonth() * occ / 100.0 * 200_000), 1_000_000);
             budgetService.save(m, revenue, cost, occ, adr);
         }
     }
@@ -1306,11 +1310,11 @@ public class DemoDataSeeder implements CommandLineRunner {
         double avgPrice = roomList.stream().mapToDouble(r -> r.getPrice().doubleValue()).average().orElse(1_200_000);
         for (int month = 1; month <= 6; month++) {
             YearMonth m = YearMonth.of(2027, month);
-            int occ = (int) Math.round(Math.min(0.93, MONTH_OCC[month - 1] * 1.12 + 0.04) * 100);
+            int occ = (int) Math.round(Math.min(0.92, MONTH_OCC[month - 1] * 0.92) * 100);
             double season = month >= 6 ? 1.2 : month <= 3 ? 0.9 : 1.0;
-            BigDecimal adr = round(BigDecimal.valueOf(avgPrice * season * 1.13), 10_000);
+            BigDecimal adr = round(BigDecimal.valueOf(avgPrice * season * 1.0), 10_000);
             BigDecimal revenue = round(BigDecimal.valueOf(roomCount * m.lengthOfMonth() * occ / 100.0 * adr.doubleValue() * 1.12), 1_000_000);
-            BigDecimal cost = round(BigDecimal.valueOf(670_000_000 + roomCount * m.lengthOfMonth() * occ / 100.0 * 210_000), 1_000_000);
+            BigDecimal cost = round(BigDecimal.valueOf(1_100_000_000 + roomCount * m.lengthOfMonth() * occ / 100.0 * 210_000), 1_000_000);
             budgetService.save(m, revenue, cost, occ, adr);
         }
     }

@@ -71,8 +71,35 @@ public class AdminExpenseController {
                 histByCategory.get(c.name()).add(t.getOrDefault(c, BigDecimal.ZERO));
             }
         }
-        model.addAttribute("totals", periodTotals);
+        // Ky truoc de so sanh tung nhom: thang truoc / ca nam truoc
+        java.util.Map<Expense.Category, BigDecimal> prevTotals = new java.util.EnumMap<>(Expense.Category.class);
+        if (year) {
+            for (int k = 1; k <= 12; k++) {
+                expenseService.totalsByCategory(YearMonth.of(period.from().getYear() - 1, k)).forEach((c, v) -> prevTotals.merge(c, v, BigDecimal::add));
+            }
+        } else {
+            prevTotals.putAll(expenseService.totalsByCategory(m.minusMonths(1)));
+        }
+        // Xep nhom theo so tien giam dan: danh sach xep hang de doc nhanh hon bieu do tron
+        java.util.Map<Expense.Category, BigDecimal> sorted = new java.util.LinkedHashMap<>();
+        periodTotals.entrySet().stream().sorted(java.util.Map.Entry.<Expense.Category, BigDecimal>comparingByValue().reversed())
+                .forEach(e -> sorted.put(e.getKey(), e.getValue()));
+        java.util.Map<String, BigDecimal> prevByName = new java.util.HashMap<>();
+        prevTotals.forEach((c, v) -> prevByName.put(c.name(), v));
+        model.addAttribute("totals", sorted);
         model.addAttribute("total", periodTotals.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add));
+        model.addAttribute("prevTotals", prevByName);
+        model.addAttribute("prevTotal", prevTotals.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add));
+        // O dang chay (thang hien tai chua het) -> ve nhat hon, khong so sanh nhu thang du
+        int running = -1;
+        java.util.List<com.hotel.util.ReportPeriod> cells = period.trend();
+        for (int i = 0; i < cells.size(); i++) {
+            if (cells.get(i).yearMonth().equals(YearMonth.now())) {
+                running = i;
+            }
+        }
+        model.addAttribute("runningIndex", running);
+        model.addAttribute("selectedIndex", year ? -1 : cells.size() - 1);
         model.addAttribute("histMonths", histMonths);
         model.addAttribute("histByCategory", histByCategory);
         model.addAttribute("categoryLabels", categoryLabels);

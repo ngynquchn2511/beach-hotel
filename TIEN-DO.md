@@ -37,6 +37,16 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 04/12/2026 (đêm) - Dữ liệu demo "resort làm ăn tốt", trang Chi phí thiết kế lại, bộ chọn kỳ cho các trang còn lại
+- **Tạo lại DB dev** (chủ dự án yêu cầu, giữ tài khoản `@gmail.com`: `ngqhoan214@gmail.com` quản trị, `hoanquoc2511@gmail.com` khách); khôi phục thêm 3 tài khoản test `test.letan` / `test.ketoan` / `test.buongphong` `@hotel.com` (mật khẩu `Test@123`) từ bản sao lưu.
+  Bản sao lưu trước khi xóa: `D:\CongNgheJavaackup-dbeach_hotel_truoc-tao-lai_2026-12-04.sql`. Script làm lại: `bash scripts/tao-lai-db-demo.sh` (~7 phút, tắt app 8080 trước, sao lưu trước).
+- **DemoDataSeeder**: công suất cao quanh năm (`MONTH_OCC` 0.84-0.97, phòng đắt / gia đình giảm ít), đánh giá 68% 5 sao (TB ~4,6), đánh giá thấp luôn được trả lời (trừ 2 ngày gần nhất),
+  kế hoạch năm đặt thận trọng (công suất ×0.88, ADR ×0.95, chi phí 1,05 tỷ + 200k/phòng-đêm) → phần lớn tháng vượt kế hoạch.
+  Kết quả: năm 2026 doanh thu 27,1 tỷ, lãi vận hành 11 tỷ (biên ~41%), công suất 78%.
+- **Chi phí vận hành**: bỏ biểu đồ tròn → danh sách xếp hạng (thanh ngang, % tổng chi, ▲▼ so với kỳ trước), tổng chi + so với kỳ trước; biểu đồ phải = tổng chi mỗi tháng 1 màu,
+  tháng đang xem đậm, tháng đang chạy nhạt, đường trung bình; bấm 1 nhóm để lọc biểu đồ theo nhóm. Kỳ đang chạy không so sánh (chưa đủ hóa đơn).
+- Bộ chọn kỳ chung (1 kiểu) thêm cho: Báo cáo cuối ngày, Đối soát VNPay, Phân tích & AI, Chấm công, Chấm công của tôi. Test `AdminPeriodPickerIT`.
+
 ### 04/12/2026 (chiều) - Bộ chọn kỳ Ngày / Tháng / Năm dùng chung cho mọi biểu đồ quản trị
 Chủ dự án yêu cầu: "tất cả biểu đồ đều có lựa chọn xem theo ngày tháng năm, thiết kế chọn đẹp".
 - **Dùng chung**: `com.hotel.util.ReportPeriod` (kỳ + `previous()`, `trend()`, `label()`, `shortLabel()`, `previousName()`...) và fragment `fragments/period :: picker(period, path, allowed)`:

@@ -9,16 +9,31 @@
     <link th:href="@{/css/eaut-theme.css}" rel="stylesheet">
     <th:block th:replace="~{fragments/viz :: styles}"></th:block>
     <style>
-        .cat-list { list-style: none; padding: 0; margin: 0; font-size: .86rem; }
-        .cat-list li { display: grid; grid-template-columns: 12px 1fr auto 46px; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid #f0f4f8; }
-        .cat-list li:last-child { border-bottom: 0; }
-        .cat-list i { width: 10px; height: 10px; border-radius: 3px; }
-        .cat-list .a { font-weight: 700; font-variant-numeric: tabular-nums; }
-        .cat-list .p { text-align: right; color: var(--vz-mut); font-variant-numeric: tabular-nums; font-size: .8rem; }
-        .donut { position: relative; width: 190px; height: 190px; margin: 0 auto 10px; }
-        .donut .ctr { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
         .ex-cat { background: #f4f7fa; color: var(--vz-ink); font-weight: 500; } .ex-cat::before { background: var(--dot, #a7b6c4) !important; }
-        .donut .ctr b { font-size: 1.05rem; } .donut .ctr span { font-size: .72rem; color: var(--vz-mut); }
+        /* Co cau chi: tong + danh sach xep hang (thanh ngang de so sanh), bam 1 nhom de loc bieu do ben phai */
+        .ex-sum { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; margin: 2px 0 12px; }
+        .ex-sum b { font-size: 1.7rem; font-weight: 800; color: var(--vz-ink); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+        .ex-sum .u { color: var(--vz-mut); font-size: .8rem; }
+        .ex-delta { font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+        .ex-delta.up { background: #fdecef; color: #c2334d; } .ex-delta.down { background: #e7f6ee; color: #1f8a5b; } .ex-delta.flat { background: #eef3f7; color: var(--vz-mut); }
+        .ex-rank { list-style: none; margin: 0; padding: 0; }
+        .ex-rank li + li { margin-top: 2px; }
+        .ex-rank button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; width: 100%;
+                          padding: 7px 8px; border-radius: 10px; cursor: pointer; }
+        .ex-rank button:hover { background: #f4f8fb; }
+        .ex-rank button.on { background: #eaf3fb; box-shadow: inset 3px 0 0 var(--c); }
+        .ex-rank button:focus-visible { outline: 2px solid #3d9bd6; outline-offset: 1px; }
+        .ex-rank .nm { display: flex; align-items: center; gap: 8px; font-size: .86rem; font-weight: 600; color: var(--vz-ink); min-width: 0; }
+        .ex-rank .nm span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ex-rank .nm i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
+        .ex-rank .amt { font-size: .88rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--vz-ink); text-align: right; }
+        .ex-rank .bar { grid-column: 1 / -1; height: 6px; background: #eef3f7; border-radius: 99px; overflow: hidden; }
+        .ex-rank .bar b { display: block; height: 100%; background: var(--c); border-radius: 99px; }
+        .ex-rank .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: .74rem; color: var(--vz-mut); font-variant-numeric: tabular-nums; }
+        .ex-rank .meta .up { color: #c2334d; font-weight: 600; } .ex-rank .meta .down { color: #1f8a5b; font-weight: 600; }
+        .ex-filter { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+                     background: #eaf3fb; color: var(--vz-ink); border: 0; }
+        .ex-filter i { width: 8px; height: 8px; border-radius: 2px; }
     </style>
 </head>
 <body class="eaut eaut-admin">
@@ -45,29 +60,54 @@
             <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
 
-            <!-- Co cau chi + xu huong 6 thang -->
+            <!-- Co cau chi (xep hang) + dien bien theo thang (tong chi, bam nhom de loc) -->
             <div class="row g-3 mb-3">
                 <div class="col-lg-5">
                     <div class="vz-card h-100 mb-0">
                         <div class="vz-head"><div><h5 th:text="'Cơ cấu chi · ' + ${period.label()}"></h5>
-                            <div class="sub" th:text="${#maps.size(totals)} + ' nhóm chi'"></div></div></div>
+                            <div class="sub">Xếp theo số tiền · bấm một nhóm để xem diễn biến của nhóm đó</div></div></div>
                         <div th:if="${#maps.isEmpty(totals)}" class="vz-empty"><i class="bi bi-wallet2"></i>Chưa có khoản chi nào trong kỳ.</div>
                         <th:block th:unless="${#maps.isEmpty(totals)}">
-                            <div class="donut"><canvas id="exDonut" role="img" aria-label="Cơ cấu chi theo nhóm"></canvas>
-                                <div class="ctr"><b th:text="${#numbers.formatDecimal(total, 1, 'POINT', 0, 'COMMA')}"></b><span>tổng chi (VND)</span></div></div>
-                            <ul class="cat-list" id="exCats">
-                                <li th:each="e : ${totals}" th:attr="data-c=${e.key.name()}, data-v=${e.value}">
-                                    <i></i><span th:text="${e.key.label}"></span>
-                                    <span class="a" th:text="${#numbers.formatDecimal(e.value, 1, 'POINT', 0, 'COMMA')}"></span><span class="p"></span></li>
+                            <div class="ex-sum">
+                                <b th:text="${T(com.hotel.controller.AdminProfitController).money(total)}"></b><span class="u">tổng chi</span>
+                                <span th:if="${period.isCurrent()}" class="ex-delta flat"
+                                      th:title="'Hóa đơn điện, nước, vật tư... ghi cuối kỳ nên ' + ${#strings.toLowerCase(period.label())} + ' chưa so được với ' + ${period.previousName()}"
+                                      th:text="${period.grain().name() == 'YEAR'} ? 'Năm đang chạy · chưa đủ các tháng' : 'Tháng đang chạy · chưa đủ hóa đơn'"></span>
+                                <span th:if="${!period.isCurrent() and prevTotal.signum() > 0}" th:with="d=${(total - prevTotal) * 100.0 / prevTotal}"
+                                      class="ex-delta" th:classappend="${d > 0.5} ? 'up' : (${d < -0.5} ? 'down' : 'flat')"
+                                      th:text="(${d > 0} ? '▲ ' : (${d < 0} ? '▼ ' : '')) + ${#numbers.formatDecimal(d < 0 ? -d : d, 1, 'COMMA', 1, 'POINT')} + '% so với ' + ${period.previousName()}"
+                                      th:title="${#strings.capitalize(period.previousName())} + ': ' + ${#numbers.formatDecimal(prevTotal, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
+                            </div>
+                            <ul class="ex-rank" id="exCats">
+                                <li th:each="e : ${totals}" th:with="pv=${prevTotals[e.key.name()]}, sh=${e.value * 100.0 / total}">
+                                    <button type="button" th:attr="data-c=${e.key.name()}, data-v=${e.value}, aria-pressed='false'"
+                                            th:title="${#numbers.formatDecimal(e.value, 1, 'POINT', 0, 'COMMA')} + ' đ'">
+                                        <span class="nm"><i></i><span th:text="${e.key.label}"></span></span>
+                                        <span class="amt" th:text="${T(com.hotel.controller.AdminProfitController).money(e.value)}"></span>
+                                        <span class="bar"><b th:style="'width:' + ${sh} + '%'"></b></span>
+                                        <span class="meta"><span th:text="${#numbers.formatDecimal(sh, 1, 'COMMA', 1, 'POINT')} + '% tổng chi'"></span>
+                                            <span th:if="${!period.isCurrent() and pv != null and pv.signum() > 0}" th:with="d=${(e.value - pv) * 100.0 / pv}"
+                                                  th:classappend="${d > 0.5} ? 'up' : (${d < -0.5} ? 'down' : '')"
+                                                  th:text="${d > 0.5 or d < -0.5} ? ((${d > 0} ? '▲ ' : '▼ ') + ${#numbers.formatDecimal(d < 0 ? -d : d, 1, 'COMMA', 0, 'POINT')} + '%') : 'không đổi'"></span>
+                                            <span th:if="${!period.isCurrent() and (pv == null or pv.signum() == 0)}">mới</span></span>
+                                    </button>
+                                </li>
                             </ul>
                         </th:block>
                     </div>
                 </div>
                 <div class="col-lg-7">
                     <div class="vz-card h-100 mb-0">
-                        <div class="vz-head"><div><h5 th:text="${period.trendTitle()}">12 tháng</h5><div class="sub" id="exTrendSub">Tổng chi theo nhóm, mỗi cột 1 tháng</div></div></div>
-                        <div class="vz-chart" style="height:250px"><canvas id="exTrend" role="img" aria-label="Chi phí theo tháng, theo nhóm"></canvas></div>
-                        <div class="vz-key mt-2" id="exKey"></div>
+                        <div class="vz-head"><div><h5 th:text="'Tổng chi · ' + ${#strings.toLowerCase(period.trendTitle())}">12 tháng</h5>
+                            <div class="sub" id="exTrendSub">Mỗi cột 1 tháng</div></div>
+                            <button type="button" class="ex-filter d-none" id="exFilter" title="Bỏ lọc"><i></i><span></span><span aria-hidden="true">✕</span></button></div>
+                        <div class="vz-chart" style="height:290px"><canvas id="exTrend" role="img" aria-label="Tổng chi phí theo tháng"></canvas></div>
+                        <div class="vz-key mt-2">
+                            <span><i style="background:#9fcbea"></i>Tổng chi tháng</span>
+                            <span th:if="${selectedIndex >= 0}"><i style="background:var(--vz-ink)"></i>Tháng đang xem</span>
+                            <span th:if="${runningIndex >= 0}"><i style="background:#dbe7f1"></i>Tháng đang chạy (chưa đủ)</span>
+                            <span><i class="line" style="border-color:#c2334d;border-top-style:dashed"></i>Trung bình các tháng đủ</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -168,44 +208,69 @@
     const EX = {
         months: /*[[${histMonths}]]*/ [],
         byCat: /*[[${histByCategory}]]*/ {},
-        labels: /*[[${categoryLabels}]]*/ {}
+        labels: /*[[${categoryLabels}]]*/ {},
+        running: /*[[${runningIndex}]]*/ -1,
+        selected: /*[[${selectedIndex}]]*/ -1
     };
     EX.months = EX.months || []; EX.byCat = EX.byCat || {}; EX.labels = EX.labels || {};
     /*]]>*/
     (function () {
         const { C, num, vnd, short, axisX, axisY } = VZ;
-        // Mau co dinh theo nhom chi (khong doi khi doi thang)
+        // Mau co dinh theo nhom chi (khong doi khi doi ky)
         const COL = { PAYROLL: C.blue, UTILITIES: C.teal, SUPPLIES: C.purple, FOOD_BEVERAGE: C.amber, MAINTENANCE: C.red,
                       MARKETING: '#e98ac0', RENT: C.ink, TAX_FEES: '#8a9a5b', OTHER: C.gray };
         document.querySelectorAll('.ex-cat').forEach(p => p.style.setProperty('--dot', COL[p.dataset.c]));
+        const btns = [...document.querySelectorAll('#exCats button')];
+        btns.forEach(b => b.style.setProperty('--c', COL[b.dataset.c]));
 
-        const items = [...document.querySelectorAll('#exCats li')].map(li => ({ li, c: li.dataset.c, v: num(li.dataset.v) })).sort((a, b) => b.v - a.v);
-        const tot = items.reduce((s, i) => s + i.v, 0);
-        const ul = document.getElementById('exCats');
-        items.forEach(i => { i.li.querySelector('i').style.background = COL[i.c]; i.li.querySelector('.p').textContent = tot ? VZ.pct(i.v * 100 / tot) : ''; ul.appendChild(i.li); });
-        if (items.length) {
-            new Chart(document.getElementById('exDonut'), { type: 'doughnut',
-                data: { labels: items.map(i => EX.labels[i.c]), datasets: [{ data: items.map(i => i.v), backgroundColor: items.map(i => COL[i.c]), borderColor: '#fff', borderWidth: 2, hoverOffset: 5 }] },
-                options: { cutout: '70%', plugins: { tooltip: { callbacks: { label: c => ' ' + vnd(c.parsed) + ' đ · ' + VZ.pct(c.parsed * 100 / tot) } } } } });
-        }
+        const el = document.getElementById('exTrend');
+        if (!el || !EX.months.length) return;
+        const cats = Object.keys(EX.byCat);
+        const series = c => EX.months.map((m, k) => c ? num(EX.byCat[c][k]) : cats.reduce((s, x) => s + num(EX.byCat[x][k]), 0));
+        let sel = null;
+        const BASE = '#9fcbea', RUN = '#dbe7f1';
+        const colors = c => EX.months.map((m, k) => k === EX.running ? RUN : k === EX.selected ? (c ? COL[c] : C.ink) : (c ? COL[c] + '99' : BASE));
 
-        // Cot chong 6 thang: chi ve nhom co phat sinh
-        const cats = Object.keys(EX.byCat).filter(k => EX.byCat[k].some(v => num(v) > 0));
-        const totals = EX.months.map((m, k) => cats.reduce((s, c) => s + num(EX.byCat[c][k]), 0));
-        if (totals.length > 1) {
-            const last = totals[totals.length - 1], prev = totals[totals.length - 2];
-            const avg = totals.reduce((a, b) => a + b, 0) / totals.length;
-            document.getElementById('exTrendSub').textContent = 'TB 6 tháng ' + short(avg) + ' / tháng'
-                + (prev ? ' · tháng này ' + (last >= prev ? '▲ ' : '▼ ') + VZ.pct(Math.abs(last - prev) * 100 / prev) + ' so với tháng trước' : '');
+        // Duong trung binh cac thang da du (bo thang dang chay)
+        const avgOf = v => { const full = v.filter((x, k) => k !== EX.running && x > 0); return full.length ? full.reduce((a, b) => a + b, 0) / full.length : 0; };
+        const avgLine = { id: 'exAvg', afterDatasetsDraw(ch) {
+            const a = ch.$avg; if (!a) return;
+            const y = ch.scales.y.getPixelForValue(a), { left, right } = ch.chartArea, ctx = ch.ctx;
+            ctx.save(); ctx.strokeStyle = '#c2334d'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke(); ctx.setLineDash([]);
+            ctx.font = '600 11px "Be Vietnam Pro", system-ui'; ctx.fillStyle = '#c2334d'; ctx.textAlign = 'right';
+            ctx.fillText('TB ' + short(a), right, y - 5); ctx.restore(); } };
+
+        const chart = new Chart(el, { type: 'bar',
+            data: { labels: EX.months, datasets: [{ data: series(null), backgroundColor: colors(null), borderRadius: 4, maxBarThickness: 40,
+                categoryPercentage: .72, barPercentage: .9 }] },
+            options: { plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: {
+                    title: it => (EX.months[it[0].dataIndex]) + (it[0].dataIndex === EX.running ? ' (đang chạy)' : ''),
+                    label: c => (sel ? EX.labels[sel] + ': ' : 'Tổng chi: ') + vnd(c.parsed.y) + ' đ',
+                    afterLabel: c => { if (sel) return ''; const k = c.dataIndex;
+                        return cats.map(x => [x, num(EX.byCat[x][k])]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4)
+                            .map(x => '  ' + EX.labels[x[0]] + ': ' + short(x[1])); } } } },
+                scales: { x: axisX({ ticks: { color: C.mut, maxRotation: 0 } }),
+                          y: axisY({ beginAtZero: true, ticks: { color: C.mut, maxTicksLimit: 5, callback: v => short(v) } }) } },
+            plugins: [avgLine] });
+
+        const sub = document.getElementById('exTrendSub'), chip = document.getElementById('exFilter');
+        function render() {
+            const v = series(sel), a = avgOf(v);
+            chart.$avg = a;
+            chart.data.datasets[0].data = v;
+            chart.data.datasets[0].backgroundColor = colors(sel);
+            chart.update();
+            let hi = -1; v.forEach((x, k) => { if (k !== EX.running && (hi < 0 || x > v[hi])) hi = k; });
+            sub.textContent = (sel ? EX.labels[sel] + ' · ' : '') + 'trung bình ' + short(a) + ' / tháng'
+                + (hi >= 0 ? ' · cao nhất ' + EX.months[hi] + ' (' + short(v[hi]) + ')' : '');
+            chip.classList.toggle('d-none', !sel);
+            if (sel) { chip.querySelector('i').style.background = COL[sel]; chip.querySelector('span').textContent = EX.labels[sel]; }
+            btns.forEach(b => { const on = b.dataset.c === sel; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
         }
-        document.getElementById('exKey').innerHTML = cats.map(c => '<span><i style="background:' + COL[c] + '"></i>' + EX.labels[c] + '</span>').join('');
-        new Chart(document.getElementById('exTrend'), { type: 'bar',
-            data: { labels: EX.months, datasets: cats.map(c => ({ label: EX.labels[c], data: EX.byCat[c].map(num), backgroundColor: COL[c], stack: 's', borderRadius: 2 })) },
-            options: { interaction: { mode: 'index', intersect: false },
-                datasets: { bar: { categoryPercentage: .65, barPercentage: .95, maxBarThickness: 44 } },
-                plugins: { tooltip: { filter: i => i.parsed.y > 0, callbacks: { label: c => ' ' + c.dataset.label + ': ' + vnd(c.parsed.y),
-                    footer: it => 'Tổng: ' + vnd(totals[it[0].dataIndex]) + ' đ' } } },
-                scales: { x: axisX({ stacked: true }), y: axisY({ stacked: true, beginAtZero: true, ticks: { color: C.mut, maxTicksLimit: 6, callback: v => short(v) } }) } } });
+        btns.forEach(b => b.addEventListener('click', () => { sel = sel === b.dataset.c ? null : b.dataset.c; render(); }));
+        chip.addEventListener('click', () => { sel = null; render(); });
+        render();
     })();
 </script>
 </body>
