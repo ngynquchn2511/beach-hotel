@@ -29,20 +29,13 @@
         </div>
         <div class="col-md-9">
             <a th:href="@{/admin/housekeeping}" class="small"><i class="bi bi-arrow-left"></i> Dọn phòng</a>
-            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-                <div>
-                    <h3 class="fw-bold mb-1">Thống kê buồng phòng</h3>
-                    <p class="text-muted small mb-0">Thời gian dọn tính từ lúc nhận dọn đến lúc báo xong. Tỷ lệ chưa đạt chỉ tính các lượt qua bước kiểm phòng.</p>
-                </div>
-                <form method="get" class="vz-period" aria-label="Khoảng ngày">
-                    <input type="date" name="from" th:value="${from}" aria-label="Từ ngày">
-                    <span class="px-1 text-muted">→</span>
-                    <input type="date" name="to" th:value="${to}" aria-label="Đến ngày">
-                    <button type="submit">Xem</button>
-                </form>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                <h3 class="fw-bold m-0">Thống kê buồng phòng <span class="text-muted fw-semibold" th:text="'· ' + (${rangeLabel != null} ? ${rangeLabel} : ${period.label()})"></span></h3>
+                <div th:replace="~{fragments/period :: picker(${period}, '/admin/housekeeping/stats', 'ngay,thang,nam')}"></div>
             </div>
+            <p class="text-muted small mb-3">Thời gian dọn tính từ lúc nhận dọn đến lúc báo xong. Tỷ lệ chưa đạt chỉ tính các lượt qua bước kiểm phòng.</p>
 
-            <div th:if="${#lists.isEmpty(stats.cleaners)}" class="vz-card vz-empty"><i class="bi bi-stars"></i>Chưa có lượt dọn nào trong khoảng này.</div>
+            <div th:if="${#lists.isEmpty(stats.cleaners)}" class="vz-card vz-empty"><i class="bi bi-stars"></i>Chưa có lượt dọn nào trong kỳ này.</div>
 
             <th:block th:unless="${#lists.isEmpty(stats.cleaners)}"
                       th:with="insp=${#aggregates.sum(stats.cleaners.![inspected])}, fail=${#aggregates.sum(stats.cleaners.![failed])}">

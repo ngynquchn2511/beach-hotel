@@ -128,18 +128,28 @@ public class AdminHousekeepingController {
                 "Đã báo kết quả kiểm phòng cho lễ tân", redirectAttributes, mine);
     }
 
-    // Thong ke nang suat / chat luong buong phong (mac dinh 30 ngay gan nhat)
+    // Thong ke nang suat / chat luong buong phong theo ngay / thang / nam (mac dinh thang nay);
+    // link cu ?from=&to= (khoang ngay) van dung duoc
     @GetMapping("/stats")
-    public String stats(@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
+    public String stats(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
                         @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate to,
                         Model model) {
-        LocalDate t = to != null ? to : LocalDate.now();
-        LocalDate f = from != null ? from : t.minusDays(29);
-        if (f.isAfter(t)) {
-            LocalDate x = f;
-            f = t;
-            t = x;
+        com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, LocalDate.now());
+        LocalDate f = period.from();
+        LocalDate t = period.to();
+        if (ky == null && (from != null || to != null)) {
+            t = to != null ? to : LocalDate.now();
+            f = from != null ? from : t.minusDays(29);
+            if (f.isAfter(t)) {
+                LocalDate x = f;
+                f = t;
+                t = x;
+            }
+            model.addAttribute("rangeLabel", f.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " – "
+                    + t.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         }
+        model.addAttribute("period", period);
         model.addAttribute("from", f);
         model.addAttribute("to", t);
         model.addAttribute("stats", housekeepingService.stats(f, t));

@@ -176,6 +176,10 @@ class HousekeepingAssignmentIT extends ItFixtures {
         mockMvc.perform(get("/admin/housekeeping/stats").with(as(staff)))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Gương còn vết")))
                 .andExpect(content().string(containsString("50.0%")));
+        mockMvc.perform(get("/admin/housekeeping/stats").with(as(staff)).param("ky", "nam"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Năm " + java.time.LocalDate.now().getYear())))
+                .andExpect(content().string(containsString("class=\"rp-seg\"")));
         mockMvc.perform(get("/admin/housekeeping/stats").with(as(lan))).andExpect(status().isForbidden());
     }
 }
