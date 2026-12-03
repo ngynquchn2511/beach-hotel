@@ -69,6 +69,7 @@ public class AdminController {
     public String dashboard(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
             org.springframework.security.core.Authentication auth,
             Model model) {
 
@@ -81,9 +82,19 @@ public class AdminController {
             model.addAttribute("boardOperations", operations);
         }
 
-        LocalDate[] range = normalizeRange(fromDate, toDate);
-        fromDate = range[0];
-        toDate = range[1];
+        // Phan tich theo ky: bo chon chung Ngay / Thang / Nam (mac dinh thang nay); ?fromDate=&toDate= cu van dung
+        com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, LocalDate.now());
+        model.addAttribute("period", period);
+        if (ky == null && (fromDate != null || toDate != null)) {
+            LocalDate[] range = normalizeRange(fromDate, toDate);
+            fromDate = range[0];
+            toDate = range[1];
+            model.addAttribute("rangeLabel", fromDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " – "
+                    + toDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        } else {
+            fromDate = period.from();
+            toDate = period.to();
+        }
         model.addAttribute("fromDate", fromDate);
         model.addAttribute("toDate", toDate);
 
@@ -151,8 +162,15 @@ public class AdminController {
     @GetMapping("/admin/dashboard/export")
     public ResponseEntity<byte[]> exportRevenue(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
-        LocalDate[] range = normalizeRange(fromDate, toDate);
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) String ky, @RequestParam(required = false) String ngay) {
+        LocalDate[] range;
+        if (ky == null && (fromDate != null || toDate != null)) {
+            range = normalizeRange(fromDate, toDate);
+        } else {
+            com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, LocalDate.now());
+            range = new LocalDate[]{period.from(), period.to()};
+        }
         byte[] file = revenueExportService.exportRevenue(range[0], range[1]);
         String fileName = "bao-cao-doanh-thu_" + range[0] + "_" + range[1] + ".xlsx";
         return ResponseEntity.ok()

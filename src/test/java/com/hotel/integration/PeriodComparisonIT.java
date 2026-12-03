@@ -48,6 +48,11 @@ class PeriodComparisonIT extends ItFixtures {
                 .andExpect(content().string(containsString("Cùng kỳ năm trước")))
                 .andExpect(content().string(containsString("▲ +50")))
                 .andExpect(content().string(containsString("▲ +100")));
+        // Bo chon ky chung: xem theo ngay = cung so lieu nhu khoang 1 ngay
+        mockMvc.perform(get("/admin/dashboard").with(as(staff)).param("ky", "ngay").param("ngay", today.toString()))
+                .andExpect(content().string(containsString("class=\"rp-seg\"")))
+                .andExpect(content().string(containsString("▲ +50")))
+                .andExpect(content().string(containsString("so sánh với hôm trước")));
     }
 
     @Test

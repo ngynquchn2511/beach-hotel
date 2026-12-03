@@ -250,17 +250,14 @@
             <!-- ===== Phan tich theo khoang ngay ===== -->
             <div class="db-head mt-4" id="phan-tich-ky">
                 <div>
-                    <h5 class="fw-bold mb-1">Phân tích theo khoảng ngày</h5>
-                    <div class="db-meta">Tiền đã thu, công suất, so sánh cùng kỳ và báo cáo chi tiết của khoảng ngày đã chọn.</div>
+                    <h5 class="fw-bold mb-1">Phân tích · <span th:text="${rangeLabel != null} ? ${rangeLabel} : ${period.label()}"></span></h5>
+                    <div class="db-meta" th:text="'Tiền đã thu, công suất, so sánh với ' + ${period.previousName()} + ' / cùng kỳ năm trước và báo cáo chi tiết của kỳ đã chọn.'"></div>
                 </div>
-                <form method="get" th:action="@{/admin/dashboard}" class="db-filter">
-                    <div><label for="fromDate">Từ ngày</label>
-                        <input type="date" id="fromDate" name="fromDate" class="form-control form-control-sm" th:value="${fromDate}"></div>
-                    <div><label for="toDate">Đến ngày</label>
-                        <input type="date" id="toDate" name="toDate" class="form-control form-control-sm" th:value="${toDate}"></div>
-                    <button type="submit" class="btn btn-primary btn-sm">Xem thống kê</button>
-                    <button type="submit" class="btn btn-outline-success btn-sm" th:formaction="@{/admin/dashboard/export}">Xuất Excel</button>
-                </form>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <div th:replace="~{fragments/period :: picker(${period}, '/admin/dashboard', 'ngay,thang,nam')}"></div>
+                    <a class="btn btn-sm btn-outline-success text-nowrap" th:href="${rangeLabel != null} ? @{/admin/dashboard/export(fromDate=${fromDate}, toDate=${toDate})} : @{/admin/dashboard/export(ky=${period.grain().param}, ngay=${period.value()})}">
+                        <i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+                </div>
             </div>
 
             <!-- Man: doanh thu theo thoi gian + so lieu ky (danh sach, khong lam the) -->
