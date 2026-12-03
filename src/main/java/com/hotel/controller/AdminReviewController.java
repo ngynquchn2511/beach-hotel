@@ -54,7 +54,11 @@ public class AdminReviewController {
                        @RequestParam(required = false) Boolean hidden,
                        @RequestParam(required = false) Boolean replied,
                        @RequestParam(required = false) String q,
-                       @RequestParam(defaultValue = "1") int page, Model model) {
+                       @RequestParam(defaultValue = "1") int page,
+                       @RequestParam(required = false) String ky, @RequestParam(required = false) String ngay, Model model) {
+        // Bo chon ky chung cho bieu do tuong tac + diem trung binh (mac dinh thang nay)
+        com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, java.time.LocalDate.now());
+        model.addAttribute("period", period);
         List<Review> all = reviewService.findAllForAdmin(rating, hidden, replied, q);
         model.addAttribute("replied", replied);
         int totalPages = PaginationUtil.totalPages(all.size(), PaginationUtil.DEFAULT_PAGE_SIZE);
@@ -70,7 +74,7 @@ public class AdminReviewController {
         if (socialService != null) {
             model.addAttribute("reviewSocial", socialService.stats(pageItems, null));
             model.addAttribute("reviewComments", socialService.allComments(pageItems.stream().map(Review::getId).toList()));
-            model.addAttribute("engagement", socialService.engagement(30, java.time.LocalDate.now()));
+            model.addAttribute("engagement", socialService.engagement(period));
         }
         model.addAttribute("totalElements", all.size());
         model.addAttribute("averageRating", all.isEmpty() ? 0
@@ -85,17 +89,14 @@ public class AdminReviewController {
         model.addAttribute("overviewAverage", everything.isEmpty() ? 0
                 : Math.round(everything.stream().mapToInt(Review::getRating).average().orElse(0) * 10) / 10.0);
         model.addAttribute("repliedCount", everything.stream().filter(Review::isReplied).count());
-        java.time.YearMonth now = java.time.YearMonth.now();
         List<String> trendMonths = new java.util.ArrayList<>();
         List<Double> trendAvg = new java.util.ArrayList<>();
         List<Long> trendCount = new java.util.ArrayList<>();
-        for (int k = 11; k >= 0; k--) {
-            java.time.YearMonth ym = now.minusMonths(k);
-            List<Review> ofMonth = everything.stream().filter(r -> r.getCreatedAt() != null
-                    && java.time.YearMonth.from(r.getCreatedAt()).equals(ym)).toList();
-            trendMonths.add(ym.getMonthValue() + "/" + (ym.getYear() % 100));
-            trendCount.add((long) ofMonth.size());
-            trendAvg.add(ofMonth.isEmpty() ? null : Math.round(ofMonth.stream().mapToInt(Review::getRating).average().orElse(0) * 100) / 100.0);
+        for (com.hotel.util.ReportPeriod b : period.trend()) {
+            List<Review> ofCell = everything.stream().filter(r -> r.getCreatedAt() != null && b.contains(r.getCreatedAt().toLocalDate())).toList();
+            trendMonths.add(b.shortLabel());
+            trendCount.add((long) ofCell.size());
+            trendAvg.add(ofCell.isEmpty() ? null : Math.round(ofCell.stream().mapToInt(Review::getRating).average().orElse(0) * 100) / 100.0);
         }
         model.addAttribute("trendMonths", trendMonths);
         model.addAttribute("trendAvg", trendAvg);

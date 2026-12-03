@@ -202,37 +202,82 @@ public class ReviewSocialService {
     @Transactional(readOnly = true)
     public Engagement engagement(int days, LocalDate today) {
         LocalDate from = today.minusDays(days - 1L);
-        LocalDateTime start = from.atStartOfDay();
-        LocalDateTime prevStart = from.minusDays(days).atStartOfDay();
-        var allLikes = likeRepository.findByCreatedAtGreaterThanEqual(prevStart);
-        var allComments = commentRepository.findByCreatedAtGreaterThanEqual(prevStart);
-        var allShares = shareRepository.findByCreatedAtGreaterThanEqual(prevStart);
+        List<LocalDateTime[]> cells = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM");
+        for (LocalDate d = from; !d.isAfter(today); d = d.plusDays(1)) {
+            cells.add(new LocalDateTime[]{d.atStartOfDay(), d.plusDays(1).atStartOfDay()});
+            labels.add(d.format(fmt));
+        }
+        return engagement(days, from.atStartOfDay(), today.plusDays(1).atStartOfDay(), from.minusDays(days).atStartOfDay(), cells, labels);
+    }
+
+    // Theo ky chung: ngay -> o theo gio, thang -> o theo ngay, nam -> o theo thang; so voi ky lien truoc
+    @Transactional(readOnly = true)
+    public Engagement engagement(com.hotel.util.ReportPeriod period) {
+        List<LocalDateTime[]> cells = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        switch (period.grain()) {
+            case DAY -> {
+                for (int h = 0; h < 24; h++) {
+                    LocalDateTime t = period.from().atTime(h, 0);
+                    cells.add(new LocalDateTime[]{t, t.plusHours(1)});
+                    labels.add(h + "h");
+                }
+            }
+            case MONTH -> {
+                for (LocalDate d = period.from(); d.isBefore(period.toExclusive()); d = d.plusDays(1)) {
+                    cells.add(new LocalDateTime[]{d.atStartOfDay(), d.plusDays(1).atStartOfDay()});
+                    labels.add(d.format(DateTimeFormatter.ofPattern("dd/MM")));
+                }
+            }
+            case YEAR -> {
+                for (int m = 1; m <= 12; m++) {
+                    LocalDate d = period.from().withMonth(m);
+                    cells.add(new LocalDateTime[]{d.atStartOfDay(), d.plusMonths(1).atStartOfDay()});
+                    labels.add("T" + m);
+                }
+            }
+        }
+        return engagement((int) period.days(), period.from().atStartOfDay(), period.toExclusive().atStartOfDay(),
+                period.previous().from().atStartOfDay(), cells, labels);
+    }
+
+    private Engagement engagement(int days, LocalDateTime start, LocalDateTime end, LocalDateTime prevStart,
+                                  List<LocalDateTime[]> cells, List<String> labels) {
+        var allLikes = likeRepository.findByCreatedAtGreaterThanEqual(prevStart).stream().filter(l -> l.getCreatedAt().isBefore(end)).toList();
+        var allComments = commentRepository.findByCreatedAtGreaterThanEqual(prevStart).stream().filter(c -> c.getCreatedAt().isBefore(end)).toList();
+        var allShares = shareRepository.findByCreatedAtGreaterThanEqual(prevStart).stream().filter(x -> x.getCreatedAt().isBefore(end)).toList();
         var likes = allLikes.stream().filter(l -> !l.getCreatedAt().isBefore(start)).toList();
         var comments = allComments.stream().filter(c -> !c.getCreatedAt().isBefore(start)).toList();
         var shares = allShares.stream().filter(x -> !x.getCreatedAt().isBefore(start)).toList();
 
-        Map<LocalDate, long[]> perDay = new HashMap<>();
+        long[][] perCell = new long[cells.size()][3];
         Map<Long, long[]> perReview = new HashMap<>();
+        java.util.function.BiConsumer<LocalDateTime, Integer> put = (t, k) -> {
+            for (int i = 0; i < cells.size(); i++) {
+                if (!t.isBefore(cells.get(i)[0]) && t.isBefore(cells.get(i)[1])) {
+                    perCell[i][k]++;
+                    return;
+                }
+            }
+        };
         likes.forEach(l -> {
-            perDay.computeIfAbsent(l.getCreatedAt().toLocalDate(), k -> new long[3])[0]++;
+            put.accept(l.getCreatedAt(), 0);
             perReview.computeIfAbsent(l.getReview().getId(), k -> new long[3])[0]++;
         });
         comments.forEach(c -> {
-            perDay.computeIfAbsent(c.getCreatedAt().toLocalDate(), k -> new long[3])[1]++;
+            put.accept(c.getCreatedAt(), 1);
             perReview.computeIfAbsent(c.getReview().getId(), k -> new long[3])[1]++;
         });
         shares.forEach(x -> {
-            perDay.computeIfAbsent(x.getCreatedAt().toLocalDate(), k -> new long[3])[2]++;
+            put.accept(x.getCreatedAt(), 2);
             perReview.computeIfAbsent(x.getReview().getId(), k -> new long[3])[2]++;
         });
-        List<String> labels = new ArrayList<>();
         List<Long> dl = new ArrayList<>();
         List<Long> dc = new ArrayList<>();
         List<Long> ds = new ArrayList<>();
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM");
-        for (LocalDate d = from; !d.isAfter(today); d = d.plusDays(1)) {
-            long[] a = perDay.getOrDefault(d, new long[3]);
-            labels.add(d.format(fmt));
+        for (long[] a : perCell) {
             dl.add(a[0]);
             dc.add(a[1]);
             ds.add(a[2]);

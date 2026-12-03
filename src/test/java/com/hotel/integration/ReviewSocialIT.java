@@ -200,10 +200,22 @@ class ReviewSocialIT {
         assertThat(e.prevLikes()).isGreaterThanOrEqualTo(2);
         assertThat(e.shareChannels()).containsKey("zalo");
 
+        // Theo ky chung: nam (o = thang), so voi nam truoc; thang co duong trung binh 7 ngay
+        var y = socialService.engagement(com.hotel.util.ReportPeriod.of(com.hotel.util.ReportPeriod.Grain.YEAR, LocalDate.now().minusDays(2)));
+        assertThat(y.labels()).hasSize(12);
+        assertThat(y.likes()).isGreaterThanOrEqualTo(1);
+        var d = socialService.engagement(com.hotel.util.ReportPeriod.of(com.hotel.util.ReportPeriod.Grain.DAY, LocalDate.now().minusDays(2)));
+        assertThat(d.labels()).hasSize(24);
+        assertThat(d.dayLikes().stream().mapToLong(Long::longValue).sum()).isEqualTo(d.likes());
+        mockMvc.perform(get("/admin/reviews").with(user(new CustomUserDetails(admin))).param("ky", "nam"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Khách tương tác với đánh giá · Năm " + LocalDate.now().getYear())))
+                .andExpect(content().string(org.hamcrest.Matchers.anyOf(containsString("so với năm trước"), containsString("Năm trước: "))))
+                .andExpect(content().string(containsString("Tổng tương tác mỗi tháng")));
         mockMvc.perform(get("/admin/reviews").with(user(new CustomUserDetails(admin))))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Đánh giá được tương tác nhiều nhất trong 30 ngày")))
-                .andExpect(content().string(containsString("so với 30 ngày trước")))
+                .andExpect(content().string(containsString("Đánh giá được tương tác nhiều nhất trong kỳ")))
+                .andExpect(content().string(org.hamcrest.Matchers.anyOf(containsString("so với tháng trước"), containsString("Tháng trước: "))))
                 .andExpect(content().string(containsString("Chia sẻ qua kênh")))
                 .andExpect(content().string(containsString("Bình luận mới · kiểm duyệt")))
                 .andExpect(content().string(containsString("Trung bình 7 ngày")));

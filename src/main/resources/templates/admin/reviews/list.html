@@ -82,7 +82,7 @@
                                 <a class="small fw-semibold" th:if="${overviewTotal - repliedCount > 0}" th:href="@{/admin/reviews(replied=false)}"
                                    th:text="${overviewTotal - repliedCount} + ' chưa trả lời →'"></a></div>
                         </div>
-                        <div class="small text-muted mb-1">Điểm trung bình 12 tháng</div>
+                        <div class="small text-muted mb-1" th:text="'Điểm trung bình · ' + ${#strings.toLowerCase(period.trendTitle())}">Điểm trung bình</div>
                         <div class="vz-chart" style="height:110px"><canvas id="rvTrend" role="img" aria-label="Điểm trung bình theo tháng"></canvas></div>
                     </div>
                 </div>
@@ -92,50 +92,51 @@
                  danh gia noi bat trong ky, kenh chia se; ben duoi tach rieng bang kiem duyet binh luan moi -->
             <div class="vz-card" id="tuong-tac" th:if="${engagement != null}" th:with="e=${engagement}">
                 <div class="vz-head">
-                    <div><h5>Khách tương tác với đánh giá (30 ngày)</h5>
+                    <div><h5 th:text="'Khách tương tác với đánh giá · ' + ${period.label()}">Khách tương tác với đánh giá</h5>
                         <div class="sub">Thả tim, bình luận, chia sẻ ở trang <a th:href="@{/reviews}" target="_blank">Khách nói gì</a> và trang phòng</div></div>
+                    <div th:replace="~{fragments/period :: picker(${period}, '/admin/reviews', 'ngay,thang,nam')}"></div>
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-6 col-md-3" th:with="ch=${e.change(e.total(), e.prevTotal())}">
                         <div class="rv-kpi"><div class="lbl"> Tổng tương tác</div>
                             <div class="val" th:text="${#numbers.formatInteger(e.total(), 1, 'POINT')}"></div>
                             <div class="sub" th:if="${ch != null}"><span th:class="${ch >= 0} ? 'vz-up' : 'vz-down'"
-                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với 30 ngày trước</div>
-                            <div class="sub" th:if="${ch == null}" th:text="'30 ngày trước: ' + ${e.prevTotal()}"></div></div>
+                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với <th:block th:text="${period.previousName()}"></th:block></div>
+                            <div class="sub" th:if="${ch == null}" th:text="${#strings.capitalize(period.previousName())} + ': ' + ${e.prevTotal()}"></div></div>
                     </div>
                     <div class="col-6 col-md-3" th:with="ch=${e.change(e.likes, e.prevLikes)}">
                         <div class="rv-kpi"><div class="lbl"><i class="bi bi-heart-fill" style="color: var(--vz-red)"></i> Tim</div>
                             <div class="val" th:text="${#numbers.formatInteger(e.likes, 1, 'POINT')}"></div>
                             <div class="sub" th:if="${ch != null}"><span th:class="${ch >= 0} ? 'vz-up' : 'vz-down'"
-                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với 30 ngày trước</div>
-                            <div class="sub" th:if="${ch == null}" th:text="'30 ngày trước: ' + ${e.prevLikes}"></div></div>
+                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với <th:block th:text="${period.previousName()}"></th:block></div>
+                            <div class="sub" th:if="${ch == null}" th:text="${#strings.capitalize(period.previousName())} + ': ' + ${e.prevLikes}"></div></div>
                     </div>
                     <div class="col-6 col-md-3" th:with="ch=${e.change(e.comments, e.prevComments)}">
                         <div class="rv-kpi"><div class="lbl"><i class="bi bi-chat-fill" style="color: var(--vz-blue)"></i> Bình luận</div>
                             <div class="val" th:text="${#numbers.formatInteger(e.comments, 1, 'POINT')}"></div>
                             <div class="sub" th:if="${ch != null}"><span th:class="${ch >= 0} ? 'vz-up' : 'vz-down'"
-                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với 30 ngày trước</div>
-                            <div class="sub" th:if="${ch == null}" th:text="'30 ngày trước: ' + ${e.prevComments}"></div></div>
+                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với <th:block th:text="${period.previousName()}"></th:block></div>
+                            <div class="sub" th:if="${ch == null}" th:text="${#strings.capitalize(period.previousName())} + ': ' + ${e.prevComments}"></div></div>
                     </div>
                     <div class="col-6 col-md-3" th:with="ch=${e.change(e.shares, e.prevShares)}">
                         <div class="rv-kpi"><div class="lbl"><i class="bi bi-share-fill" style="color: var(--vz-teal)"></i> Chia sẻ</div>
                             <div class="val" th:text="${#numbers.formatInteger(e.shares, 1, 'POINT')}"></div>
                             <div class="sub" th:if="${ch != null}"><span th:class="${ch >= 0} ? 'vz-up' : 'vz-down'"
-                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với 30 ngày trước</div>
-                            <div class="sub" th:if="${ch == null}" th:text="'30 ngày trước: ' + ${e.prevShares}"></div></div>
+                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với <th:block th:text="${period.previousName()}"></th:block></div>
+                            <div class="sub" th:if="${ch == null}" th:text="${#strings.capitalize(period.previousName())} + ': ' + ${e.prevShares}"></div></div>
                     </div>
                 </div>
                 <div class="vz-key mb-2">
-                    <span><i style="background: #9fcbea"></i>Tổng tương tác trong ngày</span>
-                    <span><i class="line" style="border-color: var(--vz-ink)"></i>Trung bình 7 ngày</span>
-                    <span class="text-muted">· rê chuột để xem tim / bình luận / chia sẻ từng ngày</span>
+                    <span><i style="background: #9fcbea"></i><th:block th:text="'Tổng tương tác mỗi ' + (${period.grain().name() == 'DAY'} ? 'giờ' : (${period.grain().name() == 'MONTH'} ? 'ngày' : 'tháng'))"></th:block></span>
+                    <span th:if="${period.grain().name() == 'MONTH'}"><i class="line" style="border-color: var(--vz-ink)"></i>Trung bình 7 ngày</span>
+                    <span class="text-muted" th:text="'· rê chuột để xem tim / bình luận / chia sẻ từng ' + (${period.grain().name() == 'DAY'} ? 'giờ' : (${period.grain().name() == 'MONTH'} ? 'ngày' : 'tháng'))"></span>
                 </div>
-                <div class="vz-chart" style="height: 230px"><canvas id="rvEngage" role="img" aria-label="Tổng tương tác theo ngày và đường trung bình 7 ngày"></canvas></div>
+                <div class="vz-chart" style="height: 230px"><canvas id="rvEngage" role="img" aria-label="Tổng tương tác theo từng ô của kỳ"></canvas></div>
 
                 <div class="row g-4 mt-1">
                     <div class="col-lg-8">
-                        <div class="rv-sec">Đánh giá được tương tác nhiều nhất trong 30 ngày</div>
-                        <div th:if="${#lists.isEmpty(e.top)}" class="small text-muted">Chưa có tương tác trong 30 ngày.</div>
+                        <div class="rv-sec">Đánh giá được tương tác nhiều nhất trong kỳ</div>
+                        <div th:if="${#lists.isEmpty(e.top)}" class="small text-muted">Chưa có tương tác trong kỳ.</div>
                         <table class="vz-table rv-top" th:unless="${#lists.isEmpty(e.top)}">
                             <thead><tr><th>Đánh giá</th><th class="c" title="Tim"><i class="bi bi-heart"></i></th>
                                 <th class="c" title="Bình luận"><i class="bi bi-chat"></i></th><th class="c" title="Chia sẻ"><i class="bi bi-share"></i></th>
@@ -365,7 +366,8 @@
         days: /*[[${engagement != null ? engagement.labels : null}]]*/ null,
         likes: /*[[${engagement != null ? engagement.dayLikes : null}]]*/ null,
         comments: /*[[${engagement != null ? engagement.dayComments : null}]]*/ null,
-        shares: /*[[${engagement != null ? engagement.dayShares : null}]]*/ null
+        shares: /*[[${engagement != null ? engagement.dayShares : null}]]*/ null,
+        avgLine: /*[[${period.grain().name() == 'MONTH'}]]*/ true
     };
     (function () {
         const el = document.getElementById('rvEngage');
@@ -380,7 +382,7 @@
         });
         new Chart(el, {
             data: { labels: RE.days, datasets: [
-                { type: 'line', label: 'Trung bình 7 ngày', data: avg7, borderColor: C.ink, backgroundColor: C.ink, borderWidth: 2.5,
+                { type: 'line', hidden: !RE.avgLine, label: 'Trung bình 7 ngày', data: avg7, borderColor: C.ink, backgroundColor: C.ink, borderWidth: 2.5,
                   cubicInterpolationMode: 'monotone', pointRadius: 0, pointHoverRadius: 4, order: 1 },
                 { type: 'bar', label: 'Tổng tương tác', data: total, backgroundColor: '#9fcbea', hoverBackgroundColor: C.blue,
                   borderRadius: 3, maxBarThickness: 18, order: 2 }] },
