@@ -35,18 +35,23 @@ public class AdminExpenseController {
         this.expenseService = expenseService;
     }
 
+    // Xem theo thang / nam (chi phi nhap theo thang -> khong co kieu xem theo ngay). ?month=yyyy-MM giu cho link cu
     @GetMapping
-    public String page(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
+    public String page(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                       @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
                        @RequestParam(defaultValue = "1") int page, Model model) {
-        YearMonth m = month != null ? month : YearMonth.now();
+        com.hotel.util.ReportPeriod period = month != null && ky == null ? com.hotel.util.ReportPeriod.month(month)
+                : com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH,
+                java.util.EnumSet.of(com.hotel.util.ReportPeriod.Grain.MONTH, com.hotel.util.ReportPeriod.Grain.YEAR), LocalDate.now());
+        boolean year = period.grain() == com.hotel.util.ReportPeriod.Grain.YEAR;
+        YearMonth m = year ? (period.isCurrent() ? YearMonth.now() : YearMonth.of(period.from().getYear(), 12)) : period.yearMonth();
         List<Expense> expenses = expenseService.forMonth(m);
+        model.addAttribute("period", period);
         model.addAttribute("month", m);
         model.addAttribute("expenses", expenses);
         model.addAttribute("expensePager", com.hotel.util.Pager.of(expenses, page, com.hotel.util.PaginationUtil.DEFAULT_PAGE_SIZE));
-        model.addAttribute("totals", expenseService.totalsByCategory(m));
-        model.addAttribute("total", expenses.stream().map(Expense::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add));
         model.addAttribute("categories", Expense.Category.values());
-        // Xu huong 6 thang (ket thuc o thang dang xem) theo nhom chi, cho bieu do cot chong
+        // Xu huong: 12 thang toi thang dang xem / 12 thang cua nam, theo nhom chi (bieu do cot chong)
         List<String> histMonths = new java.util.ArrayList<>();
         java.util.Map<String, List<BigDecimal>> histByCategory = new java.util.LinkedHashMap<>();
         java.util.Map<String, String> categoryLabels = new java.util.LinkedHashMap<>();
@@ -54,14 +59,20 @@ public class AdminExpenseController {
             histByCategory.put(c.name(), new java.util.ArrayList<>());
             categoryLabels.put(c.name(), c.getLabel());
         }
-        for (int k = 5; k >= 0; k--) {
-            YearMonth hm = m.minusMonths(k);
-            histMonths.add(hm.getMonthValue() + "/" + (hm.getYear() % 100));
-            java.util.Map<Expense.Category, BigDecimal> t = k == 0 ? expenseService.totalsByCategory(m) : expenseService.totalsByCategory(hm);
+        java.util.Map<Expense.Category, BigDecimal> periodTotals = new java.util.EnumMap<>(Expense.Category.class);
+        for (com.hotel.util.ReportPeriod b : period.trend()) {
+            YearMonth hm = b.yearMonth();
+            histMonths.add(b.shortLabel());
+            java.util.Map<Expense.Category, BigDecimal> t = expenseService.totalsByCategory(hm);
+            if (year || hm.equals(m)) {
+                t.forEach((c, v) -> periodTotals.merge(c, v, BigDecimal::add));
+            }
             for (Expense.Category c : Expense.Category.values()) {
                 histByCategory.get(c.name()).add(t.getOrDefault(c, BigDecimal.ZERO));
             }
         }
+        model.addAttribute("totals", periodTotals);
+        model.addAttribute("total", periodTotals.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add));
         model.addAttribute("histMonths", histMonths);
         model.addAttribute("histByCategory", histByCategory);
         model.addAttribute("categoryLabels", categoryLabels);

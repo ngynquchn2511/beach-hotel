@@ -32,20 +32,15 @@
         </div>
 
         <div class="col-md-9">
-            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-                <div>
-                    <h3 class="fw-bold mb-1">Chi phí vận hành</h3>
-                    <p class="text-muted small mb-0">Khoản chi cố định hàng tháng (lương, thuê, điện nước ước tính...) và khoản phát sinh. Dùng để tính lãi lỗ.</p>
-                </div>
-                <div class="d-flex gap-2 align-items-center">
-                    <form method="get" class="vz-period" aria-label="Chọn tháng">
-                        <a th:href="@{/admin/accounting/expenses(month=${month.minusMonths(1)})}" title="Tháng trước"><i class="bi bi-chevron-left"></i></a>
-                        <input type="month" name="month" th:value="${month}" onchange="this.form.submit()" aria-label="Tháng">
-                        <a th:href="@{/admin/accounting/expenses(month=${month.plusMonths(1)})}" title="Tháng sau"><i class="bi bi-chevron-right"></i></a>
-                    </form>
-                    <a class="btn btn-sm btn-primary text-nowrap" th:href="@{/admin/accounting/pnl(month=${month})}"><i class="bi bi-graph-up me-1"></i>Lãi lỗ tháng</a>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                <h3 class="fw-bold m-0">Chi phí vận hành <span class="text-muted fw-semibold" th:text="'· ' + ${period.label()}"></span></h3>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <div th:replace="~{fragments/period :: picker(${period}, '/admin/accounting/expenses', 'thang,nam')}"></div>
+                    <a class="btn btn-sm btn-outline-primary text-nowrap" th:href="@{/admin/accounting/pnl(ky=${period.grain().param}, ngay=${period.value()})}"><i class="bi bi-graph-up me-1"></i>Lãi lỗ</a>
                 </div>
             </div>
+            <p class="text-muted small mb-3">Khoản chi cố định hàng tháng (lương, thuê, điện nước ước tính...) và khoản phát sinh. Dùng để tính lãi lỗ.
+                Chi phí ghi theo tháng nên chỉ xem theo tháng / năm.</p>
 
             <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
@@ -54,10 +49,10 @@
             <div class="row g-3 mb-3">
                 <div class="col-lg-5">
                     <div class="vz-card h-100 mb-0">
-                        <div class="vz-head"><div><h5 th:text="'Cơ cấu chi tháng ' + ${month.monthValue} + '/' + ${month.year}"></h5>
-                            <div class="sub" th:text="${#lists.size(expenses)} + ' khoản'"></div></div></div>
-                        <div th:if="${#lists.isEmpty(expenses)}" class="vz-empty"><i class="bi bi-wallet2"></i>Chưa có khoản chi nào trong tháng.</div>
-                        <th:block th:unless="${#lists.isEmpty(expenses)}">
+                        <div class="vz-head"><div><h5 th:text="'Cơ cấu chi · ' + ${period.label()}"></h5>
+                            <div class="sub" th:text="${#maps.size(totals)} + ' nhóm chi'"></div></div></div>
+                        <div th:if="${#maps.isEmpty(totals)}" class="vz-empty"><i class="bi bi-wallet2"></i>Chưa có khoản chi nào trong kỳ.</div>
+                        <th:block th:unless="${#maps.isEmpty(totals)}">
                             <div class="donut"><canvas id="exDonut" role="img" aria-label="Cơ cấu chi theo nhóm"></canvas>
                                 <div class="ctr"><b th:text="${#numbers.formatDecimal(total, 1, 'POINT', 0, 'COMMA')}"></b><span>tổng chi (VND)</span></div></div>
                             <ul class="cat-list" id="exCats">
@@ -70,8 +65,8 @@
                 </div>
                 <div class="col-lg-7">
                     <div class="vz-card h-100 mb-0">
-                        <div class="vz-head"><div><h5>6 tháng gần nhất</h5><div class="sub" id="exTrendSub">Tổng chi theo nhóm, mỗi cột 1 tháng</div></div></div>
-                        <div class="vz-chart" style="height:250px"><canvas id="exTrend" role="img" aria-label="Chi phí 6 tháng theo nhóm"></canvas></div>
+                        <div class="vz-head"><div><h5 th:text="${period.trendTitle()}">12 tháng</h5><div class="sub" id="exTrendSub">Tổng chi theo nhóm, mỗi cột 1 tháng</div></div></div>
+                        <div class="vz-chart" style="height:250px"><canvas id="exTrend" role="img" aria-label="Chi phí theo tháng, theo nhóm"></canvas></div>
                         <div class="vz-key mt-2" id="exKey"></div>
                     </div>
                 </div>
@@ -79,8 +74,9 @@
 
             <div class="vz-card">
                 <div class="d-flex justify-content-between align-items-baseline">
-                    <h5 class="fw-bold mb-3">Các khoản chi tháng <span th:text="${month.monthValue} + '/' + ${month.year}"></span></h5>
-                    <div class="fw-bold" th:text="'Tổng ' + ${#numbers.formatDecimal(total, 1, 'POINT', 0, 'COMMA')} + ' VND'"></div>
+                    <h5 class="fw-bold mb-3">Các khoản chi tháng <span th:text="${month.monthValue} + '/' + ${month.year}"></span>
+                        <span th:if="${period.grain().name() == 'YEAR'}" class="small text-muted fw-normal">(sửa / dừng / xóa theo từng tháng - chọn <b>Tháng</b> để xem tháng khác)</span></h5>
+                    <div class="fw-bold" th:text="'Tổng ' + ${#numbers.formatDecimal(#aggregates.sum(expenses.![amount]) ?: 0, 1, 'POINT', 0, 'COMMA')} + ' VND'"></div>
                 </div>
                 <div th:if="${#lists.isEmpty(expenses)}" class="vz-empty"><i class="bi bi-inbox"></i>Chưa có khoản chi nào trong tháng.</div>
                 <div class="table-responsive" th:unless="${#lists.isEmpty(expenses)}"><table class="vz-table">

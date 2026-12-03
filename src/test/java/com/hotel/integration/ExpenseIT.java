@@ -54,6 +54,12 @@ class ExpenseIT extends ItFixtures {
         mockMvc.perform(get("/admin/accounting/expenses").with(as(accountant)).param("month", "2025-02"))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Thay máy bơm hồ bơi")))
                 .andExpect(content().string(containsString("Lương 12 nhân viên")));
+        // Xem ca nam: co cau chi cong 12 thang, bieu do 12 thang cua nam; khong co kieu xem theo ngay
+        mockMvc.perform(get("/admin/accounting/expenses").with(as(accountant)).param("ky", "nam").param("ngay", "2025"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Cơ cấu chi · Năm 2025")))
+                .andExpect(content().string(containsString("Các tháng của năm 2025")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(">Ngày</a>"))));
     }
 
     @Test
