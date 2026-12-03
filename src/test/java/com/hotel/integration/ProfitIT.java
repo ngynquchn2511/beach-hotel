@@ -97,7 +97,13 @@ class ProfitIT extends ItFixtures {
                 .andExpect(content().string(containsString("56.6%")))
                 // Bieu do thac nuoc + 12 thang ve bang Chart.js tu bang so lieu; lai van hanh 3.000.000 nam trong bang
                 .andExpect(content().string(containsString("id=\"pnlWaterfall\"")))
-                .andExpect(content().string(containsString("data-name=\"Lãi vận hành\" data-v=\"3000000")));
+                .andExpect(content().string(containsString("data-name=\"Lãi vận hành\" data-v=\"3000000")))
+                // Kieu dashboard: 1 hang the, moi bieu do 1 man (thac nuoc, 12 thang), so lieu ky canh bieu do, bang co cot % DT
+                .andExpect(content().string(containsString("class=\"pl-kpis\"")))
+                .andExpect(content().string(containsString("<section class=\"pl-screen\" id=\"doanh-thu-den-lai\">")))
+                .andExpect(content().string(containsString("<section class=\"pl-screen\" id=\"12-thang\">")))
+                .andExpect(content().string(containsString("id=\"pnlTrendFacts\"")))
+                .andExpect(content().string(containsString("<th class=\"r\">% DT</th>")));
         byte[] xlsx = mockMvc.perform(get("/admin/accounting/pnl/export").with(as(accountant)).param("month", "2025-03"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         try (var wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {

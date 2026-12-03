@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 03/12/2026 (thiết kế lại Tổng quan: 1 hàng thẻ, mỗi biểu đồ 1 màn; AI hỏi đáp bằng biểu đồ, khóa Haiku 5.5).
+> Cập nhật lần cuối: 04/12/2026 (Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -36,6 +36,14 @@
    - Thử AI với khóa thật: đóng gói jar, chạy cổng 8084, dùng curl đăng nhập `quanly.vanthanh@example.com` / `Songxanh@2026` (lấy `_csrf` từ trang `/admin`), POST `/admin/accounting/insights/analyze?month=...` hoặc `/ask/stream`; lệnh mạng phải tắt sandbox.
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
+
+### 04/12/2026 - Lãi lỗ kiểu dashboard, tương tác đánh giá, báo cáo cuối ngày, tìm Spa & nhà hàng, sửa /admin/
+- **/admin/** (có dấu / cuối) trước báo 404 (admin) hoặc 403 (đang đăng nhập khách) → `AdminAuthController` chuyển về `/admin`, `SecurityConfig` cho phép `/admin/`. Test `AdminTrailingSlashIT`.
+- **Đánh giá → Khách tương tác (30 ngày)**: 4 ô số (tổng, tim, bình luận, chia sẻ) kèm % so với 30 ngày trước; biểu đồ **cột tổng tương tác/ngày + đường trung bình 7 ngày** (1 trục; chi tiết tim/bình luận/chia sẻ trong tooltip). Chủ dự án chê cột chồng và cả kiểu 2 trục là khó nhìn. «Được tương tác nhiều nhất» nay tính **trong 30 ngày** (trước là mọi thời gian, có trọng số ẩn) thành bảng; thêm **Chia sẻ qua kênh**; bình luận mới tách thành bảng kiểm duyệt riêng (`#binh-luan`, ẩn xong quay về đó). `ReviewSocialService.Engagement` thêm `prevLikes/prevComments/prevShares`. Test `ReviewSocialIT`.
+- **Báo cáo cuối ngày**: khách quá giờ nhận mà chưa đến thành bảng gọn cuộn trong khung (mã đơn + phòng, tên + SĐT bấm gọi, ngày nhận + «trễ N ngày»); khách đã đánh dấu không đến là bảng riêng. Test `DailyReportIT`.
+- **Spa & nhà hàng (quản trị)**: ô tìm theo tên khách (không dấu), mã đơn, SĐT (bỏ qua dấu cách), phòng, tên dịch vụ - `FacilityReservationService.forStaff(from, status, q)`. Test `FacilityReservationIT.staffSearch_byNameCodePhone`.
+- **Lãi lỗ** (`admin/accounting/pnl.html`) viết lại theo kiểu trang Tổng quan: 1 hàng thẻ (lãi, doanh thu, chi phí, công suất, ADR, RevPAR, GOPPAR, CPOR); **So với kế hoạch** thành bảng 4 dòng cùng cấu trúc (thực tế | kế hoạch | thanh mức đạt có vạch 100% | đánh giá) thay cho danh sách lẫn «điểm» và «%»; mỗi biểu đồ 1 màn `.pl-screen` (thác nước, 12 tháng, loại phòng - cột ngang đóng góp/phòng-đêm) với số liệu kỳ là danh sách bên trái; bảng lãi lỗ thêm cột **% DT**. **Sửa lỗi**: thác nước ghi lãi âm thành «200,3tr» (thiếu dấu trừ) - nay «−200,3tr (lỗ)». Không đổi controller. Test `ProfitIT`.
+- Toàn bộ 2.024 test qua.
 
 ### 03/12/2026 (chiều) - Thiết kế lại Tổng quan; AI hỏi đáp trả lời bằng biểu đồ, khóa Haiku
 - Chủ dự án: «sửa lại tổng quan dễ nhìn, 1 dòng là card thôi, các biểu đồ kéo xuống phải vừa hết 1 trang, không bị cắt bởi màn hình bé». `admin/dashboard.html` viết lại (không đổi controller):
