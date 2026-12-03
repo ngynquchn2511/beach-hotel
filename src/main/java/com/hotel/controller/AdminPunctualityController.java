@@ -34,8 +34,11 @@ public class AdminPunctualityController {
 
     @GetMapping("/admin/punctuality")
     public String index(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
+                        @RequestParam(required = false) String ngay,
                         @RequestParam(required = false) Long staffId, @RequestParam(defaultValue = "false") boolean all, Model model) {
-        YearMonth m = month != null ? month : YearMonth.now();
+        // Chot theo thang (luong, khoan tru): bo chon ky chung chi o kieu Thang (?ky=thang&ngay=yyyy-MM), ?month= giu cho link cu
+        YearMonth m = month != null ? month : com.hotel.util.ReportPeriod.parse("thang", ngay, com.hotel.util.ReportPeriod.Grain.MONTH, java.time.LocalDate.now()).yearMonth();
+        model.addAttribute("period", com.hotel.util.ReportPeriod.month(m));
         LocalDateTime now = LocalDateTime.now();
         List<PunctualityService.Summary> ranking = service.ranking(m, now);
         model.addAttribute("month", m);

@@ -36,18 +36,20 @@
         <div class="col-md-9">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
                 <div>
-                    <h3 class="fw-bold mb-1">Chuyên cần tháng <span th:text="${month.monthValue} + '/' + ${month.year}"></span></h3>
+                    <h3 class="fw-bold mb-1">Chuyên cần <span class="text-muted fw-semibold" th:text="'· ' + ${period.label()}"></span></h3>
                     <p class="text-muted small mb-0">Đối chiếu lịch trực với chấm công: ai đi muộn, muộn lúc nào, ai vắng ca.
                         Số tiền trừ / thưởng là <b>gợi ý</b> để xét lương, được điền sẵn ở Bảng lương và sửa được khi trả.</p>
                 </div>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                <div th:replace="~{fragments/period :: picker(${period}, '/admin/punctuality', 'thang')}"></div>
                 <form method="get" class="d-flex gap-2">
-                    <input type="month" name="month" class="form-control form-control-sm" th:value="${month}">
-                    <select name="staffId" class="form-select form-select-sm" style="max-width: 200px">
+                    <input type="hidden" name="month" th:value="${month}">
+                    <select name="staffId" class="form-select form-select-sm" style="max-width: 200px" onchange="this.form.submit()" aria-label="Nhân viên">
                         <option value="">Tất cả nhân viên</option>
                         <option th:each="u : ${staffList}" th:value="${u.id}" th:text="${u.fullName}" th:selected="${u.id == staffId}"></option>
                     </select>
-                    <button class="btn btn-sm btn-outline-primary">Xem</button>
                 </form>
+                </div>
             </div>
 
             <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>

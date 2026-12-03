@@ -31,8 +31,11 @@ public class AdminPayrollController {
     }
 
     @GetMapping
-    public String sheet(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, Model model) {
-        YearMonth m = month != null ? month : YearMonth.now();
+    public String sheet(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
+                        @RequestParam(required = false) String ngay, Model model) {
+        // Chot theo thang (luong, khoan tru): bo chon ky chung chi o kieu Thang (?ky=thang&ngay=yyyy-MM), ?month= giu cho link cu
+        YearMonth m = month != null ? month : com.hotel.util.ReportPeriod.parse("thang", ngay, com.hotel.util.ReportPeriod.Grain.MONTH, java.time.LocalDate.now()).yearMonth();
+        model.addAttribute("period", com.hotel.util.ReportPeriod.month(m));
         model.addAttribute("sheet", payrollService.sheet(m));
         model.addAttribute("month", m);
         model.addAttribute("canPay", !m.isAfter(YearMonth.now()));

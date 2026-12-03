@@ -4,6 +4,7 @@
       - nut tach Ngay | Thang | Nam (doi kieu xem, giu moc gan nhat)
       - ‹ o chon (lich ngay / lich thang / danh sach nam) ›  - chon xong tu tai lai
       - "Hom nay / Thang nay / Nam nay" khi dang xem ky khac
+    Chi 1 kieu (vd 'thang' cho bang luong): an nut tach, chi con ‹ thang ›
     Tham so URL: ky=ngay|thang|nam, ngay=yyyy-MM-dd | yyyy-MM | yyyy
 -->
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="picker(period, path, allowed)">
@@ -27,7 +28,7 @@
         .rp-now:hover { text-decoration: underline; }
     </style>
     <div class="rp" th:with="G=${T(com.hotel.util.ReportPeriod$Grain)}, g=${period.grain()}">
-        <nav class="rp-seg" aria-label="Xem theo">
+        <nav class="rp-seg" aria-label="Xem theo" th:if="${#strings.contains(allowed, ',')}">
             <a th:each="x : ${G.values()}" th:if="${#strings.contains(allowed, x.param)}" th:classappend="${x == g} ? 'on'"
                th:href="@{${path}(ky=${x.param}, ngay=${period.withGrain(x).value()})}" th:text="${x.label}"
                th:attr="aria-current=${x == g} ? 'true' : null"></a>

@@ -175,7 +175,7 @@ class PunctualityIT extends ItFixtures {
                 .andExpect(content().string(containsString("Muộn 20&#39;")));
 
         mockMvc.perform(get("/admin/punctuality").param("month", "2026-10").with(as(acc))).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Chuyên cần tháng")))
+                .andExpect(content().string(containsString("Chuyên cần <span class=\"text-muted fw-semibold\">· Tháng ")))
                 .andExpect(content().string(containsString(a.getFullName())))
                 .andExpect(content().string(containsString("Vắng không báo")));
         mockMvc.perform(get("/admin/punctuality").param("month", "2026-10").param("staffId", a.getId().toString()).with(as(admin)))

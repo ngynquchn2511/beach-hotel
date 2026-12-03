@@ -26,10 +26,7 @@
                         Thưởng / khấu trừ điền sẵn theo <a th:href="@{/admin/punctuality(month=${month})}">chuyên cần</a> (đi muộn, vắng ca), sửa được trước khi trả.
                         Bấm «Trả lương» để chốt: lưu phiếu lương và ghi khoản chi «Lương &amp; bảo hiểm» vào lãi lỗ tháng đó.</p>
                 </div>
-                <form method="get" class="d-flex gap-2">
-                    <input type="month" name="month" class="form-control form-control-sm" th:value="${month}">
-                    <button class="btn btn-sm btn-outline-primary">Xem</button>
-                </form>
+                <div th:replace="~{fragments/period :: picker(${period}, '/admin/payroll', 'thang')}"></div>
             </div>
 
             <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
