@@ -22,6 +22,19 @@
         .rv-reply { display: flex; align-items: center; gap: 14px; }
         .rv-ring { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }
         .rv-ring b { width: 58px; height: 58px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: .95rem; }
+        .rv-kpi { background: var(--vz-soft); border: 1px solid var(--vz-line); border-radius: 10px; padding: 9px 12px; height: 100%; }
+        .rv-kpi .lbl { color: var(--vz-mut); font-size: .78rem; }
+        .rv-kpi .val { font-size: 1.35rem; font-weight: 800; color: var(--vz-ink); line-height: 1.25; font-variant-numeric: tabular-nums; }
+        .rv-kpi .sub { color: var(--vz-mut); font-size: .72rem; }
+        .rv-sec { font-size: .74rem; font-weight: 700; color: var(--vz-mut); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .5rem; }
+        .rv-top { table-layout: fixed; }
+        .rv-top th:nth-child(2), .rv-top th:nth-child(3), .rv-top th:nth-child(4) { width: 48px; }
+        .rv-top-text a { text-decoration: none; color: var(--vz-ink); }
+        .rv-top-text a:hover b { text-decoration: underline; }
+        .rv-chan { display: grid; grid-template-columns: 1fr 90px 28px; gap: 8px; align-items: center; font-size: .84rem; color: var(--vz-ink); padding: 6px 0; border-bottom: 1px solid #eef3f7; }
+        .rv-chan .n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .rv-cmt { max-width: 320px; }
+        .rv-cmt span:first-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     </style>
     <th:block th:replace="~{fragments/viz :: styles}"></th:block>
 </head>
@@ -75,41 +88,110 @@
                 </div>
             </div>
 
-            <!-- Tuong tac cua khach voi danh gia: tim / binh luan / chia se 30 ngay -->
+            <!-- Tuong tac cua khach voi danh gia (30 ngay): so tong + so voi ky truoc, bieu do cot (tim) + duong (binh luan, chia se),
+                 danh gia noi bat trong ky, kenh chia se; ben duoi tach rieng bang kiem duyet binh luan moi -->
             <div class="vz-card" id="tuong-tac" th:if="${engagement != null}" th:with="e=${engagement}">
                 <div class="vz-head">
                     <div><h5>Khách tương tác với đánh giá (30 ngày)</h5>
                         <div class="sub">Thả tim, bình luận, chia sẻ ở trang <a th:href="@{/reviews}" target="_blank">Khách nói gì</a> và trang phòng</div></div>
-                    <div class="vz-key">
-                        <span><i style="background: var(--vz-red)"></i>Tim <b th:text="${e.likes}"></b></span>
-                        <span><i style="background: var(--vz-blue)"></i>Bình luận <b th:text="${e.comments}"></b></span>
-                        <span><i style="background: var(--vz-teal)"></i>Chia sẻ <b th:text="${e.shares}"></b></span>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6 col-md-3" th:with="ch=${e.change(e.total(), e.prevTotal())}">
+                        <div class="rv-kpi"><div class="lbl"> Tổng tương tác</div>
+                            <div class="val" th:text="${#numbers.formatInteger(e.total(), 1, 'POINT')}"></div>
+                            <div class="sub" th:if="${ch != null}"><span th:class="${ch >= 0} ? 'vz-up' : 'vz-down'"
+                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với 30 ngày trước</div>
+                            <div class="sub" th:if="${ch == null}" th:text="'30 ngày trước: ' + ${e.prevTotal()}"></div></div>
+                    </div>
+                    <div class="col-6 col-md-3" th:with="ch=${e.change(e.likes, e.prevLikes)}">
+                        <div class="rv-kpi"><div class="lbl"><i class="bi bi-heart-fill" style="color: var(--vz-red)"></i> Tim</div>
+                            <div class="val" th:text="${#numbers.formatInteger(e.likes, 1, 'POINT')}"></div>
+                            <div class="sub" th:if="${ch != null}"><span th:class="${ch >= 0} ? 'vz-up' : 'vz-down'"
+                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với 30 ngày trước</div>
+                            <div class="sub" th:if="${ch == null}" th:text="'30 ngày trước: ' + ${e.prevLikes}"></div></div>
+                    </div>
+                    <div class="col-6 col-md-3" th:with="ch=${e.change(e.comments, e.prevComments)}">
+                        <div class="rv-kpi"><div class="lbl"><i class="bi bi-chat-fill" style="color: var(--vz-blue)"></i> Bình luận</div>
+                            <div class="val" th:text="${#numbers.formatInteger(e.comments, 1, 'POINT')}"></div>
+                            <div class="sub" th:if="${ch != null}"><span th:class="${ch >= 0} ? 'vz-up' : 'vz-down'"
+                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với 30 ngày trước</div>
+                            <div class="sub" th:if="${ch == null}" th:text="'30 ngày trước: ' + ${e.prevComments}"></div></div>
+                    </div>
+                    <div class="col-6 col-md-3" th:with="ch=${e.change(e.shares, e.prevShares)}">
+                        <div class="rv-kpi"><div class="lbl"><i class="bi bi-share-fill" style="color: var(--vz-teal)"></i> Chia sẻ</div>
+                            <div class="val" th:text="${#numbers.formatInteger(e.shares, 1, 'POINT')}"></div>
+                            <div class="sub" th:if="${ch != null}"><span th:class="${ch >= 0} ? 'vz-up' : 'vz-down'"
+                                 th:text="(${ch >= 0} ? '▲ ' : '▼ ') + ${ch >= 0 ? ch : -ch} + '%'"></span> so với 30 ngày trước</div>
+                            <div class="sub" th:if="${ch == null}" th:text="'30 ngày trước: ' + ${e.prevShares}"></div></div>
                     </div>
                 </div>
-                <div class="vz-chart" style="height: 200px"><canvas id="rvEngage" role="img" aria-label="Tương tác theo ngày"></canvas></div>
-                <div class="row g-3 mt-1">
-                    <div class="col-lg-6">
-                        <div class="small fw-semibold mb-1">Được tương tác nhiều nhất</div>
-                        <div th:if="${#lists.isEmpty(e.top)}" class="small text-muted">Chưa có.</div>
-                        <div th:each="t : ${e.top}" class="d-flex justify-content-between gap-2 small py-1 border-bottom">
-                            <a th:href="@{/reviews/{id}(id=${t.review.id})}" target="_blank" class="text-truncate"
-                               th:text="${t.review.displayName} + ' · ' + ${t.review.rating} + '★ · ' + ${t.review.comment != null ? t.review.comment : '(ảnh / video)'}"></a>
-                            <span class="text-nowrap text-muted" th:text="'♥ ' + ${t.likes} + ' · 💬 ' + ${t.comments} + ' · ↗ ' + ${t.shares}"></span>
+                <div class="vz-key mb-2">
+                    <span><i style="background: #9fcbea"></i>Tổng tương tác trong ngày</span>
+                    <span><i class="line" style="border-color: var(--vz-ink)"></i>Trung bình 7 ngày</span>
+                    <span class="text-muted">· rê chuột để xem tim / bình luận / chia sẻ từng ngày</span>
+                </div>
+                <div class="vz-chart" style="height: 230px"><canvas id="rvEngage" role="img" aria-label="Tổng tương tác theo ngày và đường trung bình 7 ngày"></canvas></div>
+
+                <div class="row g-4 mt-1">
+                    <div class="col-lg-8">
+                        <div class="rv-sec">Đánh giá được tương tác nhiều nhất trong 30 ngày</div>
+                        <div th:if="${#lists.isEmpty(e.top)}" class="small text-muted">Chưa có tương tác trong 30 ngày.</div>
+                        <table class="vz-table rv-top" th:unless="${#lists.isEmpty(e.top)}">
+                            <thead><tr><th>Đánh giá</th><th class="c" title="Tim"><i class="bi bi-heart"></i></th>
+                                <th class="c" title="Bình luận"><i class="bi bi-chat"></i></th><th class="c" title="Chia sẻ"><i class="bi bi-share"></i></th>
+                                <th>Tổng</th></tr></thead>
+                            <tbody>
+                            <tr th:each="t : ${e.top}">
+                                <td class="rv-top-text"><a th:href="@{/reviews/{id}(id=${t.review.id})}" target="_blank">
+                                    <b th:text="${t.review.displayName}"></b> <span class="text-warning" th:text="${t.review.rating} + '★'"></span></a>
+                                    <div class="text-muted small text-truncate" th:text="${t.review.comment != null ? t.review.comment : '(ảnh / video)'}"></div></td>
+                                <td class="c" th:text="${t.likes}" th:classappend="${t.likes == 0} ? 'zero'"></td>
+                                <td class="c" th:text="${t.comments}" th:classappend="${t.comments == 0} ? 'zero'"></td>
+                                <td class="c" th:text="${t.shares}" th:classappend="${t.shares == 0} ? 'zero'"></td>
+                                <td style="width: 26%"><div class="d-flex align-items-center gap-2">
+                                    <div class="vz-bar flex-grow-1"><span th:style="'width:' + ${t.total() * 100.0 / e.maxTop()} + '%'"></span></div>
+                                    <b class="small" th:text="${t.total()}"></b></div></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="rv-sec">Chia sẻ qua kênh</div>
+                        <div th:if="${#maps.isEmpty(e.shareChannels)}" class="small text-muted">Chưa có lượt chia sẻ.</div>
+                        <div th:each="ch : ${e.shareChannels}" class="rv-chan">
+                            <span th:switch="${ch.key}">
+                                <th:block th:case="'facebook'"><i class="bi bi-facebook"></i> Facebook</th:block>
+                                <th:block th:case="'zalo'"><i class="bi bi-chat-dots"></i> Zalo</th:block>
+                                <th:block th:case="'native'"><i class="bi bi-phone"></i> Chia sẻ từ điện thoại</th:block>
+                                <th:block th:case="*"><i class="bi bi-link-45deg"></i> Sao chép link</th:block>
+                            </span>
+                            <div class="vz-bar"><span th:style="'background: var(--vz-teal); width:' + ${ch.value * 100.0 / e.shares} + '%'"></span></div>
+                            <span class="n" th:text="${ch.value}"></span>
                         </div>
                     </div>
-                    <div class="col-lg-6">
-                        <div class="small fw-semibold mb-1">Bình luận mới nhất</div>
-                        <div th:if="${#lists.isEmpty(e.latestComments)}" class="small text-muted">Chưa có bình luận.</div>
-                        <div th:each="c : ${e.latestComments}" th:if="${cStat.index < 6}" class="d-flex justify-content-between gap-2 small py-1 border-bottom"
-                             th:style="${c.hidden} ? 'opacity:.55' : ''">
-                            <span class="text-truncate"><b th:text="${c.user.fullName}"></b>: <span th:text="${c.content}"></span></span>
+                </div>
+
+                <div class="rv-sec mt-4" id="binh-luan">Bình luận mới · kiểm duyệt</div>
+                <div th:if="${#lists.isEmpty(e.latestComments)}" class="small text-muted">Chưa có bình luận.</div>
+                <table class="vz-table" th:unless="${#lists.isEmpty(e.latestComments)}">
+                    <thead><tr><th>Lúc</th><th>Khách</th><th>Bình luận</th><th>Trên đánh giá của</th><th></th></tr></thead>
+                    <tbody>
+                    <tr th:each="c : ${e.latestComments}" th:if="${cStat.index < 6}" th:classappend="${c.hidden} ? 'is-hidden'">
+                        <td class="text-nowrap text-muted small" th:text="${#temporals.format(c.createdAt, 'dd/MM HH:mm')}"></td>
+                        <td class="text-nowrap fw-semibold" th:text="${c.user.fullName}"></td>
+                        <td class="rv-cmt"><span th:text="${c.content}"></span>
+                            <span th:if="${c.hidden}" class="vz-pill muted ms-1">Đã ẩn</span></td>
+                        <td class="text-nowrap small"><a th:href="@{/reviews/{id}(id=${c.review.id})}" target="_blank"
+                               th:text="${c.review.displayName} + ' · ' + ${c.review.rating} + '★'"></a></td>
+                        <td class="r">
                             <form th:action="@{/admin/reviews/comments/{id}/toggle-hidden(id=${c.id})}" method="post" class="m-0">
-                                <button class="btn btn-link btn-sm p-0 text-nowrap" th:classappend="${c.hidden} ? 'text-success' : 'text-danger'"
+                                <button class="btn btn-sm py-0" th:classappend="${c.hidden} ? 'btn-outline-success' : 'btn-outline-danger'"
                                         th:text="${c.hidden} ? 'Hiện lại' : 'Ẩn'"></button>
                             </form>
-                        </div>
-                    </div>
-                </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
 
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
@@ -289,15 +371,27 @@
         const el = document.getElementById('rvEngage');
         if (!el || !window.VZ || !RE.days) return;
         const { C, axisX, axisY } = VZ;
+        // Cot = tong tuong tac moi ngay (1 mau, 1 truc); duong = trung binh 7 ngay de thay xu huong.
+        // Chi tiet tim / binh luan / chia se tung ngay nam trong tooltip
+        const total = RE.days.map((_, i) => RE.likes[i] + RE.comments[i] + RE.shares[i]);
+        const avg7 = total.map((_, i) => {
+            const w = total.slice(Math.max(0, i - 6), i + 1);
+            return Math.round(w.reduce((a, b) => a + b, 0) / w.length * 10) / 10;
+        });
         new Chart(el, {
-            type: 'bar',
             data: { labels: RE.days, datasets: [
-                { label: 'Tim', data: RE.likes, backgroundColor: C.red, stack: 's', borderRadius: 2 },
-                { label: 'Bình luận', data: RE.comments, backgroundColor: C.blue, stack: 's', borderRadius: 2 },
-                { label: 'Chia sẻ', data: RE.shares, backgroundColor: C.teal, stack: 's', borderRadius: 2 }] },
+                { type: 'line', label: 'Trung bình 7 ngày', data: avg7, borderColor: C.ink, backgroundColor: C.ink, borderWidth: 2.5,
+                  cubicInterpolationMode: 'monotone', pointRadius: 0, pointHoverRadius: 4, order: 1 },
+                { type: 'bar', label: 'Tổng tương tác', data: total, backgroundColor: '#9fcbea', hoverBackgroundColor: C.blue,
+                  borderRadius: 3, maxBarThickness: 18, order: 2 }] },
             options: { interaction: { mode: 'index', intersect: false },
-                scales: { x: axisX({ stacked: true, ticks: { color: C.mut, autoSkip: true, maxTicksLimit: 10, maxRotation: 0 } }),
-                          y: axisY({ stacked: true, beginAtZero: true, ticks: { color: C.mut, precision: 0, maxTicksLimit: 5 } }) } }
+                plugins: { legend: { display: false },
+                    tooltip: { callbacks: {
+                        label: c => c.dataset.type === 'line' ? ' Trung bình 7 ngày: ' + c.parsed.y : ' Tổng: ' + c.parsed.y,
+                        afterBody: items => { const i = items[0].dataIndex;
+                            return ['♥ Tim: ' + RE.likes[i], '💬 Bình luận: ' + RE.comments[i], '↗ Chia sẻ: ' + RE.shares[i]]; } } } },
+                scales: { x: axisX({ ticks: { color: C.mut, autoSkip: true, maxTicksLimit: 10, maxRotation: 0 } }),
+                          y: axisY({ beginAtZero: true, ticks: { color: C.mut, precision: 0, maxTicksLimit: 5 } }) } }
         });
     })();
     (function () {

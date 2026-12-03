@@ -42,6 +42,7 @@ class ReviewSocialIT {
     @Autowired private ReviewCommentRepository commentRepository;
     @Autowired private ReviewShareRepository shareRepository;
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private com.hotel.service.ReviewSocialService socialService;
 
     private Room room;
     private Review photoReview;
@@ -183,6 +184,29 @@ class ReviewSocialIT {
         assertThat(commentRepository.findById(c.getId()).orElseThrow().isHidden()).isTrue();
         mockMvc.perform(get("/reviews/" + photoReview.getId()))
                 .andExpect(content().string(not(containsString("HIDEME"))));
+    }
+
+    // Danh gia noi bat + so tong tinh trong 30 ngay (cung khung voi bieu do); tuong tac cu tinh vao ky truoc de so sanh
+    @Test
+    void engagement_topIsWithinWindow_andComparesPreviousPeriod() throws Exception {
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        likeRepository.save(ReviewLike.builder().review(videoReview).user(fan).createdAt(now.minusDays(45)).build());
+        likeRepository.save(ReviewLike.builder().review(videoReview).user(admin).createdAt(now.minusDays(40)).build());
+        likeRepository.save(ReviewLike.builder().review(photoReview).user(fan).createdAt(now.minusDays(2)).build());
+        shareRepository.save(ReviewShare.builder().review(photoReview).channel("zalo").createdAt(now.minusDays(1)).build());
+
+        var e = socialService.engagement(30, LocalDate.now());
+        assertThat(e.top()).extracting(t -> t.review().getId()).contains(photoReview.getId()).doesNotContain(videoReview.getId());
+        assertThat(e.prevLikes()).isGreaterThanOrEqualTo(2);
+        assertThat(e.shareChannels()).containsKey("zalo");
+
+        mockMvc.perform(get("/admin/reviews").with(user(new CustomUserDetails(admin))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Đánh giá được tương tác nhiều nhất trong 30 ngày")))
+                .andExpect(content().string(containsString("so với 30 ngày trước")))
+                .andExpect(content().string(containsString("Chia sẻ qua kênh")))
+                .andExpect(content().string(containsString("Bình luận mới · kiểm duyệt")))
+                .andExpect(content().string(containsString("Trung bình 7 ngày")));
     }
 
     @Test

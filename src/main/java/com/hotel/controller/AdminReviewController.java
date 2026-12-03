@@ -46,7 +46,7 @@ public class AdminReviewController {
         var c = socialService.toggleCommentHidden(commentId);
         ra.addFlashAttribute("successMessage", c.isHidden() ? "Đã ẩn bình luận" : "Đã hiện lại bình luận");
         String to = back != null && back.startsWith("/admin/reviews") ? back : "/admin/reviews";
-        return "redirect:" + to + "#tuong-tac";
+        return "redirect:" + to + "#binh-luan";
     }
 
     @GetMapping

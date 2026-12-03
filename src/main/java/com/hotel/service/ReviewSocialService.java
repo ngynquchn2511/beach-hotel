@@ -169,14 +169,33 @@ public class ReviewSocialService {
 
     // ===== Thong ke cho quan tri =====
 
-    public record Engagement(int days, long likes, long comments, long shares, List<String> labels,
+    // Tuong tac 30 ngay: tong so ky nay + ky truoc (de so sanh), so theo ngay (cot = tim, duong = binh luan / chia se),
+    // danh gia noi bat TRONG KY (khong phai moi thoi gian), kenh chia se, binh luan moi (de kiem duyet)
+    public record Engagement(int days, long likes, long comments, long shares,
+                             long prevLikes, long prevComments, long prevShares, List<String> labels,
                              List<Long> dayLikes, List<Long> dayComments, List<Long> dayShares,
                              Map<String, Long> shareChannels, List<Top> top, List<ReviewComment> latestComments) {
+        public long total() {
+            return likes + comments + shares;
+        }
+
+        public long prevTotal() {
+            return prevLikes + prevComments + prevShares;
+        }
+
+        // % thay doi so voi ky truoc; null khi ky truoc = 0 (khong so sanh duoc)
+        public Integer change(long now, long prev) {
+            return prev == 0 ? null : (int) Math.round((now - prev) * 100.0 / prev);
+        }
+
+        public long maxTop() {
+            return top.stream().mapToLong(Top::total).max().orElse(1);
+        }
     }
 
     public record Top(Review review, long likes, long comments, long shares) {
         public long total() {
-            return likes + comments * 2 + shares * 3;
+            return likes + comments + shares;
         }
     }
 
@@ -184,13 +203,28 @@ public class ReviewSocialService {
     public Engagement engagement(int days, LocalDate today) {
         LocalDate from = today.minusDays(days - 1L);
         LocalDateTime start = from.atStartOfDay();
+        LocalDateTime prevStart = from.minusDays(days).atStartOfDay();
+        var allLikes = likeRepository.findByCreatedAtGreaterThanEqual(prevStart);
+        var allComments = commentRepository.findByCreatedAtGreaterThanEqual(prevStart);
+        var allShares = shareRepository.findByCreatedAtGreaterThanEqual(prevStart);
+        var likes = allLikes.stream().filter(l -> !l.getCreatedAt().isBefore(start)).toList();
+        var comments = allComments.stream().filter(c -> !c.getCreatedAt().isBefore(start)).toList();
+        var shares = allShares.stream().filter(x -> !x.getCreatedAt().isBefore(start)).toList();
+
         Map<LocalDate, long[]> perDay = new HashMap<>();
-        var likes = likeRepository.findByCreatedAtGreaterThanEqual(start);
-        var comments = commentRepository.findByCreatedAtGreaterThanEqual(start);
-        var shares = shareRepository.findByCreatedAtGreaterThanEqual(start);
-        likes.forEach(l -> perDay.computeIfAbsent(l.getCreatedAt().toLocalDate(), k -> new long[3])[0]++);
-        comments.forEach(c -> perDay.computeIfAbsent(c.getCreatedAt().toLocalDate(), k -> new long[3])[1]++);
-        shares.forEach(s -> perDay.computeIfAbsent(s.getCreatedAt().toLocalDate(), k -> new long[3])[2]++);
+        Map<Long, long[]> perReview = new HashMap<>();
+        likes.forEach(l -> {
+            perDay.computeIfAbsent(l.getCreatedAt().toLocalDate(), k -> new long[3])[0]++;
+            perReview.computeIfAbsent(l.getReview().getId(), k -> new long[3])[0]++;
+        });
+        comments.forEach(c -> {
+            perDay.computeIfAbsent(c.getCreatedAt().toLocalDate(), k -> new long[3])[1]++;
+            perReview.computeIfAbsent(c.getReview().getId(), k -> new long[3])[1]++;
+        });
+        shares.forEach(x -> {
+            perDay.computeIfAbsent(x.getCreatedAt().toLocalDate(), k -> new long[3])[2]++;
+            perReview.computeIfAbsent(x.getReview().getId(), k -> new long[3])[2]++;
+        });
         List<String> labels = new ArrayList<>();
         List<Long> dl = new ArrayList<>();
         List<Long> dc = new ArrayList<>();
@@ -203,23 +237,27 @@ public class ReviewSocialService {
             dc.add(a[1]);
             ds.add(a[2]);
         }
-        Map<String, Long> channels = new HashMap<>();
-        shares.forEach(s -> channels.merge(s.getChannel() == null ? "link" : s.getChannel(), 1L, Long::sum));
+        // Kenh chia se trong ky, nhieu nhat truoc
+        Map<String, Long> counted = new HashMap<>();
+        shares.forEach(x -> counted.merge(x.getChannel() == null ? "link" : x.getChannel(), 1L, Long::sum));
+        Map<String, Long> channels = new java.util.LinkedHashMap<>();
+        counted.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                .forEach(e -> channels.put(e.getKey(), e.getValue()));
 
-        // Danh gia duoc tuong tac nhieu nhat (moi thoi gian)
-        Map<Long, long[]> all = new HashMap<>();
-        likeRepository.countAll().forEach(r -> all.computeIfAbsent(((Number) r[0]).longValue(), k -> new long[3])[0] = ((Number) r[1]).longValue());
-        commentRepository.findAll().forEach(c -> all.computeIfAbsent(c.getReview().getId(), k -> new long[3])[1]++);
-        shareRepository.countAll().forEach(r -> all.computeIfAbsent(((Number) r[0]).longValue(), k -> new long[3])[2] = ((Number) r[1]).longValue());
-        List<Long> topIds = all.entrySet().stream()
-                .sorted(Comparator.comparingLong((Map.Entry<Long, long[]> e) -> e.getValue()[0] + e.getValue()[1] * 2 + e.getValue()[2] * 3).reversed())
+        // Danh gia duoc tuong tac nhieu nhat TRONG KY (cung khung thoi gian voi bieu do)
+        List<Long> topIds = perReview.entrySet().stream()
+                .sorted(Comparator.comparingLong((Map.Entry<Long, long[]> e) -> e.getValue()[0] + e.getValue()[1] + e.getValue()[2]).reversed()
+                        .thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
                 .limit(5).map(Map.Entry::getKey).toList();
         Map<Long, Review> reviews = new HashMap<>();
         reviewRepository.findAllById(topIds).forEach(r -> reviews.put(r.getId(), r));
         List<Top> top = topIds.stream().filter(reviews::containsKey)
-                .map(id -> new Top(reviews.get(id), all.get(id)[0], all.get(id)[1], all.get(id)[2])).toList();
+                .map(id -> new Top(reviews.get(id), perReview.get(id)[0], perReview.get(id)[1], perReview.get(id)[2])).toList();
 
-        return new Engagement(days, likes.size(), comments.size(), shares.size(), labels, dl, dc, ds, channels, top,
-                commentRepository.findTop20ByOrderByCreatedAtDesc());
+        long prevL = allLikes.size() - likes.size();
+        long prevC = allComments.size() - comments.size();
+        long prevS = allShares.size() - shares.size();
+        return new Engagement(days, likes.size(), comments.size(), shares.size(), prevL, prevC, prevS, labels, dl, dc, ds,
+                channels, top, commentRepository.findTop20ByOrderByCreatedAtDesc());
     }
 }
