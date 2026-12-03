@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 04/12/2026 (Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 04/12/2026 (Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -36,6 +36,18 @@
    - Thử AI với khóa thật: đóng gói jar, chạy cổng 8084, dùng curl đăng nhập `quanly.vanthanh@example.com` / `Songxanh@2026` (lấy `_csrf` từ trang `/admin`), POST `/admin/accounting/insights/analyze?month=...` hoặc `/ask/stream`; lệnh mạng phải tắt sandbox.
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
+
+### 04/12/2026 (chiều) - Bộ chọn kỳ Ngày / Tháng / Năm dùng chung cho mọi biểu đồ quản trị
+Chủ dự án yêu cầu: "tất cả biểu đồ đều có lựa chọn xem theo ngày tháng năm, thiết kế chọn đẹp".
+- **Dùng chung**: `com.hotel.util.ReportPeriod` (kỳ + `previous()`, `trend()`, `label()`, `shortLabel()`, `previousName()`...) và fragment `fragments/period :: picker(period, path, allowed)`:
+  nút tách Ngày | Tháng | Năm, ‹ ô chọn (lịch ngày / lịch tháng / danh sách năm) ›, "Hôm nay / Tháng này / Năm nay". URL: `?ky=ngay|thang|nam&ngay=yyyy-MM-dd|yyyy-MM|yyyy`.
+  `allowed` chỉ 1 kiểu (vd `'thang'`) thì ẩn nút tách. Link cũ (`?month=`, `?from=&to=`, `?date=`, `?fromDate=&toDate=`) vẫn chạy.
+- Quy ước ô biểu đồ: **ngày → theo giờ** (hoặc 30/14 ngày tới ngày đó), **tháng → theo ngày**, **năm → theo tháng**; luôn so với kỳ liền trước.
+- Đã áp dụng: Lãi lỗ (ngày: chi phí tháng chia theo ngày), Sổ quỹ (năm: không in hàng nghìn khoản, dẫn tới từng tháng), Hủy & không đến, Chi phí vận hành (chỉ tháng/năm vì chi phí ghi theo tháng),
+  Đánh giá (tương tác + điểm TB), Thống kê buồng phòng, Trợ lý Sóng (thay nút 7/30/90 ngày), Khách đặt cọc (ngày: 3 danh sách; tháng: danh sách phân trang; năm: bảng theo tháng),
+  Sổ quỹ ca (ca đã đóng trong kỳ, thiếu/thừa), Tổng quan (phần phân tích), Chuyên cần + Bảng lương (chỉ tháng: chốt lương theo tháng), Kế hoạch năm (chỉ năm).
+- Không đổi: Dự báo công suất / Dự báo doanh thu (nhìn về **tương lai** theo số ngày tới, không phải kỳ đã qua).
+- Test: ProfitIT, AccountingIT, CancellationReportIT, ExpenseIT, ReviewSocialIT, HousekeepingAssignmentIT, ChatInsightIT, DepositListIT, PunctualityIT, CashShiftIT, PeriodComparisonIT.
 
 ### 04/12/2026 - Lãi lỗ kiểu dashboard, tương tác đánh giá, báo cáo cuối ngày, tìm Spa & nhà hàng, sửa /admin/
 - **/admin/** (có dấu / cuối) trước báo 404 (admin) hoặc 403 (đang đăng nhập khách) → `AdminAuthController` chuyển về `/admin`, `SecurityConfig` cho phép `/admin/`. Test `AdminTrailingSlashIT`.

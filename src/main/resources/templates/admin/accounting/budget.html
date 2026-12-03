@@ -31,10 +31,7 @@
                     <h3 class="fw-bold mb-1">Kế hoạch năm <span th:text="${year}"></span></h3>
                     <p class="text-muted small mb-0">Chỉ tiêu từng tháng. Để trống ô nào thì không so sánh chỉ tiêu đó. Trang Lãi lỗ và Phân tích hiện % đạt kế hoạch.</p>
                 </div>
-                <form method="get" class="d-flex gap-2">
-                    <input type="number" name="year" class="form-control form-control-sm" style="width: 100px" min="2020" max="2100" th:value="${year}">
-                    <button class="btn btn-sm btn-outline-primary">Xem</button>
-                </form>
+                <div th:replace="~{fragments/period :: picker(${period}, '/admin/accounting/budget', 'nam')}"></div>
             </div>
 
             <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>

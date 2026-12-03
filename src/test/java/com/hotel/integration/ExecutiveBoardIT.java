@@ -87,7 +87,7 @@ class ExecutiveBoardIT extends ItFixtures {
                 .andExpect(content().string(containsString("Công suất 14 ngày tới")))
                 .andExpect(content().string(containsString("Phòng ồn quá IT")))
                 .andExpect(content().string(containsString("lai-lo-thang")))
-                .andExpect(content().string(containsString("Phân tích theo khoảng ngày")));
+                .andExpect(content().string(containsString("<h5 class=\"fw-bold mb-1\">Phân tích · ")));
 
         // Tong quan chi quan tri xem
         User staff = persistUser(UserRole.STAFF, null);

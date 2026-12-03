@@ -33,9 +33,11 @@ public class AdminBudgetController {
     }
 
     @GetMapping
-    public String page(@RequestParam(required = false) Integer year, Model model) {
-        int y = year != null ? year : Year.now().getValue();
+    public String page(@RequestParam(required = false) Integer year, @RequestParam(required = false) String ngay, Model model) {
+        // Ke hoach dat theo nam: bo chon ky chung o kieu chi Nam (?ky=nam&ngay=yyyy), ?year= giu cho link cu
+        int y = year != null ? year : com.hotel.util.ReportPeriod.parse("nam", ngay, com.hotel.util.ReportPeriod.Grain.YEAR, java.time.LocalDate.now()).from().getYear();
         model.addAttribute("year", y);
+        model.addAttribute("period", com.hotel.util.ReportPeriod.of(com.hotel.util.ReportPeriod.Grain.YEAR, java.time.LocalDate.of(y, 1, 1)));
         model.addAttribute("budgets", budgetService.year(y));
         // Thuc te tung thang (chi cac thang da bat dau) de ve ke hoach so voi thuc te
         java.util.List<BigDecimal> actualRevenue = new java.util.ArrayList<>();
