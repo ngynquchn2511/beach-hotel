@@ -99,7 +99,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // /admin la diem vao duy nhat hien trang dang nhap quan tri.
                         // /admin/login chi la endpoint POST do Spring Security xu ly.
-                        .requestMatchers("/admin", "/admin/login").permitAll()
+                        .requestMatchers("/admin", "/admin/", "/admin/login").permitAll()
                         // Moi vai tro cong quan tri: trang chu theo vai tro + nhap ma OTP
                         .requestMatchers("/admin/home", "/admin/otp", "/admin/otp/**")
                                 .hasAnyRole("ADMIN", "STAFF", "HOUSEKEEPER", "ACCOUNTANT")
