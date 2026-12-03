@@ -31,23 +31,16 @@
         </div>
 
         <div class="col-md-9">
-            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-                <div>
-                    <h3 class="fw-bold mb-1">Hủy &amp; không đến</h3>
-                    <p class="text-muted small mb-0">Tính theo tháng khách đặt. «Hủy sát ngày» = hủy trong <span th:text="${lateHours}"></span> giờ trước giờ nhận phòng.
-                        Cọc giữ lại = cọc đã thu trừ tiền hoàn.</p>
-                </div>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                <h3 class="fw-bold m-0">Hủy &amp; không đến <span class="text-muted fw-semibold" th:text="'· ' + (${rangeLabel != null} ? ${rangeLabel} : ${period.label()})"></span></h3>
                 <div class="d-flex gap-2 align-items-center flex-wrap">
-                    <form method="get" class="vz-period" aria-label="Khoảng tháng">
-                        <input type="month" name="from" th:value="${from}" aria-label="Từ tháng">
-                        <span class="px-1 text-muted">→</span>
-                        <input type="month" name="to" th:value="${to}" aria-label="Đến tháng">
-                        <button type="submit">Xem</button>
-                    </form>
-                    <a class="btn btn-sm btn-success text-nowrap" th:href="@{/admin/reports/cancellations/export(from=${from}, to=${to})}">
+                    <div th:replace="~{fragments/period :: picker(${period}, '/admin/reports/cancellations', 'ngay,thang,nam')}"></div>
+                    <a class="btn btn-sm btn-outline-success text-nowrap" th:href="@{/admin/reports/cancellations/export(ky=${period.grain().param}, ngay=${period.value()})}">
                         <i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
                 </div>
             </div>
+            <p class="text-muted small mb-3">Tính theo ngày khách đặt. «Hủy sát ngày» = hủy trong <span th:text="${lateHours}"></span> giờ trước giờ nhận phòng.
+                Cọc giữ lại = cọc đã thu trừ tiền hoàn.</p>
 
             <!-- So lieu chinh -->
             <div class="row g-3 mb-3" th:with="t=${r.total}">
@@ -76,7 +69,7 @@
             <!-- Xu huong theo thang -->
             <div class="vz-card">
                 <div class="vz-head">
-                    <div><h5>Theo tháng đặt</h5><div class="sub" id="cxSub">Cột: số đơn bị hủy / không đến · đường: tỷ lệ trên tổng số đơn</div></div>
+                    <div><h5 th:text="${rangeLabel != null} ? 'Theo tháng đặt' : ${period.trendTitle()}">Theo tháng đặt</h5><div class="sub" id="cxSub">Cột: số đơn bị hủy / không đến · đường: tỷ lệ trên tổng số đơn</div></div>
                     <div class="vz-key">
                         <span><i style="background:#f3b3c0"></i>Đơn hủy</span>
                         <span><i style="background:#f8d58d"></i>Không đến</span>

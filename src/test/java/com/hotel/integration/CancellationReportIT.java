@@ -67,6 +67,17 @@ class CancellationReportIT extends ItFixtures {
             assertThat(wb.getNumberOfSheets()).isEqualTo(3);
             assertThat(wb.getSheet("Khach huy nhieu lan").getLastRowNum()).isGreaterThanOrEqualTo(1);
         }
+        // Theo ky: hom nay (ngay) co du don vua tao; nam: xu huong = 12 thang cua nam
+        var day = reportService.build(com.hotel.util.ReportPeriod.of(com.hotel.util.ReportPeriod.Grain.DAY, java.time.LocalDate.now()));
+        assertThat(day.total().created()).isGreaterThanOrEqualTo(4);
+        assertThat(day.months()).hasSize(30);
+        var year = reportService.build(com.hotel.util.ReportPeriod.of(com.hotel.util.ReportPeriod.Grain.YEAR, java.time.LocalDate.now()));
+        assertThat(year.months()).hasSize(12);
+        assertThat(year.total().noShows()).isGreaterThanOrEqualTo(1);
+        mockMvc.perform(get("/admin/reports/cancellations").with(as(persistUser(UserRole.ACCOUNTANT, null))).param("ky", "nam"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Năm " + java.time.LocalDate.now().getYear())))
+                .andExpect(content().string(containsString("class=\"rp-seg\"")));
         mockMvc.perform(get("/admin/reports/cancellations").with(as(persistUser(UserRole.HOUSEKEEPER, null)))).andExpect(status().isForbidden());
         // Le tan khong xem bao cao huy (tien mat do huy / hoan coc): chi quan tri + ke toan
         mockMvc.perform(get("/admin/reports/cancellations").with(as(persistUser(UserRole.STAFF, null)))).andExpect(status().isForbidden());

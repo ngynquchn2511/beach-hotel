@@ -26,25 +26,44 @@ public class AdminCancellationReportController {
         this.reportService = reportService;
     }
 
+    // Xem theo ngay / thang / nam (?ky=&ngay=); link cu ?from=&to= (khoang thang) van dung duoc
     @GetMapping
-    public String page(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth from,
+    public String page(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                       @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth from,
                        @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth to, Model model) {
-        YearMonth[] range = range(from, to);
-        model.addAttribute("from", range[0]);
-        model.addAttribute("to", range[1]);
-        model.addAttribute("report", reportService.build(range[0], range[1]));
+        com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, java.time.LocalDate.now());
+        if (ky == null && (from != null || to != null)) {
+            YearMonth[] range = range(from, to);
+            model.addAttribute("report", reportService.build(range[0], range[1]));
+            period = com.hotel.util.ReportPeriod.month(range[1]);
+            model.addAttribute("rangeLabel", range[0].getMonthValue() + "/" + range[0].getYear() + " → " + range[1].getMonthValue() + "/" + range[1].getYear());
+        } else {
+            model.addAttribute("report", reportService.build(period));
+        }
+        model.addAttribute("period", period);
         model.addAttribute("lateHours", CancellationReportService.LATE_CANCEL_HOURS);
         return "admin/reports/cancellations";
     }
 
     @GetMapping("/export")
-    public ResponseEntity<byte[]> export(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth from,
+    public ResponseEntity<byte[]> export(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                                         @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth from,
                                          @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth to) {
-        YearMonth[] range = range(from, to);
+        byte[] body;
+        String name;
+        if (ky == null && (from != null || to != null)) {
+            YearMonth[] range = range(from, to);
+            body = reportService.excel(range[0], range[1]);
+            name = range[0] + "-" + range[1];
+        } else {
+            com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, java.time.LocalDate.now());
+            body = reportService.excel(period);
+            name = period.value();
+        }
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"huy-khong-den-" + range[0] + "-" + range[1] + ".xlsx\"")
-                .body(reportService.excel(range[0], range[1]));
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"huy-khong-den-" + name + ".xlsx\"")
+                .body(body);
     }
 
     // Dao lai neu nhap nguoc, gioi han toi da 24 thang

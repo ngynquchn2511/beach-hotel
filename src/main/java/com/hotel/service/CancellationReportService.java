@@ -70,6 +70,10 @@ public class CancellationReportService {
             months.add(row(month.getMonthValue() + "/" + month.getYear(),
                     created.stream().filter(b -> YearMonth.from(b.getCreatedAt()).equals(month)).toList()));
         }
+        return summarize(from, to, months, created);
+    }
+
+    private Report summarize(YearMonth from, YearMonth to, List<Line> months, List<Booking> created) {
         List<Line> channels = new ArrayList<>();
         for (BookingChannel c : BookingChannel.values()) {
             channels.add(row(c.getVietnameseLabel(), created.stream().filter(b -> b.getEffectiveChannel() == c).toList()));
@@ -91,6 +95,26 @@ public class CancellationReportService {
                 .sorted(Comparator.comparing(RepeatGuest::total).reversed().thenComparing(g -> g.customer().getFullName()))
                 .toList();
         return new Report(from, to, months, channels, row("Tổng", created), repeat);
+    }
+
+    // Theo ky bat ky (ngay / thang / nam): so tong, theo kenh, khach huy nhieu lan tinh trong ky;
+    // bieu do xu huong theo cac o cua ky (30 ngay / 12 thang / cac thang cua nam) - bo chon ky chung
+    @Transactional(readOnly = true)
+    public Report build(com.hotel.util.ReportPeriod period) {
+        List<com.hotel.util.ReportPeriod> buckets = period.trend();
+        LocalDateTime loadFrom = (buckets.get(0).from().isBefore(period.from()) ? buckets.get(0).from() : period.from()).atStartOfDay();
+        LocalDateTime loadTo = (buckets.get(buckets.size() - 1).toExclusive().isAfter(period.toExclusive())
+                ? buckets.get(buckets.size() - 1).toExclusive() : period.toExclusive()).atStartOfDay();
+        List<Booking> all = bookingRepository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(b -> b.getCreatedAt() != null && !b.getCreatedAt().isBefore(loadFrom) && b.getCreatedAt().isBefore(loadTo))
+                .toList();
+        List<Line> trend = new ArrayList<>();
+        for (com.hotel.util.ReportPeriod b : buckets) {
+            trend.add(row(b.shortLabel(), all.stream().filter(x -> b.contains(x.getCreatedAt().toLocalDate())).toList()));
+        }
+        List<Booking> created = all.stream().filter(x -> period.contains(x.getCreatedAt().toLocalDate())).toList();
+        Report inPeriod = summarize(YearMonth.from(period.from()), YearMonth.from(period.to()), trend, created);
+        return inPeriod;
     }
 
     private static Line row(String label, List<Booking> bookings) {
@@ -115,7 +139,15 @@ public class CancellationReportService {
 
     @Transactional(readOnly = true)
     public byte[] excel(YearMonth from, YearMonth to) {
-        Report r = build(from, to);
+        return excel(build(from, to));
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] excel(com.hotel.util.ReportPeriod period) {
+        return excel(build(period));
+    }
+
+    private byte[] excel(Report r) {
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             CellStyle bold = wb.createCellStyle();
             Font font = wb.createFont();
