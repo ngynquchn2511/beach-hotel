@@ -32,11 +32,13 @@ public class AdminFacilityController {
     @GetMapping
     public String list(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                        @RequestParam(required = false) ServiceStatus status,
+                       @RequestParam(required = false) String q,
                        @RequestParam(defaultValue = "1") int page, Model model) {
         LocalDate fromDate = from != null ? from : LocalDate.now();
-        Pager<FacilityReservation> pager = Pager.of(facilityService.forStaff(fromDate, status), page, PaginationUtil.DEFAULT_PAGE_SIZE);
+        Pager<FacilityReservation> pager = Pager.of(facilityService.forStaff(fromDate, status, q), page, PaginationUtil.DEFAULT_PAGE_SIZE);
         model.addAttribute("from", fromDate);
         model.addAttribute("status", status);
+        model.addAttribute("q", q);
         model.addAttribute("statuses", ServiceStatus.values());
         model.addAttribute("pager", pager);
         model.addAttribute("reservations", pager.items());

@@ -81,6 +81,33 @@ public class FacilityReservationService {
         return repository.findForStaff(from, status);
     }
 
+    // Tim theo ten khach / ma don / so dien thoai / email / so phong / ten dich vu (khong phan biet dau, hoa thuong;
+    // so dien thoai bo qua dau cach, dau cham)
+    public List<FacilityReservation> forStaff(LocalDate from, ServiceStatus status, String q) {
+        List<FacilityReservation> all = forStaff(from, status);
+        if (q == null || q.isBlank()) {
+            return all;
+        }
+        String needle = fold(q.trim().replaceFirst("^#", ""));
+        String digits = q.replaceAll("\\D", "");
+        return all.stream().filter(r -> {
+            Booking b = r.getBooking();
+            String hay = fold(String.join(" ", String.valueOf(b.getCode()), nz(b.getGuestName()), nz(b.getGuestEmail()),
+                    b.getRoom() != null ? "phong " + b.getRoom().getRoomNumber() : "", r.getSummary()));
+            String phone = nz(b.getGuestPhone()).replaceAll("\\D", "");
+            return hay.contains(needle) || (digits.length() >= 3 && phone.contains(digits));
+        }).toList();
+    }
+
+    private static String nz(String s) {
+        return s == null ? "" : s;
+    }
+
+    private static String fold(String s) {
+        return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .replace('đ', 'd').replace('Đ', 'D').toLowerCase(java.util.Locale.ROOT);
+    }
+
     public long countPending() {
         return repository.countByStatus(ServiceStatus.PENDING);
     }

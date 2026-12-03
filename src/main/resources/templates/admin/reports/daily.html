@@ -30,6 +30,17 @@
             .no-print, nav.admin-sidebar, header, footer { display: none !important; }
             .col-md-9 { width: 100% !important; }
         }
+        .dr-late { border: 1px solid #f3c9d3; border-radius: 10px; overflow: hidden; }
+        .dr-late-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #fdeef1;
+                        color: #b03a55; font-weight: 700; font-size: .85rem; }
+        .dr-late-head.muted { background: var(--vz-soft); color: var(--vz-ink); }
+        .dr-late:has(.muted) { border-color: var(--vz-line); }
+        .dr-late-scroll { max-height: 330px; overflow-y: auto; }
+        .dr-late-table { table-layout: fixed; font-size: .84rem; }
+        .dr-late-table th:first-child { width: 32%; } .dr-late-table th:last-child { width: 30%; }
+        .dr-late-table thead th { position: sticky; top: 0; z-index: 1; }
+        .dr-late-table td { padding: 7px 12px; }
+        .dr-late-table .vz-pill { font-size: .68rem; padding: 1px 7px; }
     </style>
 </head>
 <body class="eaut eaut-admin">
@@ -97,14 +108,44 @@
                         <div class="vz-bar"><span th:style="'width:' + ${r.arrivalsExpected > 0 ? #lists.size(r.noShowsMarked) * 100.0 / r.arrivalsExpected : 0} + '%;background:var(--vz-red)'"></span></div>
                         <span class="n" th:text="${#lists.size(r.noShowsMarked)}"></span></div>
                     <div class="small text-muted mt-2" th:text="'Giá trị đơn mới: ' + ${#numbers.formatDecimal(r.newBookingsValue, 1, 'POINT', 0, 'COMMA')} + ' đ'"></div>
-                    <ul class="small mb-0 mt-2 ps-3" th:unless="${#lists.isEmpty(r.noShowsMarked)}">
-                        <li th:each="b : ${r.noShowsMarked}"><a th:href="@{/admin/bookings/{id}(id=${b.id})}" th:text="'#' + ${b.code}"></a>
-                            <span th:text="' không đến · phòng ' + ${b.room.roomNumber} + ' · ' + ${b.guestName}"></span></li>
-                    </ul>
-                    <div class="mt-3 p-2 rounded small" style="background:#fdeef1" th:unless="${#lists.isEmpty(r.stillNotArrived)}">
-                        <div class="fw-semibold" style="color:#b03a55"><i class="bi bi-exclamation-circle me-1"></i><span th:text="${#lists.size(r.stillNotArrived)} + ' khách quá giờ nhận phòng mà chưa đến'"></span></div>
-                        <div th:each="b : ${r.stillNotArrived}"><a th:href="@{/admin/bookings/{id}(id=${b.id})}" th:text="'#' + ${b.code}"></a>
-                            <span th:text="' · phòng ' + ${b.room.roomNumber} + ' · ' + ${b.guestName} + ' · ' + ${b.guestPhone} + ' · nhận ' + ${#temporals.format(b.checkInDate, 'dd/MM')}"></span></div>
+                    <!-- Khach qua gio nhan ma chua den + da danh dau khong den: bang gon, cuon trong khung, sap theo ngay nhan cu nhat -->
+                    <div class="dr-late mt-3" th:unless="${#lists.isEmpty(r.stillNotArrived)}">
+                        <div class="dr-late-head">
+                            <span><i class="bi bi-exclamation-triangle-fill me-1"></i>Quá giờ nhận phòng mà chưa đến</span>
+                            <span class="vz-pill bad" th:text="${#lists.size(r.stillNotArrived)} + ' đơn'"></span>
+                        </div>
+                        <div class="dr-late-scroll">
+                            <table class="vz-table dr-late-table">
+                                <thead><tr><th>Đơn</th><th>Khách</th><th class="r">Nhận phòng</th></tr></thead>
+                                <tbody>
+                                <tr th:each="b : ${r.stillNotArrived}" th:with="late=${T(java.time.temporal.ChronoUnit).DAYS.between(b.checkInDate, r.day)}">
+                                    <td class="text-nowrap"><a th:href="@{/admin/bookings/{id}(id=${b.id})}" class="fw-semibold" th:text="'#' + ${b.code}"></a>
+                                        <div class="small text-muted" th:text="'Phòng ' + ${b.room.roomNumber}"></div></td>
+                                    <td><div class="fw-semibold text-truncate" th:text="${b.guestName}"></div>
+                                        <a class="small text-muted text-decoration-none" th:if="${b.guestPhone != null}" th:href="'tel:' + ${b.guestPhone}">
+                                            <i class="bi bi-telephone me-1"></i><span th:text="${b.guestPhone}"></span></a></td>
+                                    <td class="r"><div th:text="${#temporals.format(b.checkInDate, 'dd/MM')}"></div>
+                                        <span th:if="${late > 0}" class="vz-pill bad" th:text="'trễ ' + ${late} + ' ngày'"></span>
+                                        <span th:unless="${late > 0}" class="vz-pill warn">hôm nay</span></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="dr-late mt-3" th:unless="${#lists.isEmpty(r.noShowsMarked)}">
+                        <div class="dr-late-head muted">
+                            <span><i class="bi bi-person-x me-1"></i>Đã đánh dấu không đến</span>
+                            <span class="vz-pill muted" th:text="${#lists.size(r.noShowsMarked)} + ' đơn'"></span>
+                        </div>
+                        <table class="vz-table dr-late-table">
+                            <tbody>
+                            <tr th:each="b : ${r.noShowsMarked}">
+                                <td class="text-nowrap"><a th:href="@{/admin/bookings/{id}(id=${b.id})}" class="fw-semibold" th:text="'#' + ${b.code}"></a></td>
+                                <td th:text="'Phòng ' + ${b.room.roomNumber}"></td>
+                                <td class="fw-semibold" th:text="${b.guestName}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div></div>
 

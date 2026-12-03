@@ -13,6 +13,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -81,6 +82,30 @@ class FacilityReservationIT extends ItFixtures {
                 .andExpect(flash().attribute("facilitySuccess", containsString("Đã hủy")));
         assertThat(reservationRepository.findById(r.getId()).orElseThrow().getStatus()).isEqualTo(ServiceStatus.CANCELLED);
         assertThat(chargeRepository.findById(charge.getId())).isEmpty();
+    }
+
+    // Le tan tim lich theo ten khach (khong dau), ma don, so dien thoai
+    @Test
+    void staffSearch_byNameCodePhone() throws Exception {
+        LocalDate day = booking.getCheckInDate().plusDays(1);
+        booking.setGuestName("Trần Thị Tìm Kiếm");
+        booking.setGuestPhone("0912 345 678");
+        bookingRepository.save(booking);
+        Booking other = persistBooking(persistUser(UserRole.CUSTOMER, CustomerType.NEW),
+                persistRoom(room.getRoomType(), 900_000, RoomStatus.AVAILABLE), BookingStatus.CONFIRMED, 10, 3);
+        other.setGuestName("Lê Văn Khác");
+        other.setGuestPhone("0987000111");
+        bookingRepository.save(other);
+        reserve(booking, customer, "RESTAURANT", null, day, "19:00", 2).andExpect(flash().attributeExists("facilitySuccess"));
+        reserve(other, other.getCustomer(), "RESTAURANT", null, day, "19:00", 2).andExpect(flash().attributeExists("facilitySuccess"));
+
+        for (String q : new String[]{"tim kiem", "#" + booking.getCode(), "345678"}) {
+            mockMvc.perform(get("/admin/facility-reservations").with(as(staff)).param("from", day.toString()).param("q", q))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Trần Thị Tìm Kiếm")))
+                    .andExpect(content().string(not(containsString("Lê Văn Khác"))))
+                    .andExpect(content().string(containsString("Tìm thấy 1 lịch")));
+        }
     }
 
     @Test

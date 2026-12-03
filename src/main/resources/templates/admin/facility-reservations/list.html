@@ -49,8 +49,15 @@
                 <div><label class="form-label small">Trạng thái</label>
                     <select name="status" class="form-select form-select-sm"><option value="">Tất cả</option>
                         <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.vietnameseLabel}" th:selected="${s == status}"></option></select></div>
+                <div class="flex-grow-1" style="min-width: 240px; max-width: 380px"><label class="form-label small">Tìm kiếm</label>
+                    <div class="input-group input-group-sm"><span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="search" name="q" class="form-control" th:value="${q}" placeholder="Tên khách, mã đơn, SĐT, phòng, dịch vụ"></div></div>
                 <button type="submit" class="btn btn-sm btn-outline-primary">Lọc</button>
+                <a th:if="${q != null and !#strings.isEmpty(q)}" th:href="@{/admin/facility-reservations(from=${from}, status=${status})}"
+                   class="btn btn-sm btn-link text-muted">Xóa tìm kiếm</a>
             </form>
+            <div class="small text-muted mb-2" th:if="${q != null and !#strings.isEmpty(q)}"
+                 th:text="'Tìm thấy ' + ${pager.totalItems} + ' lịch khớp “' + ${q} + '”'"></div>
 
             <div th:if="${#lists.isEmpty(reservations)}" class="alert alert-info">Không có lịch nào.</div>
             <div class="bg-white p-4 rounded shadow-sm" th:unless="${#lists.isEmpty(reservations)}">

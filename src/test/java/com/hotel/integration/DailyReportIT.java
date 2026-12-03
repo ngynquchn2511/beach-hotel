@@ -35,7 +35,7 @@ class DailyReportIT extends ItFixtures {
     }
 
     @Test
-    void build_countsArrivalsNoShowsMoneyAndPending() {
+    void build_countsArrivalsNoShowsMoneyAndPending() throws Exception {
         LocalDate today = LocalDate.now();
         // Khach den hom nay da nhan phong + 1 khach den hom nay chua den (gio nhan 00:00 -> da qua gio)
         persistBooking(guest, room, BookingStatus.CHECKED_IN, 0, 2);
@@ -65,6 +65,13 @@ class DailyReportIT extends ItFixtures {
 
         String text = DailyReportService.text(r);
         assertThat(text).contains("BÁO CÁO CUỐI NGÀY").contains("Công suất").contains("Thực thu").contains("Đơn chờ xác nhận");
+
+        // Trang: khach qua gio chua den la bang gon (cuon trong khung), co ma don + so dien thoai bam goi
+        mockMvc.perform(get("/admin/reports/daily").with(as(persistUser(UserRole.STAFF, null))))
+                .andExpect(content().string(containsString("Quá giờ nhận phòng mà chưa đến")))
+                .andExpect(content().string(containsString("dr-late-scroll")))
+                .andExpect(content().string(containsString("#" + late.getCode())))
+                .andExpect(content().string(containsString("Đã đánh dấu không đến")));
     }
 
     @Test
