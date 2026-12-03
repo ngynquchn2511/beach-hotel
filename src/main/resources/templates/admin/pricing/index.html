@@ -100,6 +100,19 @@
                 </form>
             </div>
 
+            <div class="bg-white p-4 rounded shadow-sm mb-4" id="han-diem">
+                <h5 class="fw-bold mb-1">Hạn điểm thưởng</h5>
+                <p class="text-muted small mb-3">Điểm hết hạn khi khách không tích hoặc dùng điểm trong số ngày này. Mỗi lần tích / dùng điểm được gia hạn lại từ đầu.
+                    Khách thấy ngày hết hạn ở Tài khoản và lúc đặt phòng, được nhắc qua email trước 30 ngày.</p>
+                <form th:action="@{/admin/pricing/points-expiry}" method="post" class="d-flex gap-2 align-items-end flex-wrap">
+                    <div><label class="form-label small">Hết hạn sau (ngày)</label>
+                        <input type="number" name="pointsExpiryDays" class="form-control" min="0" max="1095" required style="width: 10rem;"
+                               th:value="${settings.effectivePointsExpiryDays}"></div>
+                    <button type="submit" class="btn btn-primary">Lưu hạn điểm</button>
+                    <div class="form-text w-100 mt-0">Thường dùng 365 ngày (12 tháng) hoặc 730 ngày. Từ 90 đến 1095 ngày; 0 = điểm không hết hạn.</div>
+                </form>
+            </div>
+
             <div class="bg-white p-4 rounded shadow-sm mb-4" id="ty-gia">
                 <h5 class="fw-bold mb-1">Tỷ giá USD</h5>
                 <p class="text-muted small mb-3">Dùng để hiện giá tham khảo "≈ US$" cho khách xem trang tiếng Anh. Khách vẫn thanh toán bằng VND.</p>

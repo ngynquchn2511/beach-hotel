@@ -73,6 +73,8 @@ public class CustomerSelfServiceController {
         model.addAttribute("pager", pager);
         model.addAttribute("transactions", pager.items());
         model.addAttribute("expectedPoints", expected);
+        model.addAttribute("pointsExpiry", loyaltyService.expiryOf(user));
+        model.addAttribute("pointsExpiryDays", loyaltyService.expiryDays());
         model.addAttribute("upcomingStays", upcoming.size());
         model.addAttribute("earnMultiplier", LoyaltyService.earnMultiplier(user.getCustomerType()));
         return "customer/self/points";

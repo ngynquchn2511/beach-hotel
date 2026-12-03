@@ -37,6 +37,22 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 04/12/2026 (rạng sáng) - Hạn điểm thưởng, khung "Còn phải thanh toán" khi đặt phòng, video demo cho đánh giá
+- **Hạn điểm thưởng** (chủ dự án: «có giới hạn số ngày không dùng điểm thì điểm sẽ hết hạn»): điểm hết hạn khi khách **không tích hoặc dùng điểm** trong N ngày
+  (mặc định 365, quản trị chỉnh ở Giá & đặt cọc → «Hạn điểm thưởng», 90-1095 ngày, 0 = không hết hạn; cột `pricing_settings.points_expiry_days`).
+  Tích / dùng / hoàn / thưởng đánh giá đều gia hạn lại; hết hạn và quản trị thu hồi thì không. `LoyaltyService.expiryOf / expireDue / holdersExpiringOn`,
+  loại giao dịch mới `EXPIRE` («Điểm hết hạn»). `PointsExpiryScheduler`: chạy lúc khởi động + 00:20 hằng ngày; 09:00 gửi email nhắc khách có điểm hết hạn sau 30 ngày
+  (tắt bằng `app.loyalty.expiry-job.enabled=false`, test đã tắt). Khách thấy «Hết hạn ngày dd/MM/yyyy» ở Tài khoản, Điểm thưởng của tôi và lúc đặt phòng (còn ≤ 30 ngày thì tô vàng, nhắc dùng điểm).
+  Migration `sql/2026-12-04_han-diem-thuong.sql` (thêm `EXPIRE` vào ENUM) - **đã áp DB dev**; lần chạy đầu hết hạn điểm của 2.364 khách demo lâu không quay lại.
+- **Trang xác nhận đặt phòng thiết kế lại** (chủ dự án: «ấn dùng điểm hoặc mã giảm giá thì hiện số tiền còn phải thanh toán trước khi sang trang thanh toán»): 2 cột,
+  bên phải khung **Tóm tắt thanh toán** dính khi cuộn: tiền phòng, từng khoản giảm (mã, khuyến mãi, giá thành viên, giá không hoàn tiền, điểm, thẻ quà tặng),
+  **Còn phải thanh toán**, «Bạn tiết kiệm …», đặt cọc ngay / thanh toán tại resort, nút «Đặt phòng · cọc X». Ô «Ưu đãi & thanh toán»: mã + thẻ quà tặng có nút Áp dụng,
+  điểm có thanh kéo + chip Không dùng / 50% / Dùng tối đa. Mỗi thay đổi gọi `GET /customer/bookings/quote` (JSON) → `BookingService.quote` tính **cùng thứ tự** với lúc tạo đơn
+  (test kiểm tổng báo giá = tổng đơn thật). Mã / điểm sai báo đỏ ngay dưới ô. Điện thoại: thanh dưới cùng cố định có tổng tiền + nút Đặt ngay. Test `PointsExpiryQuoteIT`.
+- **Video demo cho đánh giá** (chủ dự án: «kiếm thêm mấy cái video cho vào database phần bình luận»): 5 video ngắn (sóng biển, hoàng hôn, vịnh Hạ Long, bến thuyền; ~16 MB,
+  giấy phép CC từ Wikimedia Commons, ghi nguồn ở `static/page-images/videos/NGUON.txt`). Đã gắn 61 video vào đánh giá 4-5 sao gần đây trong DB dev;
+  `ReviewMediaDemoSeeder` cũng tự thêm video (~1/13 đánh giá tốt có bình luận) khi tạo lại DB.
+
 ### 04/12/2026 (đêm) - Dữ liệu demo "resort làm ăn tốt", trang Chi phí thiết kế lại, bộ chọn kỳ cho các trang còn lại
 - **Tạo lại DB dev** (chủ dự án yêu cầu, giữ tài khoản `@gmail.com`: `ngqhoan214@gmail.com` quản trị, `hoanquoc2511@gmail.com` khách); khôi phục thêm 3 tài khoản test `test.letan` / `test.ketoan` / `test.buongphong` `@hotel.com` (mật khẩu `Test@123`) từ bản sao lưu.
   Bản sao lưu trước khi xóa: `D:\CongNgheJavaackup-dbeach_hotel_truoc-tao-lai_2026-12-04.sql`. Script làm lại: `bash scripts/tao-lai-db-demo.sh` (~7 phút, tắt app 8080 trước, sao lưu trước).

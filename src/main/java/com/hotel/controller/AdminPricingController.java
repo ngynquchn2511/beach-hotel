@@ -206,6 +206,19 @@ public class AdminPricingController {
         return "redirect:/admin/pricing#gia-thanh-vien";
     }
 
+    @PostMapping("/points-expiry")
+    public String pointsExpiry(@RequestParam(required = false) Integer pointsExpiryDays, RedirectAttributes redirectAttributes) {
+        try {
+            pricingService.updatePointsExpiryDays(pointsExpiryDays);
+            redirectAttributes.addFlashAttribute("successMessage", pointsExpiryDays != null && pointsExpiryDays == 0
+                    ? "Đã tắt hạn điểm: điểm thưởng không hết hạn"
+                    : "Điểm thưởng hết hạn sau " + pointsExpiryDays + " ngày không tích / dùng điểm. Khách được nhắc qua email trước 30 ngày.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/pricing#han-diem";
+    }
+
     @PostMapping("/usd-rate")
     public String updateUsdRate(@RequestParam(required = false) Integer usdRate, RedirectAttributes redirectAttributes) {
         try {

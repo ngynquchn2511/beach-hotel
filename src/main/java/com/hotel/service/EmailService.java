@@ -687,6 +687,18 @@ public class EmailService {
         });
     }
 
+    // Nhac khach diem thuong sap het han (LoyaltyService.REMIND_DAYS_BEFORE ngay truoc), kem link dat phong de dung diem
+    public void sendPointsExpiring(User user, int points, java.time.LocalDate expiryDate, int expiryDays) {
+        String date = expiryDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        String value = String.format("%,d", (long) points * LoyaltyService.VND_PER_REDEEMED_POINT).replace(',', '.');
+        sendAccountMail(user, baseUrl + "/customer/rooms",
+                "Sóng Xanh Resort - " + points + " điểm thưởng của bạn sắp hết hạn",
+                "Bạn đang có " + points + " điểm thưởng (trị giá " + value + "đ khi đặt phòng). Số điểm này sẽ hết hạn vào ngày "
+                        + date + " vì đã gần " + expiryDays + " ngày bạn chưa tích hoặc dùng điểm.\n"
+                        + "Đặt phòng và dùng điểm trước ngày này, hoặc tích thêm điểm khi lưu trú, để giữ lại toàn bộ số điểm:",
+                "Mỗi lần tích hoặc dùng điểm, hạn điểm được gia hạn thêm " + expiryDays + " ngày.");
+    }
+
     // Gui hoa don thanh toan (HTML) sau khi check-out. Tra ve true neu gui thanh cong.
     // Gui that bai chi ghi log, khong lam hong luong check-out.
     public boolean sendInvoice(Booking booking, Payment payment, List<BookingCharge> charges) {

@@ -326,6 +326,108 @@ public class BookingService {
                 discountCodeStr, guestName, guestPhone, guestEmail, pointsToUse, giftCode, null, member, null, nonRefundable);
     }
 
+    // ===== Bao gia truoc khi dat (trang xac nhan cap nhat ngay khi khach nhap ma / diem / the qua tang) =====
+    // Cung thu tu tru tien voi placeOnline: ma giam gia (tren tien phong + combo) -> khuyen mai -> gia thanh vien
+    // -> gia khong hoan tien -> diem thuong -> the qua tang. Ma / diem / the sai thi bo qua dong do va tra loi kem theo.
+    public record Quote(BigDecimal roomAmount, BigDecimal comboAmount,
+                        String code, BigDecimal codeAmount, BusinessException codeError,
+                        PromotionService.Applied promotion, int memberPercent, BigDecimal memberAmount,
+                        int nonRefPercent, BigDecimal nonRefAmount,
+                        int maxPoints, int pointsUsed, BigDecimal pointsAmount, BusinessException pointsError,
+                        String giftCode, BigDecimal giftAmount, BusinessException giftError,
+                        BigDecimal total, BigDecimal deposit, BigDecimal payLater) {
+
+        public BigDecimal savings() {
+            BigDecimal promo = promotion != null ? promotion.amount() : BigDecimal.ZERO;
+            return codeAmount.add(promo).add(memberAmount).add(nonRefAmount).add(pointsAmount).add(giftAmount);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public Quote quote(User customer, Long roomId, LocalDate checkIn, LocalDate checkOut, Long comboId,
+                       String code, int points, String giftCode, boolean nonRefundable) {
+        Room room = roomRepository.findById(roomId).orElseThrow(() -> BusinessException.of("err.roomNotFound"));
+        if (checkIn == null || checkOut == null || !checkOut.isAfter(checkIn)) {
+            throw BusinessException.of("err.checkOutAfterCheckIn");
+        }
+        BigDecimal roomAmount = pricingService.roomAmount(room.getPrice(), checkIn, checkOut);
+        BigDecimal comboAmount = comboId == null ? BigDecimal.ZERO
+                : comboRepository.findById(comboId).map(Combo::getPrice).orElse(BigDecimal.ZERO);
+        BigDecimal total = roomAmount.add(comboAmount);
+
+        String normalizedCode = code == null || code.isBlank() ? null : code.trim().toUpperCase();
+        BigDecimal codeAmount = BigDecimal.ZERO;
+        BusinessException codeError = null;
+        if (normalizedCode != null) {
+            try {
+                CustomerType type = customer != null ? customer.getCustomerType() : CustomerType.NEW;
+                codeAmount = discountCodeService.validateAndCalculateDiscount(normalizedCode, type, total);
+                if (customer != null && hasUsedDiscountCode(customer.getId(), normalizedCode)) {
+                    throw BusinessException.of("err.discountUsed");
+                }
+                codeAmount = codeAmount.min(total);
+                total = total.subtract(codeAmount);
+            } catch (BusinessException ex) {
+                codeAmount = BigDecimal.ZERO;
+                codeError = ex;
+            }
+        }
+
+        PromotionService.Applied promotion = promotionService.best(roomAmount, checkIn, checkOut, LocalDate.now()).orElse(null);
+        BigDecimal promoAmount = promotion != null ? promotion.amount() : BigDecimal.ZERO;
+        total = total.subtract(promoAmount).max(BigDecimal.ZERO);
+
+        int memberPercent = customer != null ? pricingService.memberDiscountPercent(customer) : 0;
+        BigDecimal memberAmount = BigDecimal.ZERO;
+        if (memberPercent > 0) {
+            memberAmount = PricingService.memberDiscountAmount(roomAmount.subtract(promoAmount), memberPercent);
+            total = total.subtract(memberAmount).max(BigDecimal.ZERO);
+        }
+
+        int nonRefPercent = 0;
+        BigDecimal nonRefAmount = BigDecimal.ZERO;
+        if (nonRefundable && pricingService.getSettings().getEffectiveNonRefundablePercent() > 0) {
+            nonRefPercent = pricingService.getSettings().getEffectiveNonRefundablePercent();
+            nonRefAmount = PricingService.memberDiscountAmount(roomAmount.subtract(promoAmount).subtract(memberAmount).max(BigDecimal.ZERO), nonRefPercent);
+            total = total.subtract(nonRefAmount).max(BigDecimal.ZERO);
+        }
+
+        int maxPoints = 0;
+        int pointsUsed = 0;
+        BigDecimal pointsAmount = BigDecimal.ZERO;
+        BusinessException pointsError = null;
+        if (customer != null) {
+            User fresh = userRepositoryForNotes != null ? userRepositoryForNotes.findById(customer.getId()).orElse(customer) : customer;
+            maxPoints = LoyaltyService.maxRedeemable(fresh, total);
+            if (points > 0) {
+                try {
+                    pointsAmount = loyaltyService.redeemDiscount(fresh, points, total);
+                    pointsUsed = points;
+                    total = total.subtract(pointsAmount).max(BigDecimal.ZERO);
+                } catch (BusinessException ex) {
+                    pointsError = ex;
+                }
+            }
+        }
+
+        String normalizedGift = giftCode == null || giftCode.isBlank() ? null : giftCode.trim().toUpperCase();
+        BigDecimal giftAmount = BigDecimal.ZERO;
+        BusinessException giftError = null;
+        if (normalizedGift != null) {
+            try {
+                giftAmount = giftVoucherService.quote(normalizedGift, total);
+                total = total.subtract(giftAmount).max(BigDecimal.ZERO);
+            } catch (BusinessException ex) {
+                giftError = ex;
+            }
+        }
+
+        BigDecimal deposit = nonRefPercent > 0 ? total.setScale(0, java.math.RoundingMode.HALF_UP) : pricingService.depositFor(total);
+        return new Quote(roomAmount, comboAmount, normalizedCode, codeAmount, codeError, promotion, memberPercent, memberAmount,
+                nonRefPercent, nonRefAmount, maxPoints, pointsUsed, pointsAmount, pointsError, normalizedGift, giftAmount, giftError,
+                total, deposit, total.subtract(deposit).max(BigDecimal.ZERO));
+    }
+
     // group != null: 1 phong trong nhom dat nhieu phong (khong gui email tung don - gui 1 email tong hop)
     // budget != null: ma giam gia / diem / the qua tang dung chung cho ca doan, chia dan cho tung phong
     private Booking placeOnline(User customer, Long roomId, LocalDate checkInDate, LocalDate checkOutDate,

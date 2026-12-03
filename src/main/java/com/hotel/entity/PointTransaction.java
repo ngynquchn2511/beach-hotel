@@ -31,7 +31,9 @@ public class PointTransaction {
         // Thuong viet danh gia (them anh / video duoc nhieu hon)
         REVIEW,
         // Quan tri an danh gia (spam / khong phu hop) -> thu hoi diem thuong
-        REVOKE;
+        REVOKE,
+        // Khong phat sinh tich / dung diem qua so ngay quy dinh -> het han toan bo so du
+        EXPIRE;
 
         public String getVietnameseLabel() {
             return switch (this) {
@@ -40,6 +42,7 @@ public class PointTransaction {
                 case REFUND -> "Hoàn điểm";
                 case REVIEW -> "Thưởng đánh giá";
                 case REVOKE -> "Thu hồi thưởng đánh giá";
+                case EXPIRE -> "Điểm hết hạn";
             };
         }
     }

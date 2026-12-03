@@ -248,6 +248,21 @@ public class PricingService {
         return settingsRepository.save(settings);
     }
 
+    public static final int MIN_POINTS_EXPIRY_DAYS = 90;
+    public static final int MAX_POINTS_EXPIRY_DAYS = 1095;
+
+    // So ngay khong tich / dung diem thi diem het han (0 = khong het han)
+    @Transactional
+    public PricingSettings updatePointsExpiryDays(Integer days) {
+        if (days == null || days < 0 || (days > 0 && days < MIN_POINTS_EXPIRY_DAYS) || days > MAX_POINTS_EXPIRY_DAYS) {
+            throw new BusinessException("Hạn điểm từ " + MIN_POINTS_EXPIRY_DAYS + " đến " + MAX_POINTS_EXPIRY_DAYS
+                    + " ngày (0 = không hết hạn)");
+        }
+        PricingSettings settings = getSettings();
+        settings.setPointsExpiryDays(days);
+        return settingsRepository.save(settings);
+    }
+
     // Ty gia USD (chi de hien gia tham khao cho khach nuoc ngoai, khach van tra bang VND)
     @Transactional
     public PricingSettings updateUsdRate(Integer usdRate) {

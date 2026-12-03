@@ -100,6 +100,16 @@ public class PricingSettings {
                 ? nonRefundablePercent : 0;
     }
 
+    // Diem thuong het han sau N ngay khong tich / dung diem (null = mac dinh 365, 0 = khong bao gio het han)
+    public static final int DEFAULT_POINTS_EXPIRY_DAYS = 365;
+
+    @Column(name = "points_expiry_days")
+    private Integer pointsExpiryDays;
+
+    public int getEffectivePointsExpiryDays() {
+        return pointsExpiryDays != null ? pointsExpiryDays : DEFAULT_POINTS_EXPIRY_DAYS;
+    }
+
     public int getEffectiveUsdRate() {
         return usdRate != null && usdRate > 0 ? usdRate : DEFAULT_USD_RATE;
     }

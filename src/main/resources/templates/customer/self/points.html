@@ -27,6 +27,13 @@
             <div class="fs-3 fw-bold text-primary" th:text="${account.pointsBalance}">0</div>
         </div>
         <div class="small text-muted" th:text="#{points.rule(${earnMultiplier})}"></div>
+                    <div class="small mt-1" th:if="${pointsExpiry != null and pointsExpiry.date != null}"
+                         th:classappend="${pointsExpiry.soon()} ? 'fw-semibold text-warning-emphasis' : 'text-muted'">
+                        <i class="bi bi-hourglass-split me-1"></i><span th:text="#{points.expiresOn(${#temporals.format(pointsExpiry.date, 'dd/MM/yyyy')})}"></span>
+                        <span th:if="${pointsExpiry.soon()}" th:text="'· ' + #{points.daysLeft(${pointsExpiry.daysLeft})}"></span>
+                    </div>
+                    <div class="small text-muted" th:if="${pointsExpiryDays != null}"
+                         th:text="${pointsExpiryDays > 0} ? #{points.expiryRule(${pointsExpiryDays})} : #{points.noExpiry}"></div>
         <div class="small text-success mt-2" th:if="${expectedPoints > 0}"
              th:text="#{self.points.upcoming(${expectedPoints}, ${upcomingStays})}"></div>
     </div>

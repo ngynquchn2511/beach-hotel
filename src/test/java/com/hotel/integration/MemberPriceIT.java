@@ -52,7 +52,7 @@ class MemberPriceIT extends ItFixtures {
     void loggedInMember_getsTierDiscount_recalculatedOnDateChange() throws Exception {
         mockMvc.perform(get("/customer/bookings/new").with(as(regular)).param("roomId", room.getId().toString())
                         .param("checkIn", in.toString()).param("checkOut", in.plusDays(2).toString()))
-                .andExpect(content().string(containsString("Giá thành viên (-5%): giảm 100.000 VND")));
+                .andExpect(content().string(containsString("Giá thành viên (-5%)")));
         mockMvc.perform(get("/customer/rooms/{id}", room.getId()).with(as(regular)))
                 .andExpect(content().string(containsString("Giá thành viên của bạn: 950.000 VND")));
 

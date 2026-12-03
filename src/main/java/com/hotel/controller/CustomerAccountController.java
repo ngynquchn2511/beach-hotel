@@ -49,6 +49,8 @@ public class CustomerAccountController {
         }
         model.addAttribute("account", user);
         model.addAttribute("pointHistory", loyaltyService.history(user.getId(), 10));
+        model.addAttribute("pointsExpiry", loyaltyService.expiryOf(user));
+        model.addAttribute("pointsExpiryDays", loyaltyService.expiryDays());
         model.addAttribute("earnMultiplier", LoyaltyService.earnMultiplier(user.getCustomerType()));
         model.addAttribute("bookingCount", bookingService.findAllForCustomer(user.getId()).size());
         // Khach than thiet: so lan luu tru hoan tat va hang tiep theo

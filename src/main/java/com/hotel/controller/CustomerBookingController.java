@@ -80,6 +80,13 @@ public class CustomerBookingController {
 
     private com.hotel.service.SpaPackageService spaPackageService;
 
+    private LoyaltyService loyaltyService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLoyaltyService(LoyaltyService loyaltyService) {
+        this.loyaltyService = loyaltyService;
+    }
+
     private com.hotel.service.UpgradeService upgradeService;
 
     private com.hotel.service.BookingMessageService messageService;
@@ -218,6 +225,7 @@ public class CustomerBookingController {
         }
         model.addAttribute("bookingConfirmRequest", request);
         addPointsModel(model, userDetails);
+        addQuoteModel(model, userDetails, roomId, checkIn, checkOut, comboId, request);
 
         return "customer/booking-confirm";
     }
@@ -240,6 +248,7 @@ public class CustomerBookingController {
         if (bindingResult.hasErrors()) {
             rebuildModel(model, roomId, checkIn, checkOut, guests, comboId);
             addPointsModel(model, userDetails);
+            addQuoteModel(model, userDetails, roomId, checkIn, checkOut, comboId, request);
             return "customer/booking-confirm";
         }
 
@@ -271,7 +280,102 @@ public class CustomerBookingController {
             model.addAttribute("errorMessage", userMessages.of(ex));
             rebuildModel(model, roomId, checkIn, checkOut, guests, comboId);
             addPointsModel(model, userDetails);
+            addQuoteModel(model, userDetails, roomId, checkIn, checkOut, comboId, request);
             return "customer/booking-confirm";
+        }
+    }
+
+    // Bao gia tuc thi cho trang xac nhan: khach nhap ma / diem / the qua tang / chon loai gia -> so tien con phai tra
+    @GetMapping("/quote")
+    @ResponseBody
+    public QuoteView quote(@RequestParam Long roomId, @RequestParam LocalDate checkIn, @RequestParam LocalDate checkOut,
+                           @RequestParam(required = false) Long comboId, @RequestParam(required = false) String code,
+                           @RequestParam(required = false) Integer points, @RequestParam(required = false) String gift,
+                           @RequestParam(defaultValue = "false") boolean nonRefundable,
+                           @AuthenticationPrincipal CustomUserDetails userDetails) {
+        User customer = userDetails != null ? customerManagementService.findById(userDetails.getUser().getId()) : null;
+        return quoteView(bookingService.quote(customer, roomId, checkIn, checkOut, comboId, code,
+                points == null ? 0 : Math.max(0, points), gift, nonRefundable), ChronoUnit.DAYS.between(checkIn, checkOut));
+    }
+
+    // 1 dong trong khung tom tat: minus = khoan giam (hien mau xanh, dau tru)
+    public record QuoteRow(String label, String amount, boolean minus) {
+    }
+
+    public record QuoteField(boolean ok, String message) {
+    }
+
+    public record QuoteView(List<QuoteRow> rows, String total, long totalValue, String savings,
+                            String deposit, String depositLabel, String later, String submitLabel,
+                            QuoteField code, QuoteField points, QuoteField gift, int maxPoints) {
+    }
+
+    private QuoteView quoteView(BookingService.Quote q, long nights) {
+        List<QuoteRow> rows = new ArrayList<>();
+        rows.add(new QuoteRow(userMessages.get("quote.room", nights), money(q.roomAmount()), false));
+        if (q.comboAmount().signum() > 0) {
+            rows.add(new QuoteRow(userMessages.get("quote.combo"), money(q.comboAmount()), false));
+        }
+        if (q.codeAmount().signum() > 0) {
+            rows.add(new QuoteRow(userMessages.get("quote.code", q.code()), money(q.codeAmount()), true));
+        }
+        if (q.promotion() != null && q.promotion().amount().signum() > 0) {
+            String name = "en".equals(org.springframework.context.i18n.LocaleContextHolder.getLocale().getLanguage())
+                    && q.promotion().nameEn() != null ? q.promotion().nameEn() : q.promotion().name();
+            rows.add(new QuoteRow(userMessages.get("quote.promo", name, q.promotion().percent()), money(q.promotion().amount()), true));
+        }
+        if (q.memberAmount().signum() > 0) {
+            rows.add(new QuoteRow(userMessages.get("quote.member", q.memberPercent()), money(q.memberAmount()), true));
+        }
+        if (q.nonRefAmount().signum() > 0) {
+            rows.add(new QuoteRow(userMessages.get("quote.nonRef", q.nonRefPercent()), money(q.nonRefAmount()), true));
+        }
+        if (q.pointsAmount().signum() > 0) {
+            rows.add(new QuoteRow(userMessages.get("quote.points", q.pointsUsed()), money(q.pointsAmount()), true));
+        }
+        if (q.giftAmount().signum() > 0) {
+            rows.add(new QuoteRow(userMessages.get("quote.gift", q.giftCode()), money(q.giftAmount()), true));
+        }
+        boolean prepayAll = q.nonRefPercent() > 0;
+        String depositLabel = q.deposit().signum() <= 0 ? userMessages.get("quote.noDeposit")
+                : prepayAll ? userMessages.get("quote.prepayAll")
+                : userMessages.get("quote.deposit", pricingService.getSettings().getDepositPercent());
+        String submit = q.deposit().signum() > 0 ? userMessages.get("quote.submitDeposit", money(q.deposit()))
+                : userMessages.get("confirm.submit");
+        QuoteField code = q.code() == null ? null : q.codeError() != null ? new QuoteField(false, userMessages.of(q.codeError()))
+                : new QuoteField(true, userMessages.get("quote.codeOk", money(q.codeAmount())));
+        QuoteField points = q.pointsError() != null ? new QuoteField(false, userMessages.of(q.pointsError()))
+                : q.pointsUsed() > 0 ? new QuoteField(true, userMessages.get("quote.pointsOk", q.pointsUsed(), money(q.pointsAmount()))) : null;
+        QuoteField gift = q.giftCode() == null ? null : q.giftError() != null ? new QuoteField(false, userMessages.of(q.giftError()))
+                : new QuoteField(true, userMessages.get("quote.giftOk", money(q.giftAmount())));
+        BigDecimal saved = q.savings();
+        return new QuoteView(rows, money(q.total()), q.total().longValue(),
+                saved.signum() > 0 ? userMessages.get("quote.saved", money(saved)) : null,
+                money(q.deposit()), depositLabel, q.payLater().signum() > 0 ? money(q.payLater()) : null, submit,
+                code, points, gift, q.maxPoints());
+    }
+
+    private static String money(BigDecimal v) {
+        return String.format("%,d", v.setScale(0, java.math.RoundingMode.HALF_UP).longValue()).replace(',', '.') + "đ";
+    }
+
+    private void addQuoteModel(Model model, CustomUserDetails userDetails, Long roomId, LocalDate checkIn, LocalDate checkOut,
+                               Long comboId, BookingConfirmRequest request) {
+        if (!checkOut.isAfter(checkIn)) {
+            return;
+        }
+        User customer = userDetails != null ? customerManagementService.findById(userDetails.getUser().getId()) : null;
+        int points = request.getPointsToUse() != null ? Math.max(0, request.getPointsToUse()) : 0;
+        try {
+            model.addAttribute("quote", quoteView(bookingService.quote(customer, roomId, checkIn, checkOut, comboId,
+                    request.getDiscountCode(), points, request.getGiftCode(), Boolean.TRUE.equals(request.getNonRefundable())),
+                    ChronoUnit.DAYS.between(checkIn, checkOut)));
+        } catch (BusinessException ex) {
+            // Phong / ngay sai: trang van hien loi o tren, khong co khung tom tat
+        }
+        if (customer != null) {
+            model.addAttribute("pointsExpiry", loyaltyService.expiryOf(customer));
+            model.addAttribute("pointsExpiryDays", loyaltyService.expiryDays());
         }
     }
 

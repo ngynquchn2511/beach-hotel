@@ -1,0 +1,6 @@
+# Video demo cho danh gia (DemoDataSeeder / ReviewMediaDemoSeeder). Nguon Wikimedia Commons, giay phep ghi ben duoi.
+song-bien-1.webm: CC BY-SA 4.0, Jan Kranendonk (https://www.jankranendonk.nl), https://commons.wikimedia.org/wiki/File:Waves_at_Hikkaduwa_beach,_Sri_Lanka.webm
+song-bien-2.webm: CC BY 3.0, Alexander Grebenkov, https://commons.wikimedia.org/wiki/File:Ocean_waves_at_L%C3%A6kjavik_beach,_Iceland.webm
+hoang-hon-bien.webm: CC BY 4.0, Igor da Bari, https://commons.wikimedia.org/wiki/File:Sunset_at_the_sea_of_Azov.webm
+vinh-ha-long.webm: CC BY-SA 4.0, RG72, https://commons.wikimedia.org/wiki/File:Kaverno_en_Halongo.webm
+ben-thuyen.webm: CC BY-SA 4.0, Susanne Ogolla, https://commons.wikimedia.org/wiki/File:Mtwapa_-_The_Moorings.webm

@@ -8,12 +8,59 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link th:href="@{/css/eaut-theme.css}" rel="stylesheet">
+    <style>
+        /* Tom tat thanh toan (dinh ben phai khi cuon) + o uu dai */
+        .cf-sum { background: var(--paper); border: var(--line); border-radius: 18px; box-shadow: var(--pop); padding: 22px 22px 18px; position: sticky; top: 90px; }
+        .cf-sum h2 { font-family: var(--display); font-size: 1.35rem; margin: 0 0 2px; color: var(--ink); }
+        .cf-stay { color: var(--ink-soft); font-size: .88rem; padding-bottom: 12px; border-bottom: 1px dashed #c6d9e8; }
+        .cf-rows { list-style: none; padding: 10px 0; margin: 0; border-bottom: 1px dashed #c6d9e8; }
+        .cf-rows li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: .93rem; color: var(--ink); }
+        .cf-rows li .v { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+        .cf-rows li.minus { color: #178a52; }
+        .cf-rows li.minus .v::before { content: "\2212\00a0"; }
+        .cf-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; }
+        .cf-total span { font-weight: 700; color: var(--ink); }
+        .cf-total b { font-family: var(--display); font-size: 1.9rem; color: var(--ink); font-variant-numeric: tabular-nums; transition: color .3s; }
+        .cf-total b.flash { color: var(--baby-deep); }
+        .cf-save { display: inline-block; margin-top: 4px; background: #e3f6ec; color: #136c41; border-radius: 99px; padding: 2px 10px; font-size: .8rem; font-weight: 700; }
+        .cf-split { margin: 14px 0; background: var(--baby-soft); border-radius: 12px; padding: 10px 14px; font-size: .9rem; }
+        .cf-split div { display: flex; justify-content: space-between; padding: 3px 0; }
+        .cf-split .now { font-weight: 700; color: var(--ink); }
+        .cf-split .later { color: var(--ink-soft); }
+        .cf-note { font-size: .78rem; color: var(--ink-soft); margin: 10px 0 0; }
+        .cf-sum.busy .cf-total b, .cf-sum.busy .cf-rows { opacity: .55; transition: opacity .15s; }
+        .cf-offers { border: 1.5px solid #c6d9e8; border-radius: 14px; padding: 16px; margin-bottom: 1rem; }
+        .cf-offers h6 { font-weight: 800; color: var(--ink); margin-bottom: 12px; }
+        .cf-field + .cf-field { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #d6e4ef; }
+        .cf-msg { font-size: .82rem; margin-top: 4px; min-height: 1em; }
+        .cf-msg.ok { color: #178a52; } .cf-msg.bad { color: #c0392b; }
+        .cf-pts-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .cf-pts-bal { font-weight: 800; color: var(--ink); }
+        .cf-exp { font-size: .76rem; border-radius: 99px; padding: 2px 9px; background: #eef4f9; color: var(--ink-soft); white-space: nowrap; }
+        .cf-exp.soon { background: #fff3d6; color: #8a5a00; font-weight: 700; }
+        .cf-range { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 99px; outline: none;
+                    background: linear-gradient(90deg, var(--baby-deep) var(--p, 0%), #dbe8f2 var(--p, 0%)); }
+        .cf-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+                    border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--baby); cursor: pointer; }
+        .cf-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); cursor: pointer; }
+        .cf-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+        .cf-chips button { border: 1.5px solid #c6d9e8; background: #fff; border-radius: 99px; padding: 2px 12px; font-size: .8rem; font-weight: 600; color: var(--ink); }
+        .cf-chips button:hover, .cf-chips button.on { border-color: var(--ink); background: var(--baby-soft); }
+        .cf-bar { display: none; }
+        @media (max-width: 991.98px) {
+            .cf-sum { position: static; }
+            .cf-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; background: #fff; border-top: var(--line);
+                      padding: 10px 16px; align-items: center; justify-content: space-between; gap: 12px; }
+            .cf-bar b { font-family: var(--display); font-size: 1.25rem; color: var(--ink); }
+            body.eaut { padding-bottom: 76px; }
+        }
+    </style>
 </head>
 <body class="eaut" th:style="'--page-bg: url(' + @{/page-images/xacnhandatphong.jpg} + ')'">
 
 <div th:replace="~{fragments/header :: header}"></div>
 
-<main class="container py-5 flex-grow-1" style="max-width: 720px;">
+<main class="container py-5 flex-grow-1" style="max-width: 1140px;">
     <div class="eaut-head">
         <div class="eyebrow" th:text="#{confirm.eyebrow}">Bước cuối cùng</div>
         <h1 th:utext="#{confirm.heading}">Xác nhận <span class="gradient-text">đặt phòng</span></h1>
@@ -35,6 +82,8 @@
               th:text="#{confirm.latest(${#temporals.format(checkOut, 'dd/MM')}, ${#temporals.format(availability.latestCheckOut, 'HH:mm')})}"></span>
     </div>
 
+    <div class="row g-4 align-items-start">
+    <div class="col-lg-7">
     <div class="bg-white p-4 rounded shadow-sm mb-4 ticket">
         <h5 class="fw-bold" th:text="#{confirm.roomLine(${room.roomNumber}, ${room.roomType.localizedName})}"></h5>
         <p class="mb-1"><span th:text="#{detail.checkIn}">Ngày nhận phòng:</span> <span th:text="${#temporals.format(checkIn, 'dd/MM/yyyy')}"></span></p>
@@ -54,9 +103,9 @@
             </tbody>
         </table>
         <p class="mb-1 fw-bold"><span th:text="#{detail.roomAmount}">Tiền phòng:</span> <span th:text="${#numbers.formatDecimal(roomAmount, 1, 'POINT', 0, 'COMMA')} + ' VND'"></span> <th:block th:replace="~{fragments/usd :: approx(${roomAmount})}"></th:block></p>
-        <p class="mb-1 text-success" th:if="${promotion != null}"
+        <p class="mb-1 text-success" th:if="${quote == null and promotion != null}"
            th:text="#{promo.line(${promotion.nameEn != null and #locale.language == 'en' ? promotion.nameEn : promotion.name}, ${promotion.percent}, ${#numbers.formatDecimal(promotion.amount, 1, 'POINT', 0, 'COMMA')})}"></p>
-        <p class="mb-1 text-success" th:if="${memberPercent != null}"
+        <p class="mb-1 text-success" th:if="${quote == null and memberPercent != null}"
            th:text="#{member.line(${memberPercent}, ${#numbers.formatDecimal(memberAmount, 1, 'POINT', 0, 'COMMA')})}"></p>
         <p class="mb-1 small" th:if="${memberMaxPercent != null}">
             <i class="bi bi-person-check me-1"></i><span th:text="#{member.loginHint(${memberMaxPercent})}"></span>
@@ -66,13 +115,14 @@
 
         <div class="alert alert-warning small mt-3 mb-0" th:if="${estimatedDeposit != null and estimatedDeposit.signum() > 0}">
             <i class="bi bi-shield-check me-1"></i>
-            <span th:utext="#{confirm.deposit(${depositPercent}, ${#numbers.formatDecimal(estimatedDeposit, 1, 'POINT', 0, 'COMMA')}, ${depositDeadlineHours})}"></span>
+            <span th:if="${quote == null}" th:utext="#{confirm.deposit(${depositPercent}, ${#numbers.formatDecimal(estimatedDeposit, 1, 'POINT', 0, 'COMMA')}, ${depositDeadlineHours})}"></span>
+            <span th:if="${quote != null}" th:utext="#{quote.depositPolicy(${depositPercent}, ${depositDeadlineHours})}"></span>
             <div class="mt-1" th:utext="#{refund.policy(${refundPolicy.refundFullHours}, ${refundPolicy.refundPartialHours}, ${refundPolicy.refundPartialPercent})}"></div>
         </div>
     </div>
 
     <div class="bg-white p-4 rounded shadow-sm">
-        <form th:action="@{/customer/bookings/new}" th:object="${bookingConfirmRequest}" method="post">
+        <form th:action="@{/customer/bookings/new}" th:object="${bookingConfirmRequest}" method="post" id="bookingForm">
             <input type="hidden" name="roomId" th:value="${room.id}">
             <input type="hidden" name="checkIn" th:value="${checkIn}">
             <input type="hidden" name="checkOut" th:value="${checkOut}">
@@ -149,37 +199,69 @@
                 <div class="small text-muted mt-1" th:text="#{nonRef.terms}"></div>
             </div>
 
-            <div class="mb-3">
-                <label class="form-label" th:text="#{confirm.discount}">Mã giảm giá (nếu có)</label>
-                <div class="d-flex gap-2">
-                    <input type="text" th:field="*{discountCode}" id="discountCodeInput" class="form-control" th:placeholder="#{confirm.discountPlaceholder}">
-                    <button type="button" id="checkDiscountBtn" class="btn btn-outline-primary text-nowrap" th:text="#{confirm.checkCode}">Kiểm tra mã</button>
-                </div>
-                <div id="discountCheckResult" class="small mt-1"></div>
-            </div>
+            <!-- Uu dai: ma giam gia, the qua tang, diem thuong - khung tom tat ben phai tinh lai ngay khi khach ap dung -->
+            <section class="cf-offers" id="uu-dai">
+                <h6><i class="bi bi-tags me-1"></i><span th:text="#{quote.offers}">Ưu đãi & thanh toán</span></h6>
 
-            <!-- The qua tang: tru vao tien don, so du con lai dung tiep -->
-            <div class="mb-3">
-                <label class="form-label" for="giftCode" th:text="#{gv.useLabel}">Thẻ quà tặng (nếu có)</label>
-                <input type="text" th:field="*{giftCode}" id="giftCode" class="form-control text-uppercase" maxlength="20" placeholder="QT-XXXX-XXXX">
-            </div>
-
-            <!-- Diem thuong: 1 diem = 1.000d, toi da 50% tien don (kiem tra lai khi bam dat) -->
-            <div class="mb-3" th:if="${pointsBalance != null}">
-                <label class="form-label" for="pointsToUse" th:text="#{points.use}">Dùng điểm thưởng</label>
-                <div th:if="${maxPoints > 0}">
+                <div class="cf-field">
+                    <label class="form-label small fw-semibold mb-1" for="discountCodeInput" th:text="#{confirm.discount}">Mã giảm giá (nếu có)</label>
                     <div class="input-group">
-                        <input type="number" th:field="*{pointsToUse}" id="pointsToUse" class="form-control"
-                               th:min="${minRedeemPoints}" th:max="${maxPoints}" step="1" placeholder="0">
-                        <button type="button" class="btn btn-outline-primary" id="useMaxPoints"
-                                th:attr="data-max=${maxPoints}" th:text="#{points.useMax(${maxPoints})}">Dùng tối đa</button>
+                        <input type="text" th:field="*{discountCode}" id="discountCodeInput" class="form-control text-uppercase" autocomplete="off"
+                               th:placeholder="#{confirm.discountPlaceholder}">
+                        <button type="button" id="checkDiscountBtn" class="btn btn-outline-primary text-nowrap" data-apply="code" th:text="#{quote.apply}">Áp dụng</button>
                     </div>
-                    <div class="small text-muted mt-1"
-                         th:text="#{points.hint(${pointsBalance}, ${#numbers.formatDecimal(vndPerPoint, 1, 'POINT', 0, 'COMMA')}, ${maxPoints})}"></div>
+                    <div id="discountCheckResult" class="cf-msg" th:classappend="${quote != null and quote.code != null} ? (${quote.code.ok} ? 'ok' : 'bad')"
+                         th:text="${quote != null and quote.code != null} ? ${quote.code.message}"></div>
                 </div>
-                <div th:unless="${maxPoints > 0}" class="small text-muted"
-                     th:text="#{points.notEnough(${pointsBalance}, ${minRedeemPoints})}"></div>
-            </div>
+
+                <!-- The qua tang: tru vao tien don, so du con lai dung tiep -->
+                <div class="cf-field">
+                    <label class="form-label small fw-semibold mb-1" for="giftCode" th:text="#{gv.useLabel}">Thẻ quà tặng (nếu có)</label>
+                    <div class="input-group">
+                        <input type="text" th:field="*{giftCode}" id="giftCode" class="form-control text-uppercase" maxlength="20" placeholder="QT-XXXX-XXXX" autocomplete="off">
+                        <button type="button" class="btn btn-outline-primary text-nowrap" data-apply="gift" th:text="#{quote.apply}">Áp dụng</button>
+                    </div>
+                    <div id="giftMsg" class="cf-msg" th:classappend="${quote != null and quote.gift != null} ? (${quote.gift.ok} ? 'ok' : 'bad')"
+                         th:text="${quote != null and quote.gift != null} ? ${quote.gift.message}"></div>
+                </div>
+
+                <!-- Diem thuong: 1 diem = 1.000d, toi da 50% tien don; hien han diem de khach dung truoc khi mat -->
+                <div class="cf-field" th:if="${pointsBalance != null}">
+                    <div class="cf-pts-head mb-1">
+                        <label class="form-label small fw-semibold mb-0" for="pointsToUse" th:text="#{points.use}">Dùng điểm thưởng</label>
+                        <span th:if="${pointsExpiry != null and pointsExpiry.date != null}" class="cf-exp" th:classappend="${pointsExpiry.soon()} ? 'soon'">
+                            <i class="bi bi-hourglass-split me-1"></i><span th:text="#{points.expiresOn(${#temporals.format(pointsExpiry.date, 'dd/MM/yyyy')})}"></span>
+                        </span>
+                    </div>
+                    <div th:if="${maxPoints > 0}">
+                        <div class="small mb-2" th:utext="#{quote.pointsHave(${#numbers.formatInteger(pointsBalance, 1, 'POINT')},
+                                ${#numbers.formatInteger(pointsBalance * vndPerPoint, 1, 'POINT')} + 'đ', ${#numbers.formatInteger(maxPoints, 1, 'POINT')})}"></div>
+                        <input type="range" class="cf-range" id="pointsRange" th:min="0" th:max="${maxPoints}" step="10"
+                               th:value="${bookingConfirmRequest.pointsToUse != null ? bookingConfirmRequest.pointsToUse : 0}" aria-label="points">
+                        <div class="d-flex gap-2 align-items-center mt-2 flex-wrap">
+                            <div class="input-group" style="max-width: 190px;">
+                                <input type="number" th:field="*{pointsToUse}" id="pointsToUse" class="form-control"
+                                       th:min="0" th:max="${maxPoints}" step="1" placeholder="0">
+                                <span class="input-group-text" th:text="${#locale.language == 'en'} ? 'pts' : 'điểm'">điểm</span>
+                            </div>
+                            <div class="cf-chips">
+                                <button type="button" data-pts="0" th:text="${#locale.language == 'en'} ? 'None' : 'Không dùng'">Không dùng</button>
+                                <button type="button" th:attr="data-pts=${maxPoints / 2}" th:text="'50%'">50%</button>
+                                <button type="button" id="useMaxPoints" th:attr="data-max=${maxPoints}, data-pts=${maxPoints}"
+                                        th:text="#{points.useMax(${#numbers.formatInteger(maxPoints, 1, 'POINT')})}">Dùng tối đa</button>
+                            </div>
+                        </div>
+                        <div id="pointsMsg" class="cf-msg" th:classappend="${quote != null and quote.points != null} ? (${quote.points.ok} ? 'ok' : 'bad')"
+                             th:text="${quote != null and quote.points != null} ? ${quote.points.message}"></div>
+                        <div class="small fw-semibold" style="color:#8a5a00" th:if="${pointsExpiry != null and pointsExpiry.soon()}"
+                             th:text="#{points.expiresSoon(${pointsExpiry.daysLeft})}"></div>
+                    </div>
+                    <div th:unless="${maxPoints > 0}" class="small text-muted"
+                         th:text="${pointsBalance > 0} ? #{points.notEnough(${pointsBalance}, ${minRedeemPoints})} : #{quote.pointsNone}"></div>
+                    <div class="small text-muted mt-1" th:if="${pointsExpiry != null}"
+                         th:text="${pointsExpiry.date != null or pointsExpiryDays > 0} ? #{points.expiryRule(${pointsExpiryDays})} : #{points.noExpiry}"></div>
+                </div>
+            </section>
 
             <!-- Hoa don cong ty (VAT): tick moi hien o nhap -->
             <div class="mb-3">
@@ -209,62 +291,136 @@
                 })();
             </script>
 
-            <button type="submit" class="btn btn-primary w-100" th:text="#{confirm.submit}">Xác nhận đặt phòng</button>
+            <button type="submit" class="btn btn-primary w-100" th:if="${quote == null}" th:text="#{confirm.submit}">Xác nhận đặt phòng</button>
             <a th:href="@{/customer/rooms/{id}(id=${room.id}, checkIn=${checkIn}, checkOut=${checkOut}, guests=${guests})}"
                class="btn btn-outline-secondary w-100 mt-2" th:text="#{confirm.back}">Quay lại</a>
         </form>
     </div>
+    </div>
+
+    <!-- Tom tat thanh toan: tinh lai ngay (GET /customer/bookings/quote) khi khach ap ma / dung diem / doi loai gia -->
+    <div class="col-lg-5" th:if="${quote != null}">
+        <aside class="cf-sum" id="cfSum" aria-live="polite">
+            <h2 th:text="#{quote.title}">Tóm tắt thanh toán</h2>
+            <div class="cf-stay">
+                <div class="fw-semibold" th:text="#{confirm.roomLine(${room.roomNumber}, ${room.roomType.localizedName})}"></div>
+                <span th:text="${#temporals.format(checkIn, 'dd/MM')} + ' → ' + ${#temporals.format(checkOut, 'dd/MM/yyyy')}"></span>
+                <span th:if="${guests != null}" th:text="' · ' + ${guests} + (${#locale.language == 'en'} ? ' guest(s)' : ' khách')"></span>
+            </div>
+            <ul class="cf-rows" id="cfRows">
+                <li th:each="r : ${quote.rows}" th:classappend="${r.minus} ? 'minus'"><span th:text="${r.label}"></span><span class="v" th:text="${r.amount}"></span></li>
+            </ul>
+            <div class="cf-total"><span th:text="#{quote.total}">Còn phải thanh toán</span><b id="cfTotal" th:text="${quote.total}"></b></div>
+            <div class="text-end"><span class="cf-save" id="cfSave" th:text="${quote.savings}" th:style="${quote.savings == null} ? 'display:none'"></span></div>
+            <div class="cf-split">
+                <div class="now"><span id="cfDepLabel" th:text="${quote.depositLabel}"></span><span id="cfDep" th:text="${quote.deposit}" th:style="${quote.deposit == '0đ'} ? 'display:none'"></span></div>
+                <div class="later" id="cfLaterRow" th:style="${quote.later == null} ? 'display:none'"><span th:text="#{quote.later}">Thanh toán tại resort</span><span id="cfLater" th:text="${quote.later}"></span></div>
+            </div>
+            <button type="submit" form="bookingForm" class="btn btn-primary btn-lg w-100" id="cfSubmit" th:text="${quote.submitLabel}">Xác nhận đặt phòng</button>
+            <p class="cf-note"><i class="bi bi-shield-check me-1"></i><span th:text="#{quote.note}"></span></p>
+        </aside>
+    </div>
+    </div>
 </main>
 
+<div class="cf-bar" th:if="${quote != null}">
+    <div><div class="small text-muted" th:text="#{quote.total}">Còn phải thanh toán</div><b id="cfBarTotal" th:text="${quote.total}"></b></div>
+    <button type="submit" form="bookingForm" class="btn btn-primary text-nowrap" th:text="#{quote.bookNow}">Đặt ngay</button>
+</div>
+
 <script th:inline="javascript">
-    document.getElementById('checkDiscountBtn').addEventListener('click', function () {
-        const code = document.getElementById('discountCodeInput').value.trim();
-        const resultBox = document.getElementById('discountCheckResult');
-
-        if (!code) {
-            resultBox.className = 'small mt-1 text-danger';
-            resultBox.textContent = /*[[#{confirm.js.enterCode}]]*/ '';
-            return;
-        }
-
-        const params = new URLSearchParams({
-            code: code,
+    // Bao gia tuc thi: moi lan khach ap ma / the, keo diem, doi loai gia -> hoi may chu so tien con phai tra
+    (function () {
+        const sum = document.getElementById('cfSum');
+        if (!sum) return;
+        const base = {
             roomId: /*[[${room.id}]]*/ '',
             checkIn: /*[[${checkIn}]]*/ '',
             checkOut: /*[[${checkOut}]]*/ ''
-        });
+        };
         const comboId = /*[[${comboId}]]*/ null;
-        if (comboId) {
-            params.append('comboId', comboId);
+        const $ = id => document.getElementById(id);
+        const codeIn = $('discountCodeInput'), giftIn = $('giftCode'), ptsIn = $('pointsToUse'), range = $('pointsRange');
+        let seq = 0, timer = null;
+
+        function params() {
+            const p = new URLSearchParams(base);
+            if (comboId) p.append('comboId', comboId);
+            if (codeIn.value.trim()) p.append('code', codeIn.value.trim());
+            if (giftIn.value.trim()) p.append('gift', giftIn.value.trim());
+            if (ptsIn && +ptsIn.value > 0) p.append('points', ptsIn.value);
+            const nr = document.querySelector('input[name=nonRefundable]:checked');
+            if (nr && nr.value === 'true') p.append('nonRefundable', 'true');
+            return p;
+        }
+        function msg(el, f) {
+            if (!el) return;
+            el.className = 'cf-msg' + (f ? (f.ok ? ' ok' : ' bad') : '');
+            el.textContent = f ? f.message : '';
+        }
+        function render(q) {
+            const rows = $('cfRows');
+            rows.innerHTML = '';
+            q.rows.forEach(r => {
+                const li = document.createElement('li');
+                if (r.minus) li.className = 'minus';
+                const a = document.createElement('span'); a.textContent = r.label;
+                const b = document.createElement('span'); b.className = 'v'; b.textContent = r.amount;
+                li.append(a, b); rows.append(li);
+            });
+            const t = $('cfTotal');
+            if (t.textContent !== q.total) { t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 400); }
+            t.textContent = q.total; $('cfBarTotal').textContent = q.total;
+            $('cfSave').textContent = q.savings || ''; $('cfSave').style.display = q.savings ? '' : 'none';
+            $('cfDepLabel').textContent = q.depositLabel; $('cfDep').textContent = q.deposit;
+            $('cfDep').style.display = q.deposit === '0đ' ? 'none' : '';
+            $('cfLater').textContent = q.later || ''; $('cfLaterRow').style.display = q.later ? '' : 'none';
+            $('cfSubmit').textContent = q.submitLabel;
+            msg($('discountCheckResult'), q.code); msg($('giftMsg'), q.gift); msg($('pointsMsg'), q.points);
+            // Ma / loai gia lam doi tien don -> so diem toi da doi theo
+            if (range && q.maxPoints >= 0) {
+                range.max = q.maxPoints; ptsIn.max = q.maxPoints;
+                const mx = $('useMaxPoints');
+                if (mx) { mx.dataset.max = mx.dataset.pts = q.maxPoints; }
+            }
+        }
+        function refresh(delay) {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                const my = ++seq;
+                sum.classList.add('busy');
+                fetch('/customer/bookings/quote?' + params().toString(), {headers: {'Accept': 'application/json'}})
+                    .then(r => r.ok ? r.json() : Promise.reject())
+                    .then(q => { if (my === seq) render(q); })
+                    .catch(() => {})
+                    .finally(() => { if (my === seq) sum.classList.remove('busy'); });
+            }, delay || 0);
         }
 
-        resultBox.className = 'small mt-1 text-muted';
-        resultBox.textContent = /*[[#{confirm.js.checking}]]*/ '';
-
-        fetch('/customer/bookings/check-discount?' + params.toString())
-            .then(res => res.json())
-            .then(data => {
-                resultBox.className = 'small mt-1 ' + (data.valid ? 'text-success' : 'text-danger');
-                resultBox.textContent = data.message;
-            })
-            .catch(() => {
-                resultBox.className = 'small mt-1 text-danger';
-                resultBox.textContent = /*[[#{confirm.js.failed}]]*/ '';
-            });
-    });
+        document.querySelectorAll('[data-apply]').forEach(b => b.addEventListener('click', () => refresh()));
+        [codeIn, giftIn].forEach(i => {
+            i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); refresh(); } });
+            i.addEventListener('change', () => refresh());
+        });
+        if (ptsIn) {
+            const fill = () => { if (range) range.style.setProperty('--p', (+range.max > 0 ? 100 * range.value / range.max : 0) + '%'); };
+            fill();
+            const setPts = v => {
+                ptsIn.value = v > 0 ? v : '';
+                if (range) { range.value = v || 0; fill(); }
+                document.querySelectorAll('.cf-chips button').forEach(b => b.classList.toggle('on', +b.dataset.pts === +v && v !== ''));
+                refresh(250);
+            };
+            ptsIn.addEventListener('input', () => setPts(ptsIn.value === '' ? 0 : +ptsIn.value));
+            if (range) range.addEventListener('input', () => setPts(+range.value));
+            document.querySelectorAll('.cf-chips button').forEach(b => b.addEventListener('click', () => setPts(+b.dataset.pts)));
+        }
+        document.querySelectorAll('input[name=nonRefundable]').forEach(r => r.addEventListener('change', () => refresh()));
+    })();
 </script>
 
 <div th:replace="~{fragments/chatbot-widget :: widget}"></div>
 <div th:replace="~{fragments/footer :: footer}"></div>
 
-<script>
-    // Nut "Dung toi da" dien san so diem lon nhat duoc dung
-    (function () {
-        const btn = document.getElementById('useMaxPoints');
-        if (btn) btn.addEventListener('click', function () {
-            document.getElementById('pointsToUse').value = btn.dataset.max;
-        });
-    })();
-</script>
 </body>
 </html>

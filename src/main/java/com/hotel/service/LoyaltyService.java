@@ -13,12 +13,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 // Diem thuong thanh vien:
 // - Tich: tra phong xong duoc 1 diem / 10.000d tong don, nhan he so theo hang (khach quen x1.2, VIP x1.5)
 // - Dung: luc dat phong (da dang nhap), 1 diem = 1.000d, toi thieu 50 diem, tru toi da 50% tien don
 // - Don da dung diem bi huy -> tra lai diem
+// - Het han: qua N ngay (cai o Gia & chinh sach, mac dinh 365) khong tich / dung diem -> het toan bo so du.
+//   Moi lan tich / dung diem la gia han them N ngay; nhac qua email truoc REMIND_DAYS_BEFORE ngay
 @Service
 public class LoyaltyService {
 
@@ -27,12 +32,84 @@ public class LoyaltyService {
     public static final int MIN_REDEEM_POINTS = 50;
     public static final int MAX_REDEEM_PERCENT = 50;
 
+    public static final int REMIND_DAYS_BEFORE = 30;
+    // Giao dich khong phai do khach (het han, quan tri thu hoi) khong gia han diem
+    private static final List<PointTransaction.Type> NOT_ACTIVITY = List.of(PointTransaction.Type.EXPIRE, PointTransaction.Type.REVOKE);
+
     private final UserRepository userRepository;
     private final PointTransactionRepository transactionRepository;
+    private final PricingService pricingService;
 
-    public LoyaltyService(UserRepository userRepository, PointTransactionRepository transactionRepository) {
+    public LoyaltyService(UserRepository userRepository, PointTransactionRepository transactionRepository, PricingService pricingService) {
         this.userRepository = userRepository;
         this.transactionRepository = transactionRepository;
+        this.pricingService = pricingService;
+    }
+
+    // ===== Han diem =====
+
+    // Diem dang co va ngay het han (date = null: khong het han / khong co diem). daysLeft tinh tu hom nay
+    public record Expiry(int points, LocalDate date, long daysLeft) {
+        public boolean soon() {
+            return date != null && daysLeft <= REMIND_DAYS_BEFORE;
+        }
+    }
+
+    public int expiryDays() {
+        return pricingService.getSettings().getEffectivePointsExpiryDays();
+    }
+
+    public Expiry expiryOf(User user) {
+        User fresh = userRepository.findById(user.getId()).orElse(user);
+        int points = fresh.getPointsBalance();
+        int days = expiryDays();
+        if (points <= 0 || days <= 0) {
+            return new Expiry(points, null, -1);
+        }
+        LocalDate date = expiryDate(transactionRepository.lastActivity(fresh.getId(), NOT_ACTIVITY), fresh.getCreatedAt(), days);
+        return new Expiry(points, date, ChronoUnit.DAYS.between(LocalDate.now(), date));
+    }
+
+    // Ngay het han = ngay hoat dong diem gan nhat + N ngay (chua co giao dich thi tinh tu ngay tao tai khoan)
+    static LocalDate expiryDate(LocalDateTime lastActivity, LocalDateTime accountCreated, int days) {
+        LocalDateTime base = lastActivity != null ? lastActivity : accountCreated != null ? accountCreated : LocalDateTime.now();
+        return base.toLocalDate().plusDays(days);
+    }
+
+    // Khach con diem, het han dung ngay `on` (de gui email nhac)
+    @Transactional(readOnly = true)
+    public List<User> holdersExpiringOn(LocalDate on) {
+        int days = expiryDays();
+        if (days <= 0) {
+            return List.of();
+        }
+        List<Long> ids = new java.util.ArrayList<>();
+        for (Object[] row : transactionRepository.activityOfHolders(NOT_ACTIVITY)) {
+            if (expiryDate((LocalDateTime) row[2], (LocalDateTime) row[1], days).equals(on)) {
+                ids.add((Long) row[0]);
+            }
+        }
+        return ids.isEmpty() ? List.of() : userRepository.findAllById(ids);
+    }
+
+    // Het han diem cua moi khach qua han (ngay het han <= hom nay). Tra ve so khach bi het han
+    @Transactional
+    public int expireDue(LocalDate today) {
+        int days = expiryDays();
+        if (days <= 0) {
+            return 0;
+        }
+        int count = 0;
+        for (Object[] row : transactionRepository.activityOfHolders(NOT_ACTIVITY)) {
+            if (!expiryDate((LocalDateTime) row[2], (LocalDateTime) row[1], days).isAfter(today)) {
+                User user = userRepository.findById((Long) row[0]).orElse(null);
+                if (user != null && user.getPointsBalance() > 0) {
+                    change(user, null, PointTransaction.Type.EXPIRE, -user.getPointsBalance());
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     public static double earnMultiplier(CustomerType tier) {
