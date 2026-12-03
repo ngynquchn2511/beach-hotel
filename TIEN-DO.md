@@ -37,6 +37,9 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 03/12/2026 - Nút «Đặt lại» ở Lịch sử đặt phòng
+- Chủ dự án: lịch sử đặt phòng thêm nút **Đặt lại** phòng đã từng đặt. Mỗi dòng có nút → `GET /customer/bookings/{id}/rebook` (chỉ chủ đơn, đơn người khác về lại lịch sử) → chuyển sang trang phòng cũ `/customer/rooms/{roomId}?checkIn=&checkOut=&guests=&comboId=#dat-phong`: giữ **số khách, số đêm**, combo (chỉ khi combo còn bán); ngày nhận là khoảng trống gần nhất từ ngày mai (dò tối đa 60 ngày bằng `checkAvailability`, không thấy thì để ngày mai, trang phòng tự gợi ý ngày trống). Trang phòng hiện dòng thông báo `history.rebookNotice` (song ngữ). Test `RebookIT`.
+
 ### 02/12/2026 - Đặt spa / bàn từ trang Dịch vụ; sửa thời tiết
 - Chủ dự án: bấm «Spa & nhà hàng» ở kế hoạch ngày (thời tiết) ra trang Dịch vụ nhưng **không có chỗ nào để đặt spa**. Thiết kế giống luồng «Đặt tour này»: mỗi gói spa có nút **Đặt lịch**, khung Nhà hàng có nút **Đặt bàn** → `GET /customer/services/facility?kind=SPA|RESTAURANT&packageId=&date=` (bắt đăng nhập). Lọc đơn còn đặt được (`FacilityReservationService.canReserve`, chưa trả phòng); có `date` thì ưu tiên đơn có ngày đó trong thời gian ở. 1 đơn → vào thẳng trang đơn `?fac=&spaPackageId=&facDate=#spa-nha-hang` (chọn sẵn gói, điền sẵn ngày nếu nằm trong thời gian ở và chưa qua, viền nổi form đã chọn); nhiều đơn → trang chọn đơn `customer/choose-booking-for-facility.html`; chưa có đơn → gợi ý đặt phòng. Nút «Spa & nhà hàng» ở kế hoạch ngày mang `?date=` sang trang Dịch vụ (dòng «Bạn đang xem cho ngày …»). Sửa lời dẫn / hướng dẫn `svc.spa.*`, thêm `svc.fac.choose.*` song ngữ. Test `FacilityFromServicesIT`.
 - Thời tiết: ô ngày không còn bị cắt phần trên khi hover (dải ngày có chỗ cho ô nhích lên); lấy dự báo lỗi khi **chưa có dữ liệu** (vd. mạng chưa sẵn lúc vừa khởi động app) thử lại sau 20 giây thay vì ẩn khung 5 phút (`WeatherService.RETRY_WHEN_EMPTY`, test `WeatherIT`).

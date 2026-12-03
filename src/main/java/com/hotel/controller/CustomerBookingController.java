@@ -3,6 +3,7 @@ package com.hotel.controller;
 import com.hotel.util.Money;
 import com.hotel.dto.BookingConfirmRequest;
 import com.hotel.entity.Booking;
+import com.hotel.entity.Room;
 import com.hotel.entity.CustomerType;
 import com.hotel.entity.User;
 import com.hotel.exception.BusinessException;
@@ -50,6 +51,8 @@ public class CustomerBookingController {
     // Gio nhan/tra phong mac dinh theo thong le khach san, khach co the doi lai
     private static final LocalTime DEFAULT_CHECK_IN_TIME = LocalTime.of(14, 0);
     private static final LocalTime DEFAULT_CHECK_OUT_TIME = LocalTime.of(12, 0);
+    // "Dat lai": tim khoang ngay trong gan nhat trong chung nay ngay toi
+    private static final int REBOOK_SEARCH_DAYS = 60;
 
     private final BookingService bookingService;
     private final RoomService roomService;
@@ -143,6 +146,42 @@ public class CustomerBookingController {
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("pageNumbers", PaginationUtil.pageNumbersToShow(page, totalPages));
         return "customer/booking-history";
+    }
+
+    // "Dat lai" tu lich su: mo trang phong cu, dien san so khach + combo (neu con ban) + cung so dem,
+    // ngay nhan la khoang trong gan nhat tu ngay mai (toi da REBOOK_SEARCH_DAYS ngay), khach van doi ngay duoc
+    @GetMapping("/{id}/rebook")
+    public String rebook(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails userDetails,
+                         RedirectAttributes redirectAttributes) {
+        Booking booking;
+        try {
+            booking = bookingService.findByIdForCustomer(id, userDetails.getUser().getId());
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", userMessages.of(ex));
+            return "redirect:/customer/bookings";
+        }
+        Room room = booking.getRoom();
+        long nights = Math.max(1, ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate()));
+        LocalDate checkIn = LocalDate.now().plusDays(1);
+        for (int i = 0; i < REBOOK_SEARCH_DAYS; i++) {
+            LocalDate in = LocalDate.now().plusDays(1 + i);
+            if (bookingService.checkAvailability(room, in, in.plusDays(nights)).isAvailable()) {
+                checkIn = in;
+                break;
+            }
+        }
+        UriComponentsBuilder url = UriComponentsBuilder.fromPath("/customer/rooms/{roomId}")
+                .queryParam("checkIn", checkIn)
+                .queryParam("checkOut", checkIn.plusDays(nights));
+        if (booking.getNumberOfGuests() != null) {
+            url.queryParam("guests", booking.getNumberOfGuests());
+        }
+        if (booking.getCombo() != null && booking.getCombo().isActive()) {
+            url.queryParam("comboId", booking.getCombo().getId());
+        }
+        redirectAttributes.addFlashAttribute("rebookMessage",
+                userMessages.get("history.rebookNotice", booking.getCode(), nights));
+        return "redirect:" + url.buildAndExpand(room.getId()).encode().toUriString() + "#dat-phong";
     }
 
     // Trang xac nhan dat phong - bat buoc dang nhap (SecurityConfig), dien san ho ten/email/SDT tu tai khoan

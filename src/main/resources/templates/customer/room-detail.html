@@ -166,6 +166,7 @@
 
         <div class="col-md-5">
             <div class="bg-white p-4 rounded shadow-sm" id="dat-phong" style="position: sticky; top: 1rem;">
+                <div th:if="${rebookMessage}" class="alert alert-info small rebook-notice" role="status"><i class="bi bi-arrow-repeat me-1"></i><span th:text="${rebookMessage}"></span></div>
                 <div th:if="${alertSuccess}" class="alert alert-success small" th:text="${alertSuccess}"></div>
                 <div th:if="${alertError}" class="alert alert-danger small" th:text="${alertError}"></div>
                 <div class="d-flex justify-content-between align-items-start gap-2">
