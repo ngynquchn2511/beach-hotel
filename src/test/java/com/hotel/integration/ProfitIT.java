@@ -135,7 +135,9 @@ class ProfitIT extends ItFixtures {
         byte[] xlsx = mockMvc.perform(get("/admin/accounting/pnl/export").with(as(accountant)).param("month", "2025-03"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         try (var wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
-            assertThat(wb.getNumberOfSheets()).isEqualTo(2);
+            assertThat(wb.getNumberOfSheets()).isEqualTo(4);
+            assertThat(wb.getSheet("Chi tiet thu")).isNotNull();
+            assertThat(wb.getSheet("Chi tiet chi")).isNotNull();
         }
         mockMvc.perform(get("/admin/accounting/pnl").with(as(persistUser(UserRole.STAFF, null)))).andExpect(status().isForbidden());
     }

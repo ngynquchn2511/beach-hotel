@@ -113,6 +113,7 @@
                 </div>
                 <div class="pl-tools">
                     <div th:replace="~{fragments/period :: picker(${P}, '/admin/accounting/pnl', 'ngay,thang,nam')}"></div>
+                    <a class="btn btn-sm btn-outline-primary text-nowrap" th:href="@{/admin/accounting/pnl/so-sanh}"><i class="bi bi-arrow-left-right me-1"></i>So sánh các năm</a>
                     <a class="btn btn-sm btn-outline-success text-nowrap" th:href="@{/admin/accounting/pnl/export(ky=${P.grain().param}, ngay=${P.value()})}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
                     <a class="btn btn-sm btn-outline-primary text-nowrap" th:href="@{/admin/accounting/insights(month=${month})}"><i class="bi bi-stars me-1"></i>Phân tích</a>
                 </div>

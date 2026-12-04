@@ -135,6 +135,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             + "order by case when b.eInvoiceIssuedAt is null then 0 else 1 end, b.checkOutDate desc")
     List<Booking> findCompanyInvoices();
 
+    // Ngay nhan phong som nhat (de biet co du lieu tu nam nao - so sanh lai lo nhieu nam)
+    @Query("select min(b.checkInDate) from Booking b")
+    LocalDate findFirstCheckIn();
+
     // Bao cao theo ky: don co dem nam trong [from, to) hoac bi huy trong ky (nap san phong + hang phong, tranh N+1)
     @Query("select b from Booking b join fetch b.room r join fetch r.roomType "
             + "where (b.checkInDate < :to and b.checkOutDate > :from) or (b.cancelledAt >= :fromTime and b.cancelledAt < :toTime)")

@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 04/12/2026 (Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 04/12/2026 (So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -36,6 +36,20 @@
    - Thử AI với khóa thật: đóng gói jar, chạy cổng 8084, dùng curl đăng nhập `quanly.vanthanh@example.com` / `Songxanh@2026` (lấy `_csrf` từ trang `/admin`), POST `/admin/accounting/insights/analyze?month=...` hoặc `/ask/stream`; lệnh mạng phải tắt sandbox.
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
+
+### 04/12/2026 (sáng) - So sánh lãi lỗ theo năm, Excel chi tiết thu / chi, tạm tắt xác thực email
+- **Tạm tắt xác thực email khi đăng ký** (chủ dự án: «tạm thời tắt check email đi»): `app.security.email-verification=${EMAIL_VERIFICATION:false}` -
+  đăng ký xong kích hoạt luôn, không gửi email, trang đăng nhập báo «Đăng ký thành công! Mời bạn đăng nhập.» (`?registeredActive=true`).
+  Bật lại: `EMAIL_VERIFICATION=true`. Test vẫn bật xác thực (`src/test/resources/application.properties`); `EmailVerificationOffIT` kiểm trường hợp tắt.
+- **So sánh lãi lỗ các năm** `/admin/accounting/pnl/so-sanh` (nút «So sánh các năm» ở trang Lãi lỗ; chủ dự án: «so sánh theo tháng / thời gian, kiểu so với 2024, doanh thu 6 tháng đầu năm»):
+  chọn Năm + So với năm (các năm có đơn, tối đa 6) + Kỳ: lũy kế từ đầu năm (mặc định), cả năm, 6 tháng đầu / cuối, quý 1-4, 1 tháng, tùy chọn từ tháng - đến tháng.
+  **Kỳ đang chạy** (có hôm nay) → mọi năm chỉ tính đến **cùng ngày/tháng** (`YearCompare.cutoff`) để so công bằng. Trang: 4 thẻ (doanh thu, chi phí, lãi, biên · công suất) kèm năm so sánh + % ;
+  biểu đồ cột doanh thu từng tháng 2 năm + đường lãi; bảng theo tháng (tháng chưa tới = «chưa tới»); bảng từng khoản thu / chi (tăng doanh thu xanh, tăng chi phí đỏ);
+  bảng + biểu đồ **cùng kỳ qua các năm** (bấm năm để so năm đó với năm trước). `ProfitService.compareYears / availableYears / lineItems` (khoản mục dùng chung trang + Excel).
+- **Excel chi tiết**: file so sánh (`/so-sanh/export`) gồm sheet So sánh (công thức chênh lệch, %), Theo tháng (dòng Cộng = SUM), Cùng kỳ các năm, **Chi tiết thu / Chi tiết chi** của từng năm.
+  Excel Lãi lỗ thường cũng thêm 2 sheet chi tiết. Chi tiết thu: từng đơn (tiền phòng chia theo đêm trong kỳ, ghi «2/3 đêm trong kỳ»), từng khoản dịch vụ / ở thêm, cọc giữ lại;
+  chi tiết chi: từng khoản chi kế toán nhập (khoản cố định → 1 dòng mỗi tháng), giá vốn / chi phí phòng-đêm / phí cổng ghi kèm cách tính. Dòng TỔNG = SUM, **khớp đúng tổng lãi lỗ**
+  (`revenueLines` / `costLines`, test kiểm). Test `ProfitCompareIT`, sửa `ProfitIT` (Excel 4 sheet).
 
 ### 04/12/2026 (rạng sáng) - Hạn điểm thưởng, khung "Còn phải thanh toán" khi đặt phòng, video demo cho đánh giá
 - **Hạn điểm thưởng** (chủ dự án: «có giới hạn số ngày không dùng điểm thì điểm sẽ hết hạn»): điểm hết hạn khi khách **không tích hoặc dùng điểm** trong N ngày

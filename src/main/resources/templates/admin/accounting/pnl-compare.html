@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>So sánh lãi lỗ theo năm</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link th:href="@{/css/eaut-theme.css}" rel="stylesheet">
+    <th:block th:replace="~{fragments/viz :: styles}"></th:block>
+    <!--
+        So sanh lai lo cung ky giua 2 nam (04/12/2026, chu du an: "so sanh theo thang / thoi gian, vd so voi 2024, doanh thu 6 thang dau nam").
+        Ky co hom nay -> moi nam chi tinh den cung ngay/thang de so cho cong bang.
+    -->
+    <style>
+        .cp-top { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .35rem; }
+        .cp-top h3 { margin: 0; }
+        .cp-filter { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
+        .cp-filter label { font-size: .72rem; font-weight: 700; color: #6c7a89; display: block; margin-bottom: .15rem; letter-spacing: .03em; }
+        .cp-filter .form-select { min-width: 96px; }
+        .cp-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: .85rem 0 0; }
+        .cp-chips a { font-size: .78rem; padding: .22rem .75rem; border-radius: 999px; border: 1.5px solid #d6ebf8; background: #fff; color: #13395e; text-decoration: none; font-weight: 600; }
+        .cp-chips a:hover { border-color: #3d9bd6; background: #e8f5fd; }
+        .cp-chips a.on { background: #13395e; border-color: #13395e; color: #fff; }
+        .cp-note { font-size: .8rem; color: #6c7a89; margin: .6rem 0 0; }
+        .cp-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1.25rem; }
+        @media (max-width: 1199.98px) { .cp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .cp-kpi { background: #fff; border-radius: .9rem; box-shadow: 0 1px 3px rgba(19,57,94,.12); padding: .85rem 1rem; border-top: 3px solid var(--kc, #3d9bd6); min-width: 0; }
+        .cp-kpi .lbl { color: #6c7a89; font-size: .76rem; font-weight: 600; }
+        .cp-kpi .val { font-size: 1.5rem; font-weight: 800; color: #13395e; font-variant-numeric: tabular-nums; line-height: 1.2; }
+        .cp-kpi .val.neg { color: #c23d58; }
+        .cp-kpi .was { font-size: .78rem; color: #6c7a89; font-variant-numeric: tabular-nums; }
+        .cp-kpi .chg { display: inline-block; margin-top: .25rem; font-size: .78rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #eef1f4; color: #4d6b88; }
+        .cp-kpi .chg.good { background: #e2f5ea; color: #1d7a4c; } .cp-kpi .chg.bad { background: #fde8ec; color: #b8384f; }
+        .cp-chg.good { color: #1d7a4c; font-weight: 700; } .cp-chg.bad { color: #c23d58; font-weight: 700; }
+        .vz-table td.future { color: #b3c1ce; font-style: italic; }
+        .vz-table th.ya, .vz-table td.ya { background: #f4f9fd; }
+        tr.cp-me td { background: #f4f9fd; font-weight: 700; }
+    </style>
+</head>
+<body class="eaut eaut-admin">
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="container py-5" th:with="H=${T(com.hotel.controller.AdminProfitController)}, A=${c.totalA}, B=${c.totalB},
+        ya=${q.yearA}, yb=${q.yearB}">
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div th:replace="~{fragments/admin-sidebar :: sidebar}"></div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="cp-top">
+                <div>
+                    <a class="small text-decoration-none" th:href="@{/admin/accounting/pnl}"><i class="bi bi-arrow-left"></i> Lãi lỗ</a>
+                    <h3 class="fw-bold">So sánh lãi lỗ <span class="text-muted fw-semibold" th:text="${q.label} + ': ' + ${ya} + ' với ' + ${yb}"></span></h3>
+                </div>
+                <a class="btn btn-sm btn-outline-success text-nowrap"
+                   th:href="@{/admin/accounting/pnl/so-sanh/export(nam=${ya}, soVoi=${yb}, ky=${q.ky}, tu=${q.fromMonth}, den=${q.toMonth})}">
+                    <i class="bi bi-file-earmark-excel me-1"></i>Excel chi tiết thu / chi</a>
+            </div>
+
+            <!-- ===== Chon nam + ky ===== -->
+            <div class="vz-card">
+                <form class="cp-filter" method="get" th:action="@{/admin/accounting/pnl/so-sanh}">
+                    <div>
+                        <label for="nam">Năm</label>
+                        <select class="form-select form-select-sm" id="nam" name="nam">
+                            <option th:each="y : ${years}" th:value="${y}" th:text="${y}" th:selected="${y == ya}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="soVoi">So với năm</label>
+                        <select class="form-select form-select-sm" id="soVoi" name="soVoi">
+                            <option th:each="y : ${years}" th:value="${y}" th:text="${y}" th:selected="${y == yb}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="ky">Kỳ</label>
+                        <select class="form-select form-select-sm" id="ky" name="ky">
+                            <option th:each="e : ${ranges}" th:value="${e.key}" th:text="${e.value}" th:selected="${e.key == q.ky}"></option>
+                        </select>
+                    </div>
+                    <div class="cp-months">
+                        <label for="tu">Từ tháng</label>
+                        <select class="form-select form-select-sm" id="tu" name="tu">
+                            <option th:each="m : ${#numbers.sequence(1, 12)}" th:value="${m}" th:text="'Tháng ' + ${m}" th:selected="${m == q.fromMonth}"></option>
+                        </select>
+                    </div>
+                    <div class="cp-months cp-to">
+                        <label for="den">Đến tháng</label>
+                        <select class="form-select form-select-sm" id="den" name="den">
+                            <option th:each="m : ${#numbers.sequence(1, 12)}" th:value="${m}" th:text="'Tháng ' + ${m}" th:selected="${m == q.toMonth}"></option>
+                        </select>
+                    </div>
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Xem</button>
+                </form>
+                <div class="cp-chips" aria-label="Kỳ hay dùng">
+                    <a th:each="k : ${ {'luy-ke','ca-nam','6-dau','6-cuoi','q1','q2','q3','q4'} }" th:text="${ranges[k]}"
+                       th:classappend="${k == q.ky} ? 'on'" th:href="@{/admin/accounting/pnl/so-sanh(nam=${ya}, soVoi=${yb}, ky=${k})}"></a>
+                </div>
+                <p class="cp-note">
+                    <span th:if="${c.spanA != null}" th:text="${ya} + ': ' + ${#temporals.format(c.spanA.from, 'dd/MM/yyyy')} + ' - ' + ${#temporals.format(c.spanA.toExclusive.minusDays(1), 'dd/MM/yyyy')}"></span>
+                    <span th:if="${c.spanA == null}" th:text="${ya} + ': chưa tới kỳ này'"></span>
+                    &nbsp;·&nbsp;
+                    <span th:if="${c.spanB != null}" th:text="${yb} + ': ' + ${#temporals.format(c.spanB.from, 'dd/MM/yyyy')} + ' - ' + ${#temporals.format(c.spanB.toExclusive.minusDays(1), 'dd/MM/yyyy')}"></span>
+                    <span th:if="${c.spanB == null}" th:text="${yb} + ': chưa tới kỳ này'"></span>
+                    <span th:if="${c.cutoff != null}"> - kỳ đang chạy nên mọi năm chỉ tính đến cùng ngày <b th:text="${#temporals.format(c.spanA != null ? c.spanA.toExclusive.minusDays(1) : c.spanB.toExclusive.minusDays(1), 'dd/MM')}"></b> để so cho công bằng.</span>
+                </p>
+            </div>
+
+            <!-- ===== 4 the: nam A, nam B, % thay doi ===== -->
+            <div class="cp-kpis">
+                <div class="cp-kpi" style="--kc:#3d9bd6" th:with="d=${H.pct(A.totalRevenue, B.totalRevenue)}">
+                    <div class="lbl">Doanh thu</div>
+                    <div class="val" th:text="${H.money(A.totalRevenue)}"></div>
+                    <div class="was" th:text="${yb} + ': ' + ${H.money(B.totalRevenue)}"></div>
+                    <span class="chg" th:classappend="${d != null and d > 0} ? 'good' : (${d != null and d < 0} ? 'bad')" th:text="${H.pctText(d)}"></span>
+                </div>
+                <div class="cp-kpi" style="--kc:#e0607a" th:with="d=${H.pct(A.totalCost, B.totalCost)}">
+                    <div class="lbl">Chi phí</div>
+                    <div class="val" th:text="${H.money(A.totalCost)}"></div>
+                    <div class="was" th:text="${yb} + ': ' + ${H.money(B.totalCost)}"></div>
+                    <span class="chg" th:classappend="${d != null and d > 0} ? 'bad' : (${d != null and d < 0} ? 'good')" th:text="${H.pctText(d)}"></span>
+                </div>
+                <div class="cp-kpi" style="--kc:#2a9d6a" th:with="d=${H.pct(A.operatingProfit, B.operatingProfit)}">
+                    <div class="lbl">Lãi vận hành</div>
+                    <div class="val" th:classappend="${A.operatingProfit.signum() < 0} ? 'neg'" th:text="${H.money(A.operatingProfit)}"></div>
+                    <div class="was" th:text="${yb} + ': ' + ${H.money(B.operatingProfit)}"></div>
+                    <span class="chg" th:classappend="${d != null and d > 0} ? 'good' : (${d != null and d < 0} ? 'bad')"
+                          th:text="${H.pctText(d)} + ' · ' + ${H.signedMoney(A.operatingProfit.subtract(B.operatingProfit))}"></span>
+                </div>
+                <div class="cp-kpi" style="--kc:#7b61c9">
+                    <div class="lbl">Biên lợi nhuận · công suất</div>
+                    <div class="val" th:text="${A.margin} + '% · ' + ${A.occupancy} + '%'"></div>
+                    <div class="was" th:text="${yb} + ': ' + ${B.margin} + '% · ' + ${B.occupancy} + '%'"></div>
+                    <span class="chg" th:classappend="${c.delta.marginPoints > 0} ? 'good' : (${c.delta.marginPoints < 0} ? 'bad')"
+                          th:text="(${c.delta.marginPoints > 0} ? '+' : '') + ${c.delta.marginPoints} + ' điểm biên'"></span>
+                </div>
+            </div>
+
+            <!-- ===== Bieu do theo thang ===== -->
+            <div class="vz-card">
+                <div class="vz-head">
+                    <div>
+                        <h5><i class="bi bi-bar-chart me-1"></i>Doanh thu và lãi từng tháng</h5>
+                        <div class="sub" th:text="'Cột: doanh thu ' + ${ya} + ' (xanh) và ' + ${yb} + ' (xám). Đường: lãi vận hành.'"></div>
+                    </div>
+                    <div class="vz-key">
+                        <span><i style="background:#3d9bd6"></i><th:block th:text="'Doanh thu ' + ${ya}"></th:block></span>
+                        <span><i style="background:#c9d5e0"></i><th:block th:text="'Doanh thu ' + ${yb}"></th:block></span>
+                        <span><i class="line" style="border-color:#2a9d6a"></i><th:block th:text="'Lãi ' + ${ya}"></th:block></span>
+                        <span><i class="dash" style="border-color:#8a99a8"></i><th:block th:text="'Lãi ' + ${yb}"></th:block></span>
+                    </div>
+                </div>
+                <div class="vz-chart" style="height:320px"><canvas id="cpMonths" aria-label="Biểu đồ doanh thu và lãi theo tháng"></canvas></div>
+            </div>
+
+            <!-- ===== Bang theo thang ===== -->
+            <div class="vz-card" id="theo-thang">
+                <div class="vz-head"><div><h5>Theo tháng</h5>
+                    <div class="sub">«Chưa tới» = tháng chưa diễn ra của năm nay.</div></div></div>
+                <div class="table-responsive">
+                <table class="vz-table" id="cpMonthTable">
+                    <thead><tr><th>Tháng</th>
+                        <th class="r ya" th:text="'Doanh thu ' + ${ya}"></th><th class="r" th:text="'Doanh thu ' + ${yb}"></th><th class="r">±</th>
+                        <th class="r ya" th:text="'Chi phí ' + ${ya}"></th><th class="r" th:text="'Chi phí ' + ${yb}"></th>
+                        <th class="r ya" th:text="'Lãi ' + ${ya}"></th><th class="r" th:text="'Lãi ' + ${yb}"></th><th class="r">± lãi</th></tr></thead>
+                    <tbody>
+                    <tr th:each="m : ${c.months}" class="cp-month"
+                        th:attr="data-m=${m.month}, data-ra=${m.a != null ? m.a.totalRevenue : ''}, data-rb=${m.b != null ? m.b.totalRevenue : ''},
+                                 data-pa=${m.a != null ? m.a.operatingProfit : ''}, data-pb=${m.b != null ? m.b.operatingProfit : ''}">
+                        <td th:text="'Tháng ' + ${m.month}"></td>
+                        <th:block th:if="${m.a != null}">
+                            <td class="r ya" th:text="${#numbers.formatDecimal(m.a.totalRevenue, 1, 'POINT', 0, 'COMMA')}"></td>
+                        </th:block>
+                        <td class="r ya future" th:if="${m.a == null}">chưa tới</td>
+                        <td class="r" th:text="${m.b != null} ? ${#numbers.formatDecimal(m.b.totalRevenue, 1, 'POINT', 0, 'COMMA')} : '—'"></td>
+                        <td class="r" th:with="d=${m.a != null and m.b != null ? H.pct(m.a.totalRevenue, m.b.totalRevenue) : null}">
+                            <span class="cp-chg" th:classappend="${d != null and d > 0} ? 'good' : (${d != null and d < 0} ? 'bad')" th:text="${H.pctText(d)}"></span></td>
+                        <td class="r ya" th:classappend="${m.a == null} ? 'future'" th:text="${m.a != null} ? ${#numbers.formatDecimal(m.a.totalCost, 1, 'POINT', 0, 'COMMA')} : '—'"></td>
+                        <td class="r" th:text="${m.b != null} ? ${#numbers.formatDecimal(m.b.totalCost, 1, 'POINT', 0, 'COMMA')} : '—'"></td>
+                        <td class="r ya" th:classappend="${m.a == null} ? 'future' : (${m.a.operatingProfit.signum() < 0} ? 'vz-neg')"
+                            th:text="${m.a != null} ? ${#numbers.formatDecimal(m.a.operatingProfit, 1, 'POINT', 0, 'COMMA')} : '—'"></td>
+                        <td class="r" th:classappend="${m.b != null and m.b.operatingProfit.signum() < 0} ? 'vz-neg'"
+                            th:text="${m.b != null} ? ${#numbers.formatDecimal(m.b.operatingProfit, 1, 'POINT', 0, 'COMMA')} : '—'"></td>
+                        <td class="r" th:with="d=${m.a != null and m.b != null ? m.a.operatingProfit.subtract(m.b.operatingProfit) : null}">
+                            <span class="cp-chg" th:if="${d != null}" th:classappend="${d.signum() > 0} ? 'good' : (${d.signum() < 0} ? 'bad')" th:text="${H.signedMoney(d)}"></span>
+                            <span th:if="${d == null}">—</span></td>
+                    </tr>
+                    <tr class="sum">
+                        <td>Cộng</td>
+                        <td class="r ya" th:text="${#numbers.formatDecimal(A.totalRevenue, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r" th:text="${#numbers.formatDecimal(B.totalRevenue, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r" th:with="d=${H.pct(A.totalRevenue, B.totalRevenue)}">
+                            <span class="cp-chg" th:classappend="${d != null and d > 0} ? 'good' : (${d != null and d < 0} ? 'bad')" th:text="${H.pctText(d)}"></span></td>
+                        <td class="r ya" th:text="${#numbers.formatDecimal(A.totalCost, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r" th:text="${#numbers.formatDecimal(B.totalCost, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r ya" th:classappend="${A.operatingProfit.signum() < 0} ? 'vz-neg'" th:text="${#numbers.formatDecimal(A.operatingProfit, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r" th:classappend="${B.operatingProfit.signum() < 0} ? 'vz-neg'" th:text="${#numbers.formatDecimal(B.operatingProfit, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r" th:with="d=${A.operatingProfit.subtract(B.operatingProfit)}">
+                            <span class="cp-chg" th:classappend="${d.signum() > 0} ? 'good' : (${d.signum() < 0} ? 'bad')" th:text="${H.signedMoney(d)}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <!-- ===== Bang khoan muc ===== -->
+            <div class="vz-card" id="khoan-muc">
+                <div class="vz-head"><div><h5>Từng khoản thu / chi</h5>
+                    <div class="sub">Tăng doanh thu tô xanh, tăng chi phí tô đỏ. Chi tiết từng đơn, từng khoản chi có trong file Excel.</div></div></div>
+                <div class="table-responsive">
+                <table class="vz-table">
+                    <thead><tr><th>Khoản mục</th><th class="r ya" th:text="${ya}"></th><th class="r" th:text="${yb}"></th><th class="r">Chênh lệch</th><th class="r">%</th></tr></thead>
+                    <tbody>
+                    <tr th:each="it : ${items}" th:classappend="${it.total or it.kind == 'TOTAL_COST'} ? 'sum' : 'sub'"
+                        th:with="va=${it.values[0]}, vb=${it.values[1]}, d=${it.values[0].subtract(it.values[1])}, p=${H.pct(it.values[0], it.values[1])},
+                                 good=${it.cost ? d.signum() < 0 : d.signum() > 0}, bad=${it.cost ? d.signum() > 0 : d.signum() < 0}">
+                        <td th:text="${it.label}"></td>
+                        <td class="r ya" th:classappend="${va.signum() < 0} ? 'vz-neg'" th:text="${#numbers.formatDecimal(va, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r" th:classappend="${vb.signum() < 0} ? 'vz-neg'" th:text="${#numbers.formatDecimal(vb, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r"><span class="cp-chg" th:classappend="${good} ? 'good' : (${bad} ? 'bad')"
+                                            th:text="(${d.signum() > 0} ? '+' : (${d.signum() < 0} ? '−' : '')) + ${#numbers.formatDecimal(d.abs(), 1, 'POINT', 0, 'COMMA')}"></span></td>
+                        <td class="r"><span class="cp-chg" th:classappend="${good} ? 'good' : (${bad} ? 'bad')" th:text="${H.pctText(p)}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <!-- ===== Cung ky cac nam ===== -->
+            <div class="vz-card" id="cac-nam" th:if="${#lists.size(c.years) > 1}">
+                <div class="vz-head"><div><h5 th:text="'Cùng kỳ ' + ${q.label} + ' qua các năm'"></h5>
+                    <div class="sub">Mỗi năm tính cùng khoảng ngày. Năm nay chỉ tính đến hôm nay.</div></div></div>
+                <div class="vz-chart" style="height:240px"><canvas id="cpYears" aria-label="Biểu đồ doanh thu và lãi cùng kỳ các năm"></canvas></div>
+                <div class="table-responsive mt-3">
+                <table class="vz-table">
+                    <thead><tr><th>Năm</th><th>Khoảng ngày</th><th class="r">Doanh thu</th><th class="r">So năm trước</th><th class="r">Chi phí</th><th class="r">Lãi vận hành</th><th class="r">Biên</th><th class="r">Công suất</th></tr></thead>
+                    <tbody>
+                    <tr th:each="t, st : ${c.years}" class="cp-year" th:classappend="${t.year == ya or t.year == yb} ? 'cp-me'"
+                        th:attr="data-y=${t.year}, data-r=${t.total.totalRevenue}, data-p=${t.total.operatingProfit}"
+                        th:with="prev=${st.index + 1 < #lists.size(c.years) ? c.years[st.index + 1] : null},
+                                 d=${prev != null ? H.pct(t.total.totalRevenue, prev.total.totalRevenue) : null}">
+                        <td><a th:href="@{/admin/accounting/pnl/so-sanh(nam=${t.year}, soVoi=${t.year - 1}, ky=${q.ky}, tu=${q.fromMonth}, den=${q.toMonth})}" th:text="${t.year}"></a></td>
+                        <td class="text-muted small" th:text="${#temporals.format(t.from, 'dd/MM')} + ' - ' + ${#temporals.format(t.toExclusive.minusDays(1), 'dd/MM')}"></td>
+                        <td class="r" th:text="${#numbers.formatDecimal(t.total.totalRevenue, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r"><span class="cp-chg" th:classappend="${d != null and d > 0} ? 'good' : (${d != null and d < 0} ? 'bad')" th:text="${H.pctText(d)}"></span></td>
+                        <td class="r" th:text="${#numbers.formatDecimal(t.total.totalCost, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r" th:classappend="${t.total.operatingProfit.signum() < 0} ? 'vz-neg'" th:text="${#numbers.formatDecimal(t.total.operatingProfit, 1, 'POINT', 0, 'COMMA')}"></td>
+                        <td class="r" th:text="${t.total.margin} + '%'"></td>
+                        <td class="r" th:text="${t.total.occupancy} + '%'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+<th:block th:replace="~{fragments/viz :: scripts}"></th:block>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const CP = {};
+    CP.ya = /*[[${q.yearA}]]*/ 0;
+    CP.yb = /*[[${q.yearB}]]*/ 0;
+    /*]]>*/
+    (function () {
+        // O chon thang chi hien khi chon kieu ky can thang
+        const ky = document.getElementById('ky');
+        const sync = () => {
+            const v = ky.value;
+            document.querySelectorAll('.cp-months').forEach(el => el.style.display = (v === 'tuy-chon' || v === 'thang') ? '' : 'none');
+            document.querySelector('.cp-to').style.display = v === 'tuy-chon' ? '' : 'none';
+        };
+        ky.addEventListener('change', sync); sync();
+
+        const { C, num, vnd, short, axisX, axisY } = VZ;
+        const val = s => s === '' || s == null ? null : num(s);
+        const rows = [...document.querySelectorAll('tr.cp-month')].map(r => ({ m: r.dataset.m, ra: val(r.dataset.ra), rb: val(r.dataset.rb), pa: val(r.dataset.pa), pb: val(r.dataset.pb) }));
+        const pctTxt = (a, b) => a == null || b == null || !b ? '' : ' (' + (a >= b ? '+' : '−') + Math.abs((a - b) * 100 / Math.abs(b)).toFixed(1) + '%)';
+        new Chart(document.getElementById('cpMonths'), {
+            data: { labels: rows.map(r => 'T' + r.m), datasets: [
+                { type: 'line', label: 'Lãi ' + CP.ya, data: rows.map(r => r.pa), borderColor: C.green, backgroundColor: C.green, borderWidth: 2.5, pointRadius: 3, order: 0, spanGaps: false },
+                { type: 'line', label: 'Lãi ' + CP.yb, data: rows.map(r => r.pb), borderColor: '#8a99a8', backgroundColor: '#8a99a8', borderWidth: 2, borderDash: [5, 4], pointRadius: 2, order: 0 },
+                { type: 'bar', label: 'Doanh thu ' + CP.ya, data: rows.map(r => r.ra), backgroundColor: C.blue, borderRadius: 3, categoryPercentage: .7, barPercentage: .9, order: 1 },
+                { type: 'bar', label: 'Doanh thu ' + CP.yb, data: rows.map(r => r.rb), backgroundColor: '#c9d5e0', borderRadius: 3, categoryPercentage: .7, barPercentage: .9, order: 1 }
+            ] },
+            options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { display: false }, tooltip: { callbacks: {
+                    title: it => 'Tháng ' + rows[it[0].dataIndex].m,
+                    label: c => c.parsed.y == null ? ' ' + c.dataset.label + ': chưa tới' : ' ' + c.dataset.label + ': ' + vnd(c.parsed.y) + ' đ',
+                    footer: it => { const r = rows[it[0].dataIndex]; return r.ra != null && r.rb != null ? 'Doanh thu' + pctTxt(r.ra, r.rb) : ''; } } } },
+                scales: { x: axisX(), y: axisY({ grid: { color: c => c.tick.value === 0 ? '#9fb3c6' : C.grid }, ticks: { color: C.mut, maxTicksLimit: 6, callback: v => short(v) } }) } }
+        });
+
+        const yEl = document.getElementById('cpYears');
+        if (yEl) {
+            const ys = [...document.querySelectorAll('tr.cp-year')].map(r => ({ y: r.dataset.y, r: num(r.dataset.r), p: num(r.dataset.p) })).reverse();
+            new Chart(yEl, {
+                data: { labels: ys.map(x => x.y), datasets: [
+                    { type: 'bar', label: 'Doanh thu', data: ys.map(x => x.r), backgroundColor: ys.map(x => x.y == CP.ya ? C.blue : '#c9d5e0'), borderRadius: 3, maxBarThickness: 48, order: 1 },
+                    { type: 'line', label: 'Lãi vận hành', data: ys.map(x => x.p), borderColor: C.green, backgroundColor: C.green, borderWidth: 2.5, pointRadius: 4, order: 0 }
+                ] },
+                options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + vnd(c.parsed.y) + ' đ' } } },
+                    scales: { x: axisX(), y: axisY({ ticks: { color: C.mut, maxTicksLimit: 5, callback: v => short(v) } }) } }
+            });
+        }
+    })();
+</script>
+</body>
+</html>
