@@ -125,8 +125,9 @@ public class ReviewWallController {
     public String comment(@PathVariable Long id, @RequestParam(required = false) String content,
                           @AuthenticationPrincipal CustomUserDetails principal, RedirectAttributes ra) {
         try {
-            socialService.comment(id, principal.getUser(), content);
-            ra.addFlashAttribute("successMessage", Texts.get(LocaleContextHolder.getLocale(), "reviews.commentPosted"));
+            var saved = socialService.comment(id, principal.getUser(), content);
+            ra.addFlashAttribute("successMessage", Texts.get(LocaleContextHolder.getLocale(),
+                    saved.isHidden() ? "reviews.commentHeld" : "reviews.commentPosted"));
         } catch (BusinessException e) {
             ra.addFlashAttribute("errorMessage", e.render((code, args) -> Texts.get(LocaleContextHolder.getLocale(), code, args)));
             ra.addFlashAttribute("draft", content);

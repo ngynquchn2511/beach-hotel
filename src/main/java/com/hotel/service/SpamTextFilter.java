@@ -196,7 +196,7 @@ public final class SpamTextFilter {
     // [regex] tieng Anh). So khop NGUYEN TU / cum tu lien tiep, khong bat chuoi con ("lồn" khong bat trong tu khac).
     // Chong lach: bo dau cham / sao / gach giua chu ("đ.m", "f*ck"), ghep chu cai roi ("d m", "f u c k"),
     // doi so thanh chu trong tu co ca chu lan so ("sh1t", "d1t"), rut chu lap ("địttt", "fuuuck")
-    static final class Profanity {
+    public static final class Profanity {
         // 1 muc trong danh sach: van ban goc (de hien / bo chan) + cac tu da tach
         record Entry(String section, String text, String[] words, Pattern regex) {
         }
@@ -247,7 +247,7 @@ public final class SpamTextFilter {
         }
 
         // Chu thuong, NFC, gop khoang trang - dung chung cho file co san va tu quan tri nhap
-        static String normalizeEntry(String s) {
+        public static String normalizeEntry(String s) {
             return java.text.Normalizer.normalize(s.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFC)
                     .strip().replaceAll("\\s+", " ");
         }
@@ -282,7 +282,7 @@ public final class SpamTextFilter {
         }
 
         // Muc trong danh sach khop dau tien (de bao quan tri "bi chan vi tu nao")
-        static java.util.Optional<String> find(String text) {
+        public static java.util.Optional<String> find(String text) {
             if (text == null || text.isBlank()) {
                 return java.util.Optional.empty();
             }

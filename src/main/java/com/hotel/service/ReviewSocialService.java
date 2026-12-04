@@ -1,5 +1,6 @@
 package com.hotel.service;
 
+import com.hotel.entity.AiModerationLog;
 import com.hotel.entity.Review;
 import com.hotel.entity.ReviewComment;
 import com.hotel.entity.ReviewLike;
@@ -10,6 +11,7 @@ import com.hotel.repository.ReviewCommentRepository;
 import com.hotel.repository.ReviewLikeRepository;
 import com.hotel.repository.ReviewRepository;
 import com.hotel.repository.ReviewShareRepository;
+import com.hotel.service.ai.AiModerationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +46,12 @@ public class ReviewSocialService {
     private final ReviewLikeRepository likeRepository;
     private final ReviewCommentRepository commentRepository;
     private final ReviewShareRepository shareRepository;
+    private AiModerationService moderation;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setModeration(AiModerationService moderation) {
+        this.moderation = moderation;
+    }
 
     public ReviewSocialService(ReviewRepository reviewRepository, ReviewLikeRepository likeRepository,
                                ReviewCommentRepository commentRepository, ReviewShareRepository shareRepository) {
@@ -101,8 +109,17 @@ public class ReviewSocialService {
             throw BusinessException.of("err.commentDuplicate");
         }
         ReviewService.rejectSpam(text);
-        return commentRepository.save(ReviewComment.builder().review(r).user(user).content(text)
-                .createdAt(LocalDateTime.now()).build());
+        // Lop 2: AI doc ngu canh. BLOCK -> tu choi; HOLD -> luu nhung an cho quan tri duyet (isHidden() = true)
+        AiModerationService.Outcome ai = moderation == null ? null
+                : moderation.check(text, AiModerationLog.Source.COMMENT, null);
+        ReviewService.rejectAi(ai);
+        ReviewComment c = ReviewComment.builder().review(r).user(user).content(text)
+                .createdAt(LocalDateTime.now()).build();
+        if (ai != null && ai.held()) {
+            c.setHidden(true);
+            c.setAiFlag(ai.flag());
+        }
+        return commentRepository.save(c);
     }
 
     // Nguoi viet tu xoa binh luan cua minh
@@ -122,6 +139,7 @@ public class ReviewSocialService {
     public ReviewComment toggleCommentHidden(Long commentId) {
         ReviewComment c = commentRepository.findById(commentId).orElseThrow(() -> BusinessException.of("err.commentNotFound"));
         c.setHidden(!c.isHidden());
+        c.setAiFlag(null);
         return commentRepository.save(c);
     }
 

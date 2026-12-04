@@ -1,11 +1,13 @@
 package com.hotel.service;
 
+import com.hotel.entity.AiModerationLog;
 import com.hotel.entity.Booking;
 import com.hotel.entity.BookingStatus;
 import com.hotel.entity.Review;
 import com.hotel.entity.ReviewMedia;
 import com.hotel.exception.BusinessException;
 import com.hotel.repository.ReviewRepository;
+import com.hotel.service.ai.AiModerationService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,12 +100,20 @@ public class ReviewService {
             throw BusinessException.of("err.reviewTooLong", MAX_COMMENT_LENGTH);
         }
         rejectSpam(text);
+        // Lop 2: AI doc ngu canh (sau bo loc luat). BLOCK -> tu choi; HOLD -> luu nhung an cho quan tri duyet
+        AiModerationService.Outcome ai = moderation == null ? null
+                : moderation.check(text, AiModerationLog.Source.REVIEW, rating);
+        rejectAi(ai);
         Review review = Review.builder()
                 .booking(booking)
                 .customer(booking.getCustomer())
                 .rating(rating)
                 .comment(text == null || text.isEmpty() ? null : text)
                 .build();
+        if (ai != null && ai.held()) {
+            review.setHidden(true);
+            review.setAiFlag(ai.flag());
+        }
         List<String> saved = new ArrayList<>();
         try {
             for (int i = 0; i < uploads.size(); i++) {
@@ -122,8 +132,8 @@ public class ReviewService {
             loyaltyService.rewardReview(created);
             created = reviewRepository.save(created);
         }
-        // Tra loi tu dong theo tu khoa (neu co quy tac khop)
-        if (autoReplyService != null) {
+        // Tra loi tu dong theo tu khoa (neu co quy tac khop) - danh gia dang cho duyet thi chua tra loi
+        if (autoReplyService != null && !created.isHidden()) {
             autoReplyService.autoReply(created);
         }
         return created;
@@ -138,6 +148,29 @@ public class ReviewService {
             case REPEATED -> throw BusinessException.of("err.spamRepeated");
             default -> { }
         }
+    }
+
+    // AI tu choi -> bao khach ly do theo nhom vi pham (khong lo chi tiet cach AI cham)
+    static void rejectAi(AiModerationService.Outcome ai) {
+        if (ai == null || !ai.blocked()) {
+            return;
+        }
+        throw BusinessException.of(switch (ai.category()) {
+            case "PROFANITY" -> "err.spamProfanity";
+            case "HARASSMENT", "HATE", "THREAT", "SEXUAL" -> "err.aiAbusive";
+            case "ADVERTISING" -> "err.aiAdvertising";
+            case "PERSONAL_INFO" -> "err.aiPersonalInfo";
+            case "GIBBERISH" -> "err.spamGibberish";
+            case "OFF_TOPIC" -> "err.aiOffTopic";
+            default -> "err.aiBlocked";
+        });
+    }
+
+    private AiModerationService moderation;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setModeration(AiModerationService moderation) {
+        this.moderation = moderation;
     }
 
     private ReviewAutoReplyService autoReplyService;
@@ -209,6 +242,8 @@ public class ReviewService {
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new BusinessException("Không tìm thấy đánh giá"));
         review.setHidden(!review.isHidden());
+        // Quan tri da tu quyet an / hien -> khong con o hang cho duyet AI
+        review.setAiFlag(null);
         // An (spam / khong phu hop) -> thu hoi diem thuong; hien lai -> cong lai
         if (loyaltyService != null) {
             if (review.isHidden()) {

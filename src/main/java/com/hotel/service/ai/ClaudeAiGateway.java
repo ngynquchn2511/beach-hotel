@@ -133,6 +133,35 @@ public class ClaudeAiGateway implements AiGateway {
         }
     }
 
+    // Ket qua co cau truc ngan (kiem duyet noi dung...): tat thinking voi Haiku de tra loi trong ~1 giay
+    @Override
+    public <T> Result<T> structured(String systemPrompt, String userContent, Class<T> type, long maxTokens) {
+        requireEnabled();
+        StructuredMessageCreateParams.Builder<T> builder = MessageCreateParams.builder()
+                .model(model)
+                .maxTokens(maxTokens)
+                .systemOfTextBlockParams(system(systemPrompt))
+                .addUserMessage(userContent)
+                .outputConfig(type)
+                .putAllAdditionalHeaders(fallbackHeaders())
+                .putAllAdditionalBodyProperties(fallbackBody());
+        if (canDisableThinking(model)) {
+            builder.thinking(ThinkingConfigDisabled.builder().build());
+        }
+        try {
+            StructuredMessage<T> response = client().messages().create(builder.build());
+            checkStop(response.stopReason().orElse(null));
+            T value = response.content().stream().flatMap(b -> b.text().stream()).map(t -> t.text()).findFirst()
+                    .orElseThrow(() -> new BusinessException("AI không trả về kết quả, vui lòng thử lại"));
+            var usage = response.usage();
+            long effectiveIn = usage.inputTokens() + Math.round(usage.cacheCreationInputTokens().orElse(0L) * 1.25)
+                    + Math.round(usage.cacheReadInputTokens().orElse(0L) * 0.1);
+            return new Result<>(value, effectiveIn, usage.outputTokens());
+        } catch (AnthropicServiceException ex) {
+            throw translate(ex);
+        }
+    }
+
     @Override
     public Result<String> answer(String systemPrompt, String userContent) {
         requireEnabled();

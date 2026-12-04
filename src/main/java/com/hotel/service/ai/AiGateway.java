@@ -33,6 +33,12 @@ public interface AiGateway {
         return answer(systemPrompt, userContent);
     }
 
+    // Ket qua co cau truc ngan theo 1 record bat ky (VD kiem duyet noi dung AiModeration), gioi han token tra ve.
+    // Gateway gia trong test tu cai dat; mac dinh khong ho tro
+    default <T> Result<T> structured(String systemPrompt, String userContent, Class<T> type, long maxTokens) {
+        throw new UnsupportedOperationException("Gateway nay chua ho tro structured()");
+    }
+
     record Result<T>(T value, long inputTokens, long outputTokens) {
     }
 }

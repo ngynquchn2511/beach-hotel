@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Kiểm duyệt AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link th:href="@{/css/eaut-theme.css}" rel="stylesheet">
+    <style>
+        .mod-stat { border: 1px solid #e3e8ef; border-radius: 10px; padding: 10px 14px; background: #fff; }
+        .mod-stat .v { font-size: 1.4rem; font-weight: 700; }
+        .mod-stat .l { font-size: .78rem; color: #6b7785; }
+        .mod-held { border-left: 3px solid #f0ad4e; }
+        .flag { background: #fff4e0; color: #8a5a00; border-radius: 6px; padding: 1px 6px; font-size: .78rem; }
+    </style>
+</head>
+<body class="eaut eaut-admin">
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="container py-5">
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div th:replace="~{fragments/admin-sidebar :: sidebar}"></div>
+        </div>
+
+        <div class="col-md-9">
+            <h3 class="fw-bold mb-1">Kiểm duyệt AI</h3>
+            <p class="text-muted small mb-3">Đánh giá và bình luận đi qua <b>2 lớp</b>: (1) bộ lọc luật - link, số điện thoại, <a th:href="@{/admin/banned-words}">từ cấm</a>,
+                gõ bừa - chặn ngay, miễn phí; (2) nội dung qua được lớp 1 được <b>AI (Claude Haiku)</b> đọc hiểu ngữ cảnh: xúc phạm khéo, mỉa mai công kích,
+                kỳ thị, đe dọa, quảng cáo trá hình, lộ thông tin cá nhân. AI <b>chắc chắn</b> vi phạm thì từ chối, <b>chưa chắc</b> thì giữ lại ở hàng chờ bên dưới.
+                Chê thẳng thắn, đánh giá 1 sao vẫn được đăng. AI lỗi / hết lượt trong ngày thì chỉ còn lớp 1, khách vẫn gửi được bình thường.</p>
+
+            <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+            <div th:unless="${stats.active}" class="alert alert-warning small">
+                <i class="bi bi-exclamation-triangle me-1"></i>AI đang <b>tắt</b> - chỉ có bộ lọc luật. Đặt <code>ANTHROPIC_API_KEY</code>
+                (file <code>secrets.properties</code>: <code>app.ai.api-key=...</code>) rồi khởi động lại để bật.
+            </div>
+
+            <!-- Thong ke hom nay -->
+            <div class="row g-2 mb-4" id="thong-ke">
+                <div class="col-6 col-lg-2"><div class="mod-stat"><div class="v" th:text="${stats.checkedToday}"></div><div class="l" th:text="'lượt AI hôm nay / ' + ${stats.dailyLimit}"></div></div></div>
+                <div class="col-6 col-lg-2"><div class="mod-stat"><div class="v text-success" th:text="${stats.allowed}"></div><div class="l">cho đăng</div></div></div>
+                <div class="col-6 col-lg-2"><div class="mod-stat"><div class="v text-warning" th:text="${stats.held}"></div><div class="l">giữ chờ duyệt</div></div></div>
+                <div class="col-6 col-lg-2"><div class="mod-stat"><div class="v text-danger" th:text="${stats.blocked}"></div><div class="l">từ chối</div></div></div>
+                <div class="col-12 col-lg-4"><div class="mod-stat"><div class="v" th:text="'$' + ${#numbers.formatDecimal(stats.costMicroToday / 1000000.0, 1, 4)}"></div>
+                    <div class="l" th:text="'chi phí hôm nay · tháng này $' + ${#numbers.formatDecimal(stats.costMicroMonth / 1000000.0, 1, 4)}"></div></div></div>
+            </div>
+
+            <!-- Hang cho duyet -->
+            <div class="bg-white p-3 rounded shadow-sm mb-4" id="cho-duyet">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-hourglass-split me-1"></i>Chờ duyệt
+                        <span class="badge rounded-pill" th:classappend="${heldReviews.isEmpty() and heldComments.isEmpty()} ? 'bg-success' : 'bg-warning text-dark'"
+                              th:text="${#lists.size(heldReviews) + #lists.size(heldComments)}"></span></h6>
+                    <form method="post" th:action="@{/admin/ai-moderation/scan}" th:if="${stats.active}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary" title="Cho AI đọc lại các đánh giá / bình luận đang hiện (tối đa 40, bỏ qua nội dung đã kiểm)">
+                            <i class="bi bi-radar me-1"></i>Quét lại nội dung đang hiện</button>
+                    </form>
+                </div>
+                <p class="text-muted small mb-2">Nội dung đang <b>ẩn</b>, khách không thấy. <b>Duyệt</b> = hiện lại (đánh giá được cộng điểm thưởng); <b>Giữ ẩn</b> = bỏ khỏi hàng chờ.</p>
+                <div th:if="${heldReviews.isEmpty() and heldComments.isEmpty()}" class="text-success small"><i class="bi bi-check2-circle me-1"></i>Không có nội dung nào chờ duyệt.</div>
+                <div th:each="r : ${heldReviews}" class="mod-held border rounded p-2 mb-2 d-flex justify-content-between gap-3 align-items-start">
+                    <div class="small">
+                        <span class="badge bg-warning text-dark">Đánh giá</span>
+                        <b th:text="${r.customer.fullName}"></b>
+                        <span class="text-warning" th:text="${#strings.repeat('★', r.rating)}"></span>
+                        <span class="text-muted" th:text="'· đơn ' + ${r.booking.code} + ' · ' + ${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                        <div class="mt-1" th:text="${r.comment}"></div>
+                        <span class="flag" th:text="${r.aiFlag}"></span>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <form method="post" th:action="@{/admin/ai-moderation/reviews/{id}/approve(id=${r.id})}">
+                            <button type="submit" class="btn btn-sm btn-success text-nowrap"><i class="bi bi-check-lg me-1"></i>Duyệt</button></form>
+                        <form method="post" th:action="@{/admin/ai-moderation/reviews/{id}/reject(id=${r.id})}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap"><i class="bi bi-eye-slash me-1"></i>Giữ ẩn</button></form>
+                    </div>
+                </div>
+                <div th:each="c : ${heldComments}" class="mod-held border rounded p-2 mb-2 d-flex justify-content-between gap-3 align-items-start">
+                    <div class="small">
+                        <span class="badge bg-secondary">Bình luận</span>
+                        <b th:text="${c.user.fullName}"></b>
+                        <span class="text-muted" th:text="'· ' + ${#temporals.format(c.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                        <a class="small" th:href="@{/reviews/{id}(id=${c.review.id})}" target="_blank">dưới đánh giá #<span th:text="${c.review.id}"></span></a>
+                        <div class="mt-1" th:text="${c.content}"></div>
+                        <span class="flag" th:text="${c.aiFlag}"></span>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <form method="post" th:action="@{/admin/ai-moderation/comments/{id}/approve(id=${c.id})}">
+                            <button type="submit" class="btn btn-sm btn-success text-nowrap"><i class="bi bi-check-lg me-1"></i>Duyệt</button></form>
+                        <form method="post" th:action="@{/admin/ai-moderation/comments/{id}/reject(id=${c.id})}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap"><i class="bi bi-eye-slash me-1"></i>Giữ ẩn</button></form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <!-- Thu noi dung -->
+                <div class="col-lg-6">
+                    <div class="bg-white p-3 rounded shadow-sm h-100" id="thu">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-play-circle me-1"></i>Thử 1 nội dung qua cả 2 lớp</h6>
+                        <form method="post" th:action="@{/admin/ai-moderation/test}" class="d-flex flex-column gap-2">
+                            <textarea name="text" rows="3" class="form-control form-control-sm" maxlength="1000"
+                                      placeholder="VD: Lễ tân nhìn mặt đã biết dân quê lên, phục vụ như bố thí" th:text="${test}"></textarea>
+                            <button type="submit" class="btn btn-outline-primary btn-sm align-self-start">Kiểm tra</button>
+                        </form>
+                        <div th:if="${testResult}" class="mt-2 small" id="ket-qua-thu">
+                            <div th:if="${testResult.ruleVerdict.name() != 'OK'}" class="text-danger fw-semibold">
+                                <i class="bi bi-x-circle me-1"></i>Lớp 1 (bộ lọc luật) chặn: <span th:text="${testResult.ruleVerdict}"></span> - không cần gọi AI</div>
+                            <div th:if="${testResult.ruleVerdict.name() == 'OK'}">
+                                <div class="text-success"><i class="bi bi-check me-1"></i>Lớp 1 (bộ lọc luật): qua</div>
+                                <div th:if="${testResult.ai == null}" class="text-muted">Lớp 2 (AI): đang tắt</div>
+                                <div th:if="${testResult.ai != null}" class="fw-semibold"
+                                     th:classappend="${testResult.ai.decision().name() == 'ALLOW'} ? 'text-success' : (${testResult.ai.decision().name() == 'HOLD'} ? 'text-warning' : 'text-danger')">
+                                    Lớp 2 (AI):
+                                    <span th:text="${testResult.ai.decision().name() == 'ALLOW'} ? 'cho đăng' : (${testResult.ai.decision().name() == 'HOLD'} ? 'giữ chờ duyệt' : 'từ chối')"></span>
+                                    <span th:if="${testResult.ai.decision().name() != 'ALLOW'}"
+                                          th:text="'· ' + ${T(com.hotel.service.ai.AiModerationService).categoryLabel(testResult.ai.category())}
+                                                   + ' · tin cậy ' + ${#numbers.formatDecimal(testResult.ai.confidence() * 100, 1, 0)} + '%'"></span>
+                                    <div class="fw-normal text-muted" th:if="${testResult.ai.reason()}" th:text="${testResult.ai.reason()}"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Goi y tu cam -->
+                <div class="col-lg-6">
+                    <div class="bg-white p-3 rounded shadow-sm h-100" id="goi-y">
+                        <h6 class="fw-bold mb-1"><i class="bi bi-lightbulb me-1"></i>AI gợi ý thêm vào từ cấm</h6>
+                        <p class="text-muted small mb-2">Từ / cụm từ thô tục, xúc phạm AI hay bắt mà danh sách từ cấm chưa có. Thêm vào thì lần sau bộ lọc luật chặn ngay - nhanh hơn, không tốn lượt AI.</p>
+                        <div th:if="${suggestions.isEmpty()}" class="text-muted small">Chưa có gợi ý.</div>
+                        <form th:each="s : ${suggestions}" method="post" th:action="@{/admin/ai-moderation/terms}" class="d-flex justify-content-between align-items-center border-bottom py-1">
+                            <span class="small"><b th:text="${s.term()}"></b>
+                                <span class="text-muted" th:text="'· ' + ${T(com.hotel.service.ai.AiModerationService).categoryLabel(s.category())} + ' · ' + ${s.count()} + ' lần'"></span></span>
+                            <input type="hidden" name="term" th:value="${s.term()}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-slash-circle me-1"></i>Thêm</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nhat ky -->
+            <div class="bg-white p-3 rounded shadow-sm" id="nhat-ky">
+                <h6 class="fw-bold mb-2"><i class="bi bi-journal-text me-1"></i>50 lượt kiểm gần nhất</h6>
+                <div th:if="${logs.isEmpty()}" class="text-muted small">Chưa có lượt nào.</div>
+                <table class="table table-sm align-middle small mb-0" th:unless="${logs.isEmpty()}">
+                    <thead><tr><th>Lúc</th><th>Nguồn</th><th>Nội dung</th><th>Kết quả</th><th class="text-end">Token</th></tr></thead>
+                    <tbody>
+                    <tr th:each="l : ${logs}">
+                        <td class="text-muted text-nowrap" th:text="${#temporals.format(l.createdAt, 'dd/MM HH:mm')}"></td>
+                        <td th:text="${l.source.name() == 'REVIEW'} ? 'Đánh giá' : (${l.source.name() == 'COMMENT'} ? 'Bình luận' : (${l.source.name() == 'SCAN'} ? 'Quét lại' : 'Thử'))"></td>
+                        <td th:text="${#strings.abbreviate(l.content, 90)}"></td>
+                        <td>
+                            <span th:if="${l.status.name() == 'ERROR'}" class="badge bg-secondary" th:title="${l.reason}">Lỗi - cho qua</span>
+                            <span th:if="${l.status.name() == 'AI'}" class="badge"
+                                  th:classappend="${l.decision == 'ALLOW'} ? 'bg-success' : (${l.decision == 'HOLD'} ? 'bg-warning text-dark' : 'bg-danger')"
+                                  th:text="${l.decision == 'ALLOW'} ? 'Cho đăng' : ((${l.decision == 'HOLD'} ? 'Giữ' : 'Từ chối') + ' · ' + ${T(com.hotel.service.ai.AiModerationService).categoryLabel(l.category)})"
+                                  th:title="${l.reason}"></span>
+                        </td>
+                        <td class="text-end text-muted" th:text="${l.inputTokens != null} ? ${l.inputTokens} + ' / ' + ${l.outputTokens} : ''"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>

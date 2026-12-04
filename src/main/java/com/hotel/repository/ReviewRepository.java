@@ -46,4 +46,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             + " order by (select count(l.id) from ReviewLike l where l.review = r) desc, r.createdAt desc",
             countQuery = "select count(r) from Review r where " + WALL_WHERE)
     org.springframework.data.domain.Page<Review> wallTop(@Param("rating") Integer rating, @Param("media") int media, Pageable pageable);
+
+    // Hang cho duyet cua kiem duyet AI
+    List<Review> findByAiFlagIsNotNullOrderByCreatedAtDesc();
+
+    long countByAiFlagIsNotNull();
 }

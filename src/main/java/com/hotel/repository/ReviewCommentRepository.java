@@ -26,4 +26,12 @@ public interface ReviewCommentRepository extends JpaRepository<ReviewComment, Lo
     List<ReviewComment> findByCreatedAtGreaterThanEqual(LocalDateTime from);
 
     List<ReviewComment> findTop20ByOrderByCreatedAtDesc();
+
+    // Hang cho duyet cua kiem duyet AI
+    List<ReviewComment> findByAiFlagIsNotNullOrderByCreatedAtDesc();
+
+    long countByAiFlagIsNotNull();
+
+    @Query("select c from ReviewComment c where c.hidden is null or c.hidden = false order by c.createdAt desc")
+    List<ReviewComment> findVisibleNewest(org.springframework.data.domain.Pageable pageable);
 }

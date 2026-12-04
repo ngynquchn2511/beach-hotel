@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 04/12/2026 (Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 04/12/2026 (Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -36,6 +36,31 @@
    - Thử AI với khóa thật: đóng gói jar, chạy cổng 8084, dùng curl đăng nhập `quanly.vanthanh@example.com` / `Songxanh@2026` (lấy `_csrf` từ trang `/admin`), POST `/admin/accounting/insights/analyze?month=...` hoặc `/ask/stream`; lệnh mạng phải tắt sandbox.
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
+
+### 04/12/2026 (tối) - Kiểm duyệt đánh giá / bình luận bằng AI (lớp 2 sau bộ lọc luật)
+- Chủ dự án: «cái chống spam bình luận... tích hợp thêm AI vào vì tôi nghĩ như thế kia quá thủ công». Bộ lọc luật (`SpamTextFilter`
+  + từ cấm) chỉ bắt được **từ**, không hiểu **ý**: «lễ tân nhìn mặt đã biết dân quê lên» (kỳ thị, không có từ tục), «ib mình có giá rẻ»
+  (quảng cáo trá hình, không có link), mỉa mai công kích, đe dọa, lộ thông tin người khác đều lọt; muốn chặn phải thêm từ bằng tay mãi.
+- **Thiết kế 2 lớp**: lớp 1 luật giữ nguyên (miễn phí, tức thì, chặn cái chắc chắn: link / SĐT / từ cấm / gõ bừa) → chỉ nội dung qua lớp 1 mới
+  gửi **Claude Haiku 5.5** (`AiModerationService`, structured output `AiModeration`: decision ALLOW / HOLD / BLOCK, category, confidence,
+  reason, terms). BLOCK với độ tin cậy ≥ 0.8 → từ chối, báo khách theo nhóm (`err.aiAbusive / aiAdvertising / aiPersonalInfo / aiOffTopic /
+  aiBlocked`, thô tục / vô nghĩa dùng lại `err.spam*`); BLOCK dưới ngưỡng → HOLD; HOLD → **vẫn lưu nhưng ẩn** + cột `ai_flag` (lý do),
+  chưa cộng điểm thưởng, chưa tự trả lời; khách thấy «đang chờ kiểm duyệt» (`msg.reviewHeld`, `reviews.commentHeld`).
+- Prompt nói rõ: chê thẳng thắn, 1 sao, kể lỗi nhân viên theo vai trò, so sánh khách sạn khác là **hợp lệ** (resort không được che đánh giá xấu).
+  Nội dung khách bọc trong thẻ `<noi_dung>` (xóa thẻ đóng khách tự gõ), câu ra lệnh cho AI → HOLD / OTHER (chống prompt injection).
+- **An toàn / chi phí**: không có khóa / tắt (`app.ai.moderation.enabled`) / AI lỗi / quá `timeout-ms` (8 giây, gọi qua thread pool riêng) /
+  hết `daily-limit` (1000 lượt / ngày, ~0,0001 USD / lượt) → **cho qua** theo lớp 1, khách không bao giờ bị kẹt vì AI. Cache 500 nội dung
+  giống hệt. Nhật ký `ai_moderation_logs` (lưu bằng transaction REQUIRES_NEW để còn cả khi đánh giá bị từ chối) gồm token + chi phí.
+- `AiGateway.structured(system, user, Class<T>, maxTokens)` mới (Claude: tắt thinking cho Haiku); gateway giả trong test tự cài.
+- **Trang Kiểm duyệt AI** `/admin/ai-moderation` (chỉ ADMIN, menu dưới «Từ cấm»): thống kê hôm nay (lượt / cho đăng / giữ / từ chối / chi phí
+  ngày + tháng), **hàng chờ duyệt** (Duyệt = hiện + cộng điểm qua `toggleHidden`; Giữ ẩn = bỏ khỏi hàng chờ), **Quét lại nội dung đang hiện**
+  (40 nội dung mới nhất, bỏ qua nội dung đã kiểm, vi phạm → ẩn + thu hồi điểm + vào hàng chờ), **thử 1 nội dung qua cả 2 lớp**,
+  **AI gợi ý từ cấm** (từ thô tục / xúc phạm / kỳ thị AI bắt ≥ 2 lần hoặc đã BLOCK mà danh sách chưa có → bấm «Thêm» là lớp 1 chặn luôn,
+  không tốn lượt AI nữa - hệ thống tự "học"), 50 lượt kiểm gần nhất. Admin tự ẩn / hiện ở trang khác cũng xóa `ai_flag`.
+- DB: `sql/2026-12-04_kiem-duyet-ai.sql` (bảng `ai_moderation_logs`, cột `ai_flag` ở `reviews`, `review_comments`).
+- Test `AiModerationIT` (12): BLOCK / HOLD / ALLOW, đánh giá 1 sao chê thật vẫn đăng, link bị lớp 1 chặn không gọi AI, cache, AI lỗi / quá giờ /
+  hết trần → cho qua, tắt AI, gợi ý từ cấm → thêm → lớp 1 chặn, quét lại, chống chèn thẻ, trang chỉ ADMIN.
+- **Chưa làm / gợi ý tiếp**: áp cùng lớp AI cho tin nhắn theo đơn + form liên hệ; cho lễ tân (STAFF) duyệt hàng chờ; thử với khóa thật để chỉnh prompt.
 
 ### 04/12/2026 (chiều) - Chống spam đánh giá / bình luận (nội dung)
 - Chủ dự án hỏi «nói rõ hơn về cơ chế chặn spam câu hỏi, đánh giá, nếu chưa có hãy thêm». Trước đó đã có: chatbot Sóng (`ChatGuardService`:

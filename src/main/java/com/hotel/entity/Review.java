@@ -61,6 +61,10 @@ public class Review {
     @Column(name = "reward_points")
     private Integer rewardPoints;
 
+    // AI kiem duyet giu lai cho quan tri xem (ly do ngan). Khac null = dang an cho duyet; quan tri duyet / tu choi thi xoa
+    @Column(name = "ai_flag", length = 200)
+    private String aiFlag;
+
     public boolean isAutoReplied() {
         return autoReplyRule != null && reply != null;
     }

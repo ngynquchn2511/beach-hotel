@@ -41,6 +41,10 @@ public class ReviewComment {
     @Column(name = "hidden")
     private Boolean hidden;
 
+    // AI kiem duyet giu lai cho quan tri xem (ly do ngan). Khac null = dang an cho duyet
+    @Column(name = "ai_flag", length = 200)
+    private String aiFlag;
+
     public boolean isHidden() {
         return Boolean.TRUE.equals(hidden);
     }

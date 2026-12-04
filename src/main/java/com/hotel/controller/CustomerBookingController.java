@@ -594,7 +594,8 @@ public class CustomerBookingController {
             Booking booking = bookingService.findForViewing(id, token,
                     userDetails != null ? userDetails.getUser().getId() : null);
             var created = reviewService.createReview(id, booking.getCustomer().getId(), rating, comment, media);
-            String thanks = userMessages.get("msg.reviewThanks");
+            // AI giu lai cho duyet: bao khach danh gia se hien sau khi resort xem qua (diem thuong cong khi duyet)
+            String thanks = userMessages.get(created.isHidden() ? "msg.reviewHeld" : "msg.reviewThanks");
             Integer pts = created.getRewardPoints();
             if (pts != null && pts > 0) {
                 thanks += " " + userMessages.get("msg.reviewPoints", pts,
