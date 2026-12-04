@@ -139,6 +139,7 @@ public class SecurityConfig {
                         .requestMatchers("/admin/spa-packages", "/admin/spa-packages/**").hasRole("ADMIN")
                         .requestMatchers("/admin/quick-replies", "/admin/quick-replies/**").hasRole("ADMIN")
                         .requestMatchers("/admin/review-replies", "/admin/review-replies/**").hasRole("ADMIN")
+                        .requestMatchers("/admin/banned-words", "/admin/banned-words/**").hasRole("ADMIN")
                         // Cai dat AI tra loi khach (tran chi phi) - chi ADMIN; le tan van xem thong ke
                         .requestMatchers("/admin/chat-insights/ai-settings").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/admin/upgrades/settings").hasRole("ADMIN")

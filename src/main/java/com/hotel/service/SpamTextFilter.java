@@ -197,7 +197,11 @@ public final class SpamTextFilter {
     // Chong lach: bo dau cham / sao / gach giua chu ("đ.m", "f*ck"), ghep chu cai roi ("d m", "f u c k"),
     // doi so thanh chu trong tu co ca chu lan so ("sh1t", "d1t"), rut chu lap ("địttt", "fuuuck")
     static final class Profanity {
-        private record Lists(List<String[]> vi, List<String[]> ascii, List<Pattern> regex) {
+        // 1 muc trong danh sach: van ban goc (de hien / bo chan) + cac tu da tach
+        record Entry(String section, String text, String[] words, Pattern regex) {
+        }
+
+        private record Lists(List<Entry> vi, List<Entry> ascii, List<Entry> regex) {
         }
 
         // 1 tu cua noi dung o cac dang de so: co dau, co dau rut lap, bo dau, bo dau rut lap
@@ -206,12 +210,14 @@ public final class SpamTextFilter {
 
         private static final Pattern SEPARATOR_IN_WORD = Pattern.compile("(?<=[\\p{L}\\d])[.*_\\-'\"`~^]+(?=[\\p{L}\\d])");
         private static final Pattern REPEAT = Pattern.compile("(.)\\1+");
-        private static final Lists LISTS = load();
+        private static final Lists BUILTIN = load();
+        // Danh sach dang dung = co san - tu quan tri bo chan + tu quan tri them (BannedWordService.reload goi configure)
+        private static volatile Lists active = BUILTIN;
 
         private static Lists load() {
-            List<String[]> vi = new java.util.ArrayList<>();
-            List<String[]> ascii = new java.util.ArrayList<>();
-            List<Pattern> regex = new java.util.ArrayList<>();
+            List<Entry> vi = new java.util.ArrayList<>();
+            List<Entry> ascii = new java.util.ArrayList<>();
+            List<Entry> regex = new java.util.ArrayList<>();
             try (var in = SpamTextFilter.class.getResourceAsStream("/spam/bad-words.txt")) {
                 if (in == null) {
                     throw new IllegalStateException("Thieu resources/spam/bad-words.txt");
@@ -226,11 +232,11 @@ public final class SpamTextFilter {
                         section = line;
                         continue;
                     }
-                    String entry = java.text.Normalizer.normalize(line.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFC);
+                    String entry = normalizeEntry(line);
                     switch (section) {
-                        case "[vi]" -> vi.add(entry.split("\\s+"));
-                        case "[ascii]" -> ascii.add(entry.split("\\s+"));
-                        case "[regex]" -> regex.add(Pattern.compile(entry));
+                        case "[vi]" -> vi.add(new Entry("vi", entry, entry.split(" "), null));
+                        case "[ascii]" -> ascii.add(new Entry("ascii", entry, entry.split(" "), null));
+                        case "[regex]" -> regex.add(new Entry("regex", entry, null, Pattern.compile(entry)));
                         default -> { }
                     }
                 }
@@ -240,31 +246,80 @@ public final class SpamTextFilter {
             return new Lists(List.copyOf(vi), List.copyOf(ascii), List.copyOf(regex));
         }
 
+        // Chu thuong, NFC, gop khoang trang - dung chung cho file co san va tu quan tri nhap
+        static String normalizeEntry(String s) {
+            return java.text.Normalizer.normalize(s.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFC)
+                    .strip().replaceAll("\\s+", " ");
+        }
+
+        static boolean hasMarks(String entry) {
+            return !ChatRoomQuery.stripMarks(entry).equals(entry);
+        }
+
+        // Muc co san trong file (de trang quan tri hien + bo chan)
+        static List<Entry> builtin() {
+            List<Entry> all = new java.util.ArrayList<>(BUILTIN.vi());
+            all.addAll(BUILTIN.ascii());
+            all.addAll(BUILTIN.regex());
+            return all;
+        }
+
+        // blockAccented: so co dau; blockPlain: so sau khi bo dau; allow: van ban muc co san bi bo chan
+        static void configure(java.util.Collection<String> blockAccented, java.util.Collection<String> blockPlain,
+                              java.util.Set<String> allow) {
+            List<Entry> vi = new java.util.ArrayList<>(BUILTIN.vi().stream().filter(e -> !allow.contains(e.text())).toList());
+            List<Entry> ascii = new java.util.ArrayList<>(BUILTIN.ascii().stream().filter(e -> !allow.contains(e.text())).toList());
+            List<Entry> regex = BUILTIN.regex().stream().filter(e -> !allow.contains(e.text())).toList();
+            blockAccented.stream().map(Profanity::normalizeEntry).filter(w -> !w.isEmpty())
+                    .forEach(w -> vi.add(new Entry("vi", w, w.split(" "), null)));
+            blockPlain.stream().map(Profanity::normalizeEntry).map(ChatRoomQuery::stripMarks).filter(w -> !w.isEmpty())
+                    .forEach(w -> ascii.add(new Entry("ascii", w, w.split(" "), null)));
+            active = new Lists(List.copyOf(vi), List.copyOf(ascii), List.copyOf(regex));
+        }
+
         static boolean contains(String text) {
+            return find(text).isPresent();
+        }
+
+        // Muc trong danh sach khop dau tien (de bao quan tri "bi chan vi tu nao")
+        static java.util.Optional<String> find(String text) {
+            if (text == null || text.isBlank()) {
+                return java.util.Optional.empty();
+            }
             String t = java.text.Normalizer.normalize(text.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFC);
             t = SEPARATOR_IN_WORD.matcher(t).replaceAll("");
             List<String> words = Arrays.stream(t.split("[^\\p{L}\\d]+")).filter(w -> !w.isEmpty())
                     .map(Profanity::unLeet).toList();
-            return containsIn(tokens(words)) || containsIn(tokens(joinSingleLetters(words)));
+            Lists lists = active;
+            String hit = findIn(tokens(words), lists);
+            if (hit == null) {
+                hit = findIn(tokens(joinSingleLetters(words)), lists);
+            }
+            return java.util.Optional.ofNullable(hit);
         }
 
-        private static boolean containsIn(List<Tok> toks) {
+        private static String findIn(List<Tok> toks, Lists lists) {
             for (int i = 0; i < toks.size(); i++) {
                 Tok tok = toks.get(i);
-                for (Pattern p : LISTS.regex()) {
-                    if (p.matcher(tok.ascii()).matches() || p.matcher(tok.asciiSq()).matches()) {
-                        return true;
+                for (Entry e : lists.regex()) {
+                    if (e.regex().matcher(tok.ascii()).matches() || e.regex().matcher(tok.asciiSq()).matches()) {
+                        return e.text();
                     }
                 }
-                if (phraseAt(toks, i, LISTS.vi(), true) || phraseAt(toks, i, LISTS.ascii(), false)) {
-                    return true;
+                String hit = phraseAt(toks, i, lists.vi(), true);
+                if (hit == null) {
+                    hit = phraseAt(toks, i, lists.ascii(), false);
+                }
+                if (hit != null) {
+                    return hit;
                 }
             }
-            return false;
+            return null;
         }
 
-        private static boolean phraseAt(List<Tok> toks, int i, List<String[]> phrases, boolean accented) {
-            for (String[] ph : phrases) {
+        private static String phraseAt(List<Tok> toks, int i, List<Entry> phrases, boolean accented) {
+            for (Entry e : phrases) {
+                String[] ph = e.words();
                 if (i + ph.length > toks.size()) {
                     continue;
                 }
@@ -276,10 +331,10 @@ public final class SpamTextFilter {
                     all = a.equals(ph[j]) || b.equals(ph[j]) || b.equals(squeeze(ph[j]));
                 }
                 if (all) {
-                    return true;
+                    return e.text();
                 }
             }
-            return false;
+            return null;
         }
 
         private static List<Tok> tokens(List<String> words) {

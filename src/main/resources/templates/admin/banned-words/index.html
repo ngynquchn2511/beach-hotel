@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Từ cấm</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link th:href="@{/css/eaut-theme.css}" rel="stylesheet">
+    <style>
+        .bw-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e3e8ef; border-radius: 999px;
+                   padding: 2px 4px 2px 10px; margin: 0 6px 6px 0; font-size: .85rem; background: #fff; }
+        .bw-chip.off { background: #f4f6f8; color: #8a96a3; text-decoration: line-through; }
+        .bw-chip button { border: 0; background: transparent; color: #8a96a3; padding: 0 6px; font-size: .78rem; text-decoration: none; }
+        .bw-chip button:hover { color: #c0392b; }
+        .bw-chip.off button:hover { color: #1d7a4c; }
+        .bw-hit { border-left: 3px solid #e74c3c; }
+        mark.bw { background: #fde2e1; padding: 0 2px; }
+    </style>
+</head>
+<body class="eaut eaut-admin">
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="container py-5">
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div th:replace="~{fragments/admin-sidebar :: sidebar}"></div>
+        </div>
+
+        <div class="col-md-9">
+            <h3 class="fw-bold mb-1">Từ cấm</h3>
+            <p class="text-muted small mb-3">Khách viết <b>đánh giá</b> hoặc <b>bình luận dưới đánh giá</b> có từ trong danh sách sẽ bị từ chối ngay,
+                kèm thông báo «Nội dung có từ ngữ thô tục hoặc xúc phạm». Hệ thống so <b>nguyên từ</b> (không bắt một phần của từ khác) và tự nhận ra các kiểu lách:
+                chèn dấu chấm / sao giữa chữ (<code>đ.m</code>, <code>f*ck</code>), viết rời từng chữ (<code>d m</code>), thay chữ bằng số (<code>l0z</code>),
+                kéo dài chữ (<code>lồnnn</code>). Danh sách có sẵn + từ bạn thêm ở đây đều có hiệu lực ngay, không cần khởi động lại.</p>
+
+            <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+            <div class="row g-3 mb-4">
+                <!-- Them tu cam -->
+                <div class="col-lg-7">
+                    <div class="bg-white p-3 rounded shadow-sm h-100" id="them-tu">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-plus-circle me-1"></i>Thêm từ / cụm từ cấm</h6>
+                        <div th:if="${clash}" class="alert alert-warning small py-2" id="canh-bao-trung">
+                            <b>Cẩn thận chặn nhầm:</b> từ này trùng với chữ thường đang dùng trên trang:
+                            <span th:each="c, st : ${clash}"><b th:text="'«' + ${c} + '»'"></b><span th:unless="${st.last}">, </span></span>.
+                            Nếu chặn, khách viết những chữ đó cũng bị từ chối.
+                            Nên nhập <b>có dấu</b> hoặc nhập <b>cụm từ</b> dài hơn. Vẫn muốn chặn thì đánh dấu ô xác nhận và bấm Thêm lần nữa.
+                        </div>
+                        <form method="post" th:action="@{/admin/banned-words}" class="row g-2">
+                            <div class="col-12">
+                                <input type="text" name="word" class="form-control" required th:maxlength="${wordMax}"
+                                       placeholder="VD: đồ vô dụng · nhân viên như hạch · scam"
+                                       th:value="${form != null ? form.word : ''}">
+                                <div class="form-text">Gõ <b>có dấu</b> thì chỉ chặn đúng chữ có dấu đó (an toàn nhất). Gõ <b>không dấu</b> thì chặn cả mọi cách
+                                    bỏ dấu (VD «ngu» không dấu sẽ chặn cả «ngủ»). Tối đa 5 từ, chỉ chữ / số / dấu cách.</div>
+                            </div>
+                            <div class="col-12">
+                                <input type="text" name="note" class="form-control form-control-sm" maxlength="200"
+                                       placeholder="Ghi chú (không bắt buộc) - VD: khách hay dùng chửi lễ tân"
+                                       th:value="${form != null ? form.note : ''}">
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="alsoUnaccented" value="true" id="alsoUnaccented"
+                                           th:checked="${form != null and form.alsoUnaccented}">
+                                    <label class="form-check-label small" for="alsoUnaccented">Từ có dấu: chặn cả khi khách viết không dấu</label>
+                                </div>
+                                <div class="form-check" th:if="${clash}">
+                                    <input class="form-check-input" type="checkbox" name="confirm" value="true" id="confirmClash">
+                                    <label class="form-check-label small text-danger fw-semibold" for="confirmClash">Tôi hiểu có thể chặn nhầm, vẫn thêm</label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-slash-circle me-1"></i>Thêm vào từ cấm</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Thu noi dung -->
+                <div class="col-lg-5">
+                    <div class="bg-white p-3 rounded shadow-sm h-100" id="thu">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-play-circle me-1"></i>Thử 1 nội dung</h6>
+                        <form method="get" th:action="@{/admin/banned-words}" class="d-flex flex-column gap-2">
+                            <textarea name="test" rows="3" class="form-control form-control-sm" maxlength="1000"
+                                      placeholder="Dán đánh giá / bình luận để xem có bị chặn không" th:text="${test}"></textarea>
+                            <button type="submit" class="btn btn-outline-primary btn-sm align-self-start">Kiểm tra</button>
+                        </form>
+                        <div th:if="${testResult}" class="mt-2 small" id="ket-qua-thu">
+                            <div th:if="${!testResult.blocked}" class="text-success fw-semibold"><i class="bi bi-check-circle me-1"></i>Hợp lệ - khách gửi được</div>
+                            <div th:if="${testResult.blocked}" class="text-danger fw-semibold">
+                                <i class="bi bi-x-circle me-1"></i>Bị chặn:
+                                <span th:switch="${testResult.verdict.name()}">
+                                    <span th:case="'PROFANITY'">từ ngữ thô tục / xúc phạm - khớp <mark class="bw" th:text="${testResult.matched}"></mark></span>
+                                    <span th:case="'LINK'">có link / email / số điện thoại</span>
+                                    <span th:case="'GIBBERISH'">gõ linh tinh</span>
+                                    <span th:case="'REPEATED'">lặp một từ quá nhiều</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Noi dung da dang co tu cam -->
+            <div class="bg-white p-3 rounded shadow-sm mb-4" id="da-dang">
+                <h6 class="fw-bold mb-1"><i class="bi bi-search me-1"></i>Nội dung đang hiện có từ cấm
+                    <span class="badge rounded-pill" th:classappend="${hits.isEmpty()} ? 'bg-success' : 'bg-danger'" th:text="${#lists.size(hits)}"></span></h6>
+                <p class="text-muted small mb-2">Đánh giá / bình luận đăng <b>trước khi</b> có từ cấm không tự mất đi. Danh sách này quét lại mỗi lần mở trang theo danh sách từ cấm hiện tại.
+                    Ẩn đánh giá thì điểm thưởng của đánh giá đó được thu hồi.</p>
+                <div th:if="${hits.isEmpty()}" class="text-success small"><i class="bi bi-check2-circle me-1"></i>Không còn đánh giá / bình luận nào đang hiện có từ cấm.</div>
+                <div th:each="h : ${hits}" class="bw-hit border rounded p-2 mb-2 d-flex justify-content-between gap-3 align-items-start">
+                    <div class="small">
+                        <span class="badge" th:classappend="${h.type == 'REVIEW'} ? 'bg-warning text-dark' : 'bg-secondary'"
+                              th:text="${h.type == 'REVIEW'} ? 'Đánh giá' : 'Bình luận'"></span>
+                        <b th:text="${h.author}"></b>
+                        <span class="text-muted" th:if="${h.createdAt}" th:text="'· ' + ${#temporals.format(h.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                        · khớp <mark class="bw" th:text="${h.matched}"></mark>
+                        <div class="mt-1" th:text="${h.content}"></div>
+                        <a class="small" th:href="@{/reviews/{id}(id=${h.reviewId})}" target="_blank">Xem đánh giá <i class="bi bi-box-arrow-up-right"></i></a>
+                    </div>
+                    <form method="post" th:action="${h.type == 'REVIEW'} ? @{/admin/banned-words/hide-review/{id}(id=${h.id})} : @{/admin/banned-words/hide-comment/{id}(id=${h.id})}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap"><i class="bi bi-eye-slash me-1"></i>Ẩn</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tu quan tri da them -->
+            <div class="bg-white p-3 rounded shadow-sm mb-4" id="da-them">
+                <h6 class="fw-bold mb-2"><i class="bi bi-person-plus me-1"></i>Từ bạn đã thêm <span class="text-muted fw-normal" th:text="'(' + ${#lists.size(customWords)} + ')'"></span></h6>
+                <div th:if="${customWords.isEmpty()}" class="text-muted small">Chưa thêm từ nào - đang dùng danh sách có sẵn bên dưới.</div>
+                <table class="table table-sm align-middle small mb-0" th:unless="${customWords.isEmpty()}">
+                    <thead><tr><th>Từ / cụm từ</th><th>Cách so</th><th>Ghi chú</th><th>Người thêm</th><th></th></tr></thead>
+                    <tbody>
+                    <tr th:each="w : ${customWords}">
+                        <td class="fw-semibold" th:text="${w.word}"></td>
+                        <td th:text="${!w.accented} ? 'Mọi cách bỏ dấu' : (${w.alsoUnaccented} ? 'Có dấu + không dấu' : 'Đúng chữ có dấu')"></td>
+                        <td class="text-muted" th:text="${w.note}"></td>
+                        <td class="text-muted" th:text="${w.createdBy} + ' · ' + ${#temporals.format(w.createdAt, 'dd/MM/yyyy')}"></td>
+                        <td class="text-end">
+                            <form method="post" th:action="@{/admin/banned-words/{id}/delete(id=${w.id})}" onsubmit="return confirm('Bỏ từ này khỏi danh sách cấm?')">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Danh sach co san -->
+            <div class="bg-white p-3 rounded shadow-sm" id="co-san">
+                <h6 class="fw-bold mb-1"><i class="bi bi-list-check me-1"></i>Danh sách có sẵn <span class="text-muted fw-normal" th:text="'(' + ${#lists.size(builtin)} + ')'"></span></h6>
+                <p class="text-muted small mb-2">Bấm <i class="bi bi-x"></i> để <b>bỏ chặn</b> một từ nếu thấy chặn nhầm; bấm lại <i class="bi bi-arrow-counterclockwise"></i> để chặn lại.
+                    Một số từ được cố tình <b>không</b> đưa vào vì trùng chữ thường: óc chó (quả óc chó), óc lợn / óc bò (món ăn), «du», «buoi», «lon» không dấu (du lịch, buổi, lớn).</p>
+                <details th:each="sec, st : ${ {'vi', 'ascii', 'regex'} }" th:open="${st.first}">
+                    <summary class="small fw-semibold mb-2"
+                             th:text="${sec == 'vi'} ? 'Tiếng Việt có dấu' : (${sec == 'ascii'} ? 'Viết tắt / không dấu (teencode)' : 'Tiếng Anh (bắt cả biến thể)')"></summary>
+                    <form th:each="b : ${builtin}" th:if="${b.section == sec}" method="post" class="d-inline"
+                          th:action="${b.allowed} ? @{/admin/banned-words} : @{/admin/banned-words/allow}">
+                        <span class="bw-chip" th:classappend="${b.allowed} ? 'off'">
+                            <span th:text="${b.text}"></span>
+                            <input type="hidden" th:name="${b.allowed} ? 'word' : 'text'" th:value="${b.text}">
+                            <input type="hidden" name="confirm" value="true" th:if="${b.allowed}">
+                            <button type="submit" th:title="${b.allowed} ? 'Chặn lại' : 'Bỏ chặn từ này'">
+                                <i class="bi" th:classappend="${b.allowed} ? 'bi-arrow-counterclockwise' : 'bi-x'"></i></button>
+                        </span>
+                    </form>
+                </details>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>

@@ -62,6 +62,13 @@
   dcm, ditme...), `[regex]` tiếng Anh (fuck*, shit, bitch...). So nguyên từ / cụm từ, chống lách: bỏ dấu chấm / sao / gạch giữa chữ («đ.m»,
   «f*ck»), ghép chữ cái rời («d m», «f u c k»), đổi số trong từ lẫn chữ («l0z», «sh1t»), rút chữ lặp («lồnnn», «fuuuck»). Cố tình KHÔNG chặn
   từ trùng khi bỏ dấu (du lịch, buổi, lớn) hay từ thường: óc chó (quả), óc lợn (món), cave (hang - tiếng Anh), dit / retard (tiếng Pháp), shiitake.
+- **Trang Từ cấm** `/admin/banned-words` (chỉ ADMIN, menu «Từ cấm» dưới «Trả lời đánh giá tự động»; chủ dự án: «cho quản trị tự thêm từ cấm»):
+  bảng `banned_words` (`BannedWord`: `word`, `kind` BLOCK / ALLOW, `also_unaccented`, ghi chú, người thêm) - migration `sql/2026-12-04_tu-cam.sql`.
+  `BannedWordService` nạp vào `SpamTextFilter.Profanity.configure` (ngay + khi transaction kết thúc) - **có hiệu lực ngay, không khởi động lại**.
+  Thêm từ / cụm từ (≤ 5 từ): gõ có dấu = so đúng chữ có dấu (tùy chọn chặn cả không dấu), gõ không dấu = so sau khi bỏ dấu; **cảnh báo trùng
+  chữ thường** trên trang (quét messages*.properties, vd «lon» → «lớn») phải đánh dấu xác nhận mới thêm. Bỏ chặn từ có sẵn trong file (ALLOW, gạch
+  ngang, bấm lại để chặn lại). Ô «Thử 1 nội dung» báo bị chặn vì gì / khớp từ nào. Khối «Nội dung đang hiện có từ cấm» quét đánh giá + bình luận
+  đang hiện, nút Ẩn (chỉ ẩn, bấm lại không làm hiện lại; ẩn đánh giá thu hồi điểm). Test `BannedWordIT`.
 - Test `SpamTextFilterTest`, `DemoReviewsNotSpamTest` (mọi câu đánh giá mẫu 7 ngôn ngữ phải qua bộ lọc), `ReviewSocialIT.comment_antiSpam`,
   `ReviewRewardIT.spamReview_rejected_orOnlyStarPoints`.
 
