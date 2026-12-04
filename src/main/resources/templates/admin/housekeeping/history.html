@@ -2,43 +2,135 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lịch sử dọn phòng</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link th:href="@{/css/eaut-theme.css}" rel="stylesheet">
     <style>
-        .hs-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-        .hs-kpi { background: #fff; border: var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 3px 3px 0 var(--baby); }
-        .hs-kpi .n { font-family: var(--display); font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
-        .hs-kpi .l { font-size: .78rem; color: var(--ink-soft); }
-        .hs-panel { background: #fff; border: var(--line); border-radius: 12px; box-shadow: var(--pop); padding: 16px; }
-        .hs-day { font-size: .78rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #6b7785;
-                  margin: 14px 0 8px; display: flex; align-items: center; gap: 8px; }
-        .hs-day::after { content: ""; flex: 1; border-top: 1px dashed #d6e1ea; }
-        .hs-row { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center; padding: 10px;
-                  border: 1.5px solid #e6edf3; border-radius: 12px; margin-bottom: 8px; background: #fff; }
-        .hs-row.r-failed { border-color: #f5b5b5; background: #fffafa; }
-        .hs-row.r-auto { border-color: #cdb8f2; background: #fbf9ff; }
-        .hs-room { border-radius: 10px; text-align: center; padding: 8px 4px; background: #e8f4fd; color: #0b5c8f; font-weight: 800; font-size: 1.15rem; line-height: 1.1; }
-        .hs-room small { display: block; font-size: .62rem; font-weight: 600; color: #6b7785; }
-        .hs-badge { display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; font-weight: 700; border-radius: 999px; padding: 2px 9px; }
-        .b-passed { background: #e6f6ea; color: #1f7a35; }
-        .b-failed { background: #fde8e8; color: #c92a2a; }
-        .b-direct { background: #eef1f4; color: #495057; }
-        .b-auto { background: linear-gradient(90deg, #efe7ff, #e3f1ff); color: #4b2a8c; }
-        .hs-meta { font-size: .82rem; color: #495057; }
-        .hs-thumbs { display: flex; gap: 5px; }
-        .hs-thumbs button { width: 52px; height: 52px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; cursor: zoom-in; background: #dee2e6; }
+        .hs-card { background: #fff; border: var(--line); border-radius: 14px; box-shadow: var(--pop); }
+        .hs-sub { color: var(--ink-soft); font-size: .9rem; }
+        .hs-muted { color: #7b8a99; font-size: .78rem; }
+
+        /* Tong quan ky: 4 so lieu + bieu do */
+        .hs-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+        .hs-stats { display: grid; grid-template-columns: 1fr 1fr; }
+        .hs-stat { padding: 16px 18px; border-right: 1px solid #e3ebf2; border-bottom: 1px solid #e3ebf2; }
+        .hs-stat:nth-child(2n) { border-right: 0; }
+        .hs-stat:nth-child(n+3) { border-bottom: 0; }
+        .hs-stat .k { font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #7b8a99; }
+        .hs-stat .v { font-family: var(--display); font-size: 1.75rem; font-weight: 700; color: var(--ink); line-height: 1.15; margin-top: 2px; }
+        .hs-stat .v small { font-family: inherit; font-size: .95rem; font-weight: 600; color: var(--ink-soft); }
+        .hs-stat .h { font-size: .78rem; color: var(--ink-soft); }
+        .hs-chart { border-left: 1px solid #e3ebf2; padding: 14px 18px 10px; display: flex; flex-direction: column; min-width: 0; }
+        .hs-bars { flex: 1; display: flex; align-items: flex-end; gap: 3px; min-height: 120px; padding-top: 6px;
+                   background: repeating-linear-gradient(to top, transparent 0 29px, #eef3f7 29px 30px); }
+        .hs-bar { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; position: relative; }
+        .hs-bar i { display: block; background: var(--baby-deep); border-radius: 3px 3px 0 0; }
+        .hs-bar i.f { background: #f08c8c; border-radius: 3px 3px 0 0; }
+        .hs-bar i.f + i { border-radius: 0; }
+        .hs-bar.today i:not(.f) { background: var(--ink); }
+        .hs-bar:hover i { filter: brightness(1.12); }
+        .hs-axis { display: flex; gap: 3px; margin-top: 4px; }
+        .hs-axis span { flex: 1 1 0; min-width: 0; text-align: center; font-size: .62rem; color: #9aa7b4; overflow: hidden; }
+        .hs-legend { display: flex; gap: 12px; font-size: .72rem; color: var(--ink-soft); }
+        .hs-legend b { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+        /* Rut kinh nghiem */
+        .hs-reasons { border-left: 4px solid #f08c8c; }
+        .hs-reason { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px dashed #f1d4d4; font-size: .88rem; }
+        .hs-reason:first-of-type { border-top: 0; }
+        .hs-reason .x { font-weight: 800; color: #c92a2a; min-width: 30px; }
+
+        /* Thanh cong cu: loc ket qua + tim */
+        .hs-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+        .hs-tab { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1.5px solid #d3dee8;
+                  font-size: .83rem; font-weight: 600; color: var(--ink); text-decoration: none; background: #fff; white-space: nowrap; }
+        .hs-tab:hover { border-color: var(--ink); color: var(--ink); }
+        .hs-tab .c { font-size: .72rem; font-weight: 800; background: #eef3f7; border-radius: 999px; padding: 0 7px; }
+        .hs-tab.active, .hs-tab.active:hover { background: var(--ink); border-color: var(--ink); color: #fff !important; }
+        .hs-tab.active .c { background: rgba(255,255,255,.2); }
+        .hs-tab.zero { opacity: .5; }
+        .hs-search { position: relative; }
+        .hs-search i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #9aa7b4; }
+        .hs-search input { padding-left: 30px; width: 130px; }
+
+        /* Danh sach theo ngay */
+        .hs-day { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 12px 18px; background: #f6f9fc;
+                  border-top: 1px solid #e3ebf2; border-bottom: 1px solid #e3ebf2; position: sticky; top: 0; z-index: 2; }
+        .hs-day:first-child { border-top: 0; border-radius: 14px 14px 0 0; }
+        .hs-day .d { font-weight: 800; color: var(--ink); }
+        .hs-day .rel { font-size: .72rem; font-weight: 800; color: #fff; background: var(--baby-deep); border-radius: 999px; padding: 1px 8px; }
+        .hs-day .s { font-size: .8rem; color: var(--ink-soft); margin-left: auto; }
+        .hs-day .s .bad { color: #c92a2a; font-weight: 700; }
+
+        .hs-row { display: grid; grid-template-columns: 58px 124px minmax(130px, .9fr) minmax(170px, 1.3fr) auto; gap: 14px; align-items: center;
+                  padding: 11px 18px; border-bottom: 1px solid #eef2f6; position: relative; }
+        .hs-row:last-child { border-bottom: 0; }
+        .hs-row.failed { background: #fff8f8; }
+        .hs-row.failed::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #e03131; }
+        .hs-row.auto::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #7c4dff; }
+        .hs-time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); line-height: 1.2; }
+        .hs-time small { display: block; font-weight: 500; color: #9aa7b4; font-size: .72rem; }
+        .hs-room b { display: block; font-family: var(--display); font-size: 1.3rem; line-height: 1; color: var(--ink); }
+        .hs-room span { font-size: .72rem; color: var(--ink-soft); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .hs-dur { font-size: .84rem; }
+        .hs-dur .m { font-weight: 700; font-variant-numeric: tabular-nums; }
+        .hs-track { height: 5px; background: #eef3f7; border-radius: 3px; margin: 4px 0 2px; max-width: 160px; }
+        .hs-track i { display: block; height: 100%; border-radius: 3px; background: var(--baby-deep); }
+        .hs-track i.slow { background: #f59f00; }
+        .hs-delta { font-size: .7rem; font-weight: 700; }
+        .hs-delta.up { color: #d9480f; }
+        .hs-delta.down { color: #2b8a3e; }
+        .hs-res { min-width: 0; font-size: .8rem; color: var(--ink-soft); }
+        .hs-chip { display: inline-flex; align-items: center; gap: 4px; font-size: .76rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; margin-bottom: 2px; }
+        .c-passed { background: #e6f6ea; color: #1f7a35; }
+        .c-failed { background: #fde8e8; color: #c92a2a; }
+        .c-direct { background: #eef1f4; color: #495057; }
+        .c-auto { background: #efe7ff; color: #5521b5; }
+        .hs-note { grid-column: 3 / -1; margin-top: -4px; font-size: .84rem; color: #a61e1e; background: #fdeaea; border-radius: 0 10px 10px 10px;
+                   padding: 6px 10px; justify-self: start; }
+        .hs-ai { grid-column: 3 / -1; margin-top: -4px; font-size: .8rem; color: #5521b5; }
+        .hs-side { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+        .hs-thumbs { display: flex; }
+        .hs-thumbs button { width: 40px; height: 40px; padding: 0; border: 2px solid #fff; border-radius: 8px; overflow: hidden; cursor: zoom-in;
+                            background: #dee2e6; margin-left: -10px; box-shadow: 0 1px 3px rgba(0,0,0,.15); position: relative; }
+        .hs-thumbs button:first-child { margin-left: 0; }
+        .hs-thumbs button:hover { z-index: 1; transform: translateY(-2px); }
         .hs-thumbs img { width: 100%; height: 100%; object-fit: cover; }
-        .hs-score { font-weight: 800; font-size: .9rem; text-align: center; min-width: 54px; }
-        .hs-score small { display: block; font-weight: 600; font-size: .66rem; color: #868e96; }
-        .lb { position: fixed; inset: 0; background: rgba(16,24,40,.7); z-index: 1060; display: flex; align-items: center; justify-content: center; }
+        .hs-thumbs .more { position: absolute; inset: 0; background: rgba(19,57,94,.6); color: #fff; font-size: .75rem; font-weight: 800;
+                           display: flex; align-items: center; justify-content: center; }
+        .hs-score { --c: #2f9e44; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none;
+                    background: conic-gradient(var(--c) calc(var(--p) * 1%), #e9eef3 0); }
+        .hs-score span { width: 32px; height: 32px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+                         font-size: .78rem; font-weight: 800; color: var(--c); }
+        .hs-empty { padding: 48px 20px; text-align: center; color: var(--ink-soft); }
+        .hs-empty i { font-size: 2.2rem; color: var(--baby); }
+
+        .lb { position: fixed; inset: 0; background: rgba(16,24,40,.82); z-index: 1060; display: flex; align-items: center; justify-content: center; gap: 12px; }
         .lb[hidden] { display: none; }
-        .lb img { max-width: 96vw; max-height: 88vh; border-radius: 10px; }
-        @media (max-width: 575px) {
-            .hs-row { grid-template-columns: 56px 1fr; }
-            .hs-side { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; }
+        .lb img { max-width: 88vw; max-height: 86vh; border-radius: 10px; }
+        .lb button { background: rgba(255,255,255,.15); border: 0; color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: 1.3rem; }
+        .lb .cap { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: #fff; font-size: .85rem; }
+
+        .hs-main { container-type: inline-size; }
+        @container (max-width: 760px) {
+            .hs-overview { grid-template-columns: 1fr; }
+            .hs-chart { border-left: 0; border-top: 1px solid #e3ebf2; }
+        }
+        @container (max-width: 620px) {
+            .hs-row { grid-template-columns: 50px 1fr auto; gap: 6px 12px; padding: 12px 14px; }
+            .hs-time { grid-row: 1 / span 2; }
+            .hs-room { grid-column: 2; }
+            .hs-side { grid-column: 3; grid-row: 1 / span 2; flex-direction: column; align-items: flex-end; gap: 6px; }
+            .hs-dur, .hs-res { grid-column: 2; }
+            .hs-dur { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+            .hs-track { width: 70px; margin: 0; }
+            .hs-note, .hs-ai { grid-column: 2 / -1; margin-top: 2px; }
+            .hs-day .s { margin-left: 0; width: 100%; }
+            .hs-stat { padding: 12px 14px; }
+            .hs-stat .v { font-size: 1.45rem; }
         }
     </style>
 </head>
@@ -52,102 +144,215 @@
             <div th:replace="~{fragments/admin-sidebar :: sidebar}"></div>
         </div>
 
-        <div class="col-md-9">
-            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div class="col-md-9 hs-main">
+            <!-- Tieu de + chon ky -->
+            <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
                 <div>
                     <a th:href="@{/admin/housekeeping}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Bảng dọn phòng</a>
-                    <h3 class="fw-bold m-0 mt-1"><span th:text="${isHousekeeper} ? 'Phòng tôi đã dọn' : 'Lịch sử dọn phòng'"></span>
-                        <span class="text-muted fw-semibold" th:text="'· ' + ${period.label()}"></span></h3>
+                    <h3 class="fw-bold m-0 mt-1" th:text="${isHousekeeper} ? 'Phòng tôi đã dọn' : 'Lịch sử dọn phòng'">Lịch sử dọn phòng</h3>
+                    <div class="hs-sub">
+                        <span th:if="${staffName}"><i class="bi bi-person-badge"></i> <b th:text="${staffName}"></b> · </span>
+                        <span th:unless="${staffName}">Tất cả nhân viên buồng phòng · </span>
+                        <span th:text="${period.label()}"></span>
+                        <span th:if="${room}" th:text="' · phòng ' + ${room}"></span>
+                    </div>
                 </div>
                 <div th:replace="~{fragments/period :: picker(${period}, ${historyPath}, 'ngay,thang,nam')}"></div>
             </div>
 
-            <!-- So lieu -->
-            <div class="hs-kpis mb-3">
-                <div class="hs-kpi"><div class="n" th:text="${summary.rooms()}">0</div><div class="l">lượt dọn đạt</div></div>
-                <div class="hs-kpi"><div class="n" th:text="${summary.avgMinutes() != null} ? ${summary.avgMinutes()} + '′' : '–'">–</div><div class="l">phút / phòng trung bình</div></div>
-                <div class="hs-kpi"><div class="n" th:classappend="${summary.failed() > 0} ? 'text-danger' : 'text-success'" th:text="${summary.passRate()} + '%'">0%</div>
-                    <div class="l" th:text="'đạt ngay · ' + ${summary.failed()} + ' lần phải làm lại'"></div></div>
-                <div class="hs-kpi"><div class="n" style="color:#4b2a8c" th:text="${summary.avgScore() != null} ? ${summary.avgScore()} : '–'">–</div>
-                    <div class="l" th:text="'điểm AI TB · ' + ${summary.autoPassed()} + ' phòng AI tự duyệt'"></div></div>
-            </div>
-
-            <!-- Bo loc (le tan / quan ly) -->
-            <form method="get" th:action="@{/admin/housekeeping/history}" class="hs-panel d-flex flex-wrap gap-2 align-items-end mb-3">
-                <input type="hidden" name="ky" th:value="${period.grain().param}">
-                <input type="hidden" name="ngay" th:value="${period.value()}">
-                <div th:unless="${isHousekeeper}">
-                    <label class="form-label small mb-1">Nhân viên</label>
-                    <select name="staffId" class="form-select form-select-sm" style="min-width:200px">
-                        <option value="">Tất cả</option>
-                        <option th:each="h : ${housekeepers}" th:value="${h.id}" th:text="${h.fullName}" th:selected="${staffId == h.id}"></option>
-                    </select>
+            <!-- Tong quan ky -->
+            <section class="hs-card hs-overview mb-4" aria-label="Tổng quan">
+                <div class="hs-stats">
+                    <div class="hs-stat">
+                        <div class="k">Lượt dọn</div>
+                        <div class="v" th:text="${view.summary().cleans()}">0</div>
+                        <div class="h" th:text="${view.summary().workDays() > 0} ? ${view.summary().perDay()} + ' phòng / ngày làm · ' + ${view.summary().workDays()} + ' ngày' : 'Chưa có lượt nào'"></div>
+                    </div>
+                    <div class="hs-stat">
+                        <div class="k">Thời gian dọn</div>
+                        <div class="v" th:text="${view.summary().totalTime()}">0′</div>
+                        <div class="h" th:text="${view.summary().avgMinutes() != null} ? 'trung bình ' + ${view.summary().avgMinutes()} + ' phút / phòng' : 'chưa đo được'"></div>
+                    </div>
+                    <div class="hs-stat">
+                        <div class="k">Đạt ngay lần kiểm</div>
+                        <div class="v" th:if="${view.summary().passRate() != null}"
+                             th:style="${view.summary().passRate() >= 90} ? 'color:#2b8a3e' : (${view.summary().passRate() >= 75} ? 'color:#e67700' : 'color:#c92a2a')"
+                             th:text="${view.summary().passRate()} + '%'">0%</div>
+                        <div class="v" th:unless="${view.summary().passRate() != null}">–</div>
+                        <div class="h" th:text="${view.summary().failed() == 0} ? 'không lần nào phải làm lại' : ${view.summary().failed()} + ' lần phải làm lại'"></div>
+                    </div>
+                    <div class="hs-stat">
+                        <div class="k"><i class="bi bi-stars"></i> Chấm ảnh AI</div>
+                        <div class="v" style="color:#5521b5"><span th:text="${view.summary().avgScore() != null} ? ${view.summary().avgScore()} : '–'"></span><small th:if="${view.summary().avgScore() != null}">/100</small></div>
+                        <div class="h" th:text="${view.summary().autoPassed()} + ' phòng AI tự duyệt'"></div>
+                    </div>
                 </div>
-                <div>
-                    <label class="form-label small mb-1">Số phòng</label>
-                    <input type="text" name="room" class="form-control form-control-sm" style="max-width:120px" th:value="${room}" placeholder="VD 101">
-                </div>
-                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Lọc</button>
-                <a th:if="${room != null or (!isHousekeeper and staffId != null)}" class="btn btn-sm btn-link"
-                   th:href="@{/admin/housekeeping/history(ky=${period.grain().param}, ngay=${period.value()})}">Bỏ lọc</a>
-            </form>
-
-            <div class="hs-panel">
-                <p th:if="${pager.totalItems() == 0}" class="text-muted mb-0"><i class="bi bi-inbox me-1"></i>Chưa có lượt dọn nào trong kỳ này.</p>
-                <th:block th:each="l, st : ${pager.items()}"
-                          th:with="c=${checks.get(l.id)}, day=${#temporals.format(l.finishedAt, 'dd/MM/yyyy')},
-                                   prevDay=${st.first} ? '' : ${#temporals.format(pager.items()[st.index - 1].finishedAt, 'dd/MM/yyyy')}">
-                    <div class="hs-day" th:if="${day != prevDay}" th:text="${#temporals.format(l.finishedAt, 'EEEE, dd/MM/yyyy')}"></div>
-                    <div class="hs-row" th:classappend="${l.result.name() == 'FAILED'} ? 'r-failed' : (${c != null and c.isAutoPassed()} ? 'r-auto' : '')">
-                        <div class="hs-room"><span th:text="${l.room.roomNumber}"></span>
-                            <small th:text="${#temporals.format(l.finishedAt, 'HH:mm')}"></small></div>
-                        <div class="min-w-0">
-                            <div class="d-flex flex-wrap align-items-center gap-2">
-                                <span th:if="${c != null and c.isAutoPassed()}" class="hs-badge b-auto"><i class="bi bi-stars"></i>AI tự duyệt</span>
-                                <span th:unless="${c != null and c.isAutoPassed()}" class="hs-badge"
-                                      th:classappend="'b-' + ${#strings.toLowerCase(l.result.name())}">
-                                    <i class="bi" th:classappend="${l.result.name() == 'FAILED'} ? 'bi-arrow-repeat' : 'bi-check2-circle'"></i>
-                                    <span th:text="${l.result.vietnameseLabel}"></span></span>
-                                <span class="hs-meta" th:text="${l.room.roomType != null} ? ${l.room.roomType.name} : ''"></span>
-                            </div>
-                            <div class="hs-meta mt-1">
-                                <span th:unless="${isHousekeeper}"><i class="bi bi-person"></i> <b th:text="${l.cleanerName}"></b> · </span>
-                                <span th:if="${l.minutes != null}" th:text="${l.minutes} + ' phút'"></span>
-                                <span th:if="${l.startedAt != null}" th:text="'(' + ${#temporals.format(l.startedAt, 'HH:mm')} + ' – ' + ${#temporals.format(l.finishedAt, 'HH:mm')} + ')'"></span>
-                                <span th:if="${l.inspectedBy != null}" th:text="' · kiểm: ' + ${l.inspectedBy}"></span>
-                            </div>
-                            <div class="hs-meta text-danger mt-1" th:if="${l.note}"><i class="bi bi-chat-left-text"></i> <span th:text="${l.note}"></span></div>
-                            <div class="hs-meta mt-1" th:if="${c != null and c.summary != null}" style="color:#4b2a8c">
-                                <i class="bi bi-stars"></i> <span th:text="${c.summary}"></span></div>
-                        </div>
-                        <div class="hs-side d-flex align-items-center gap-2">
-                            <div class="hs-thumbs" th:if="${c != null and !#lists.isEmpty(c.photoList())}">
-                                <button type="button" class="js-zoom" th:each="u, s : ${c.photoList()}" th:if="${s.index < 3}" th:attr="data-src=@{${u}}"
-                                        th:title="'Ảnh ' + ${s.count}"><img th:src="@{${u}}" loading="lazy" alt=""></button>
-                            </div>
-                            <div class="hs-score" th:if="${c != null and c.score != null}"
-                                 th:style="${c.score >= 85} ? 'color:#2f9e44' : (${c.score >= 70} ? 'color:#f08c00' : 'color:#e03131')">
-                                <span th:text="${c.score}"></span><small>điểm AI</small></div>
+                <div class="hs-chart" th:if="${!#lists.isEmpty(view.bars())}">
+                    <div class="d-flex justify-content-between align-items-baseline mb-1">
+                        <div class="fw-bold small" th:text="${view.barsCaption()}"></div>
+                        <div class="hs-legend"><span><b style="background:var(--baby-deep)"></b>Đạt</span><span><b style="background:#f08c8c"></b>Làm lại</span></div>
+                    </div>
+                    <div class="hs-bars" role="img" th:aria-label="${view.barsCaption()}">
+                        <div class="hs-bar" th:each="b : ${view.bars()}" th:title="${b.tip()}" th:classappend="${b.today()} ? 'today'">
+                            <i class="f" th:if="${b.failed() > 0}" th:style="'height:' + ${b.failed() * 100 / view.maxBar()} + '%'"></i>
+                            <i th:if="${b.passed() > 0}" th:style="'height:' + ${b.passed() * 100 / view.maxBar()} + '%'"></i>
                         </div>
                     </div>
-                </th:block>
-                <div class="mt-3"><div th:replace="~{fragments/pagination :: pager(${pager})}"></div></div>
+                    <div class="hs-axis">
+                        <span th:each="b, s : ${view.bars()}" th:text="${#lists.size(view.bars()) <= 12 or s.index % 5 == 0 or s.last} ? ${b.label()} : ''"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Rut kinh nghiem: ly do phai lam lai -->
+            <section class="hs-card hs-reasons p-3 mb-4" th:if="${!#lists.isEmpty(view.reasons())}">
+                <div class="fw-bold mb-1"><i class="bi bi-lightbulb text-warning"></i>
+                    <span th:text="${isHousekeeper} ? 'Lần sau chú ý' : 'Lý do phải làm lại hay gặp'"></span></div>
+                <div class="hs-reason" th:each="r : ${view.reasons()}">
+                    <span class="x" th:text="'×' + ${r.count()}"></span>
+                    <span class="flex-grow-1" th:text="${r.note()}"></span>
+                    <span class="hs-muted text-nowrap" th:text="'P. ' + ${#strings.listJoin(r.rooms(), ', ')}"></span>
+                </div>
+            </section>
+
+            <!-- Loc ket qua + tim -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <nav class="hs-tabs" aria-label="Lọc theo kết quả">
+                    <a th:each="f : ${ {'', 'lam-lai', 'ai', 'dat', 'thang'} }" class="hs-tab" th:href="${filterUrls.get(f)}"
+                       th:classappend="(${kq == f} ? 'active' : '') + (${view.counts().get(f) == 0 and kq != f} ? ' zero' : '')">
+                        <i class="bi" th:classappend="${f == ''} ? 'bi-list-ul' : (${f == 'lam-lai'} ? 'bi-arrow-repeat' : (${f == 'ai'} ? 'bi-stars' : (${f == 'dat'} ? 'bi-check2-circle' : 'bi-lightning')))"></i>
+                        <span th:text="${f == ''} ? 'Tất cả' : (${f == 'lam-lai'} ? 'Phải làm lại' : (${f == 'ai'} ? 'AI tự duyệt' : (${f == 'dat'} ? 'Kiểm đạt' : 'Không qua kiểm')))"></span>
+                        <span class="c" th:text="${view.counts().get(f)}"></span>
+                    </a>
+                </nav>
+                <form method="get" th:action="@{/admin/housekeeping/history}" class="d-flex gap-2 align-items-center">
+                    <input type="hidden" name="ky" th:value="${period.grain().param}">
+                    <input type="hidden" name="ngay" th:value="${period.value()}">
+                    <input type="hidden" name="kq" th:value="${kq}" th:if="${kq != ''}">
+                    <select th:unless="${isHousekeeper}" name="staffId" class="form-select form-select-sm" style="width:auto;max-width:190px"
+                            onchange="this.form.submit()" aria-label="Nhân viên">
+                        <option value="">Mọi nhân viên</option>
+                        <option th:each="h : ${housekeepers}" th:value="${h.id}" th:text="${h.fullName}" th:selected="${staffId == h.id}"></option>
+                    </select>
+                    <div class="hs-search">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="room" class="form-control form-control-sm" th:value="${room}" placeholder="Số phòng" aria-label="Số phòng">
+                    </div>
+                    <a th:if="${room != null or (!isHousekeeper and staffId != null)}" class="small text-nowrap"
+                       th:href="@{/admin/housekeeping/history(ky=${period.grain().param}, ngay=${period.value()})}">Bỏ lọc</a>
+                </form>
             </div>
+
+            <!-- Danh sach -->
+            <section class="hs-card overflow-hidden" style="overflow: clip">
+                <div class="hs-empty" th:if="${pager.totalItems() == 0}">
+                    <i class="bi bi-inbox d-block mb-2"></i>
+                    <div class="fw-semibold" th:text="${kq != ''} ? 'Không có lượt nào khớp bộ lọc' : 'Chưa có lượt dọn nào trong kỳ này'"></div>
+                    <div class="small" th:if="${kq == ''}">Chọn kỳ khác ở góc trên để xem lại.</div>
+                </div>
+
+                <th:block th:each="d : ${pager.items()}">
+                    <div class="hs-day">
+                        <span class="d" th:text="${#strings.capitalize(#temporals.format(d.date(), 'EEEE, dd/MM'))}"></span>
+                        <span class="rel" th:if="${d.date() == today}">Hôm nay</span>
+                        <span class="rel" th:if="${d.date() == today.minusDays(1)}" style="background:#9aa7b4">Hôm qua</span>
+                        <span class="s">
+                            <b th:text="${#lists.size(d.logs())} + ' phòng'"></b> ·
+                            <span th:text="${d.time()}"></span>
+                            <span class="bad" th:if="${d.failed() > 0}" th:text="' · ' + ${d.failed()} + ' làm lại'"></span>
+                        </span>
+                    </div>
+
+                    <div th:each="l : ${d.logs()}" class="hs-row"
+                         th:with="c=${checks.get(l.id)}, auto=${c != null and c.isAutoPassed()}, delta=${view.deltaMinutes().get(l.id)}"
+                         th:classappend="${l.result.name() == 'FAILED'} ? 'failed' : (${auto} ? 'auto' : '')">
+                        <div class="hs-time">
+                            <span th:text="${#temporals.format(l.finishedAt, 'HH:mm')}"></span>
+                            <small th:if="${l.startedAt != null}" th:text="'từ ' + ${#temporals.format(l.startedAt, 'HH:mm')}"></small>
+                        </div>
+                        <div class="hs-room">
+                            <b th:text="${l.room.roomNumber}"></b>
+                            <span th:text="${l.room.roomType != null} ? ${l.room.roomType.name} : ''" th:title="${l.room.roomType != null} ? ${l.room.roomType.name} : ''"></span>
+                        </div>
+                        <div class="hs-dur">
+                            <th:block th:if="${l.minutes != null}">
+                                <span class="m" th:text="${l.minutes} + ' phút'"></span>
+                                <div class="hs-track"><i th:classappend="${delta != null and delta >= 10} ? 'slow'"
+                                                         th:style="'width:' + (${l.minutes >= 90} ? 100 : ${l.minutes * 100 / 90}) + '%'"></i></div>
+                                <span class="hs-delta up" th:if="${delta != null and delta >= 8}" th:text="'+' + ${delta} + '′ so với TB loại phòng'"></span>
+                                <span class="hs-delta down" th:if="${delta != null and delta <= -8}" th:text="'nhanh hơn TB ' + ${-delta} + '′'"></span>
+                            </th:block>
+                            <span class="hs-muted" th:unless="${l.minutes != null}">không rõ giờ bắt đầu</span>
+                        </div>
+                        <div class="hs-res">
+                            <span th:if="${auto}" class="hs-chip c-auto"><i class="bi bi-stars"></i>AI tự duyệt</span>
+                            <span th:unless="${auto}" class="hs-chip" th:classappend="'c-' + ${#strings.toLowerCase(l.result.name())}">
+                                <i class="bi" th:classappend="${l.result.name() == 'FAILED'} ? 'bi-arrow-repeat' : (${l.result.name() == 'DIRECT'} ? 'bi-lightning' : 'bi-check2-circle')"></i>
+                                <span th:text="${l.result.name() == 'FAILED'} ? 'Phải làm lại' : ${l.result.vietnameseLabel}"></span></span>
+                            <div class="text-truncate">
+                                <b th:unless="${isHousekeeper}" class="text-body" th:text="${l.cleanerName}"></b><span th:if="${!isHousekeeper and l.inspectedBy != null and !auto}"> · </span>
+                                <span th:if="${l.inspectedBy != null and !auto}" th:text="'kiểm: ' + ${l.inspectedBy}"></span>
+                            </div>
+                        </div>
+                        <div class="hs-side">
+                            <div class="hs-thumbs" th:if="${c != null and !#lists.isEmpty(c.photoList())}">
+                                <button type="button" class="js-zoom" th:each="u, s : ${c.photoList()}" th:if="${s.index < 3}"
+                                        th:attr="data-group=${l.id}, data-src=@{${u}}, data-cap=${'Phòng ' + l.room.roomNumber + ' · ' + #temporals.format(l.finishedAt, 'HH:mm dd/MM')}"
+                                        th:aria-label="'Xem ảnh ' + ${s.count}">
+                                    <img th:src="@{${u}}" loading="lazy" alt="">
+                                    <span class="more" th:if="${s.index == 2 and #lists.size(c.photoList()) > 3}" th:text="'+' + ${#lists.size(c.photoList()) - 3}"></span>
+                                </button>
+                                <button type="button" class="js-zoom d-none" th:each="u, s : ${c.photoList()}" th:if="${s.index >= 3}"
+                                        th:attr="data-group=${l.id}, data-src=@{${u}}, data-cap=${'Phòng ' + l.room.roomNumber}"></button>
+                            </div>
+                            <div class="hs-score" th:if="${c != null and c.score != null}" th:title="'Điểm AI chấm ảnh: ' + ${c.score} + '/100'"
+                                 th:style="'--p:' + ${c.score} + ';--c:' + (${c.score >= 85} ? '#2f9e44' : (${c.score >= 70} ? '#f08c00' : '#e03131'))">
+                                <span th:text="${c.score}"></span></div>
+                        </div>
+                        <div class="hs-note" th:if="${l.note}"><i class="bi bi-chat-left-text me-1"></i><span th:text="${l.note}"></span></div>
+                        <div class="hs-ai" th:if="${c != null and c.summary != null and l.note == null}"><i class="bi bi-stars me-1"></i><span th:text="${c.summary}"></span></div>
+                    </div>
+                </th:block>
+            </section>
+            <div th:replace="~{fragments/pagination :: pager(${pager})}"></div>
         </div>
     </div>
 </main>
 
-<div class="lb" id="lb" hidden><img id="lb-img" alt="Ảnh phòng"></div>
+<div class="lb" id="lb" hidden role="dialog" aria-label="Ảnh phòng">
+    <button type="button" id="lb-prev" aria-label="Ảnh trước"><i class="bi bi-chevron-left"></i></button>
+    <img id="lb-img" alt="Ảnh phòng">
+    <button type="button" id="lb-next" aria-label="Ảnh sau"><i class="bi bi-chevron-right"></i></button>
+    <div class="cap" id="lb-cap"></div>
+</div>
 
 <div th:replace="~{fragments/footer :: footer}"></div>
 <script>
     (function () {
-        var lb = document.getElementById('lb'), img = document.getElementById('lb-img');
+        var lb = document.getElementById('lb'), img = document.getElementById('lb-img'), cap = document.getElementById('lb-cap');
+        var list = [], i = 0;
+        function show() {
+            img.src = list[i].dataset.src;
+            cap.textContent = list[i].dataset.cap + (list.length > 1 ? '  ·  ' + (i + 1) + '/' + list.length : '');
+            document.getElementById('lb-prev').style.visibility = list.length > 1 ? 'visible' : 'hidden';
+            document.getElementById('lb-next').style.visibility = list.length > 1 ? 'visible' : 'hidden';
+        }
+        function step(n) { i = (i + n + list.length) % list.length; show(); }
         document.querySelectorAll('.js-zoom').forEach(function (b) {
-            b.addEventListener('click', function () { img.src = b.dataset.src; lb.hidden = false; });
+            b.addEventListener('click', function () {
+                list = Array.prototype.slice.call(document.querySelectorAll('.js-zoom[data-group="' + b.dataset.group + '"]'));
+                i = list.indexOf(b); show(); lb.hidden = false;
+            });
         });
-        lb.addEventListener('click', function () { lb.hidden = true; });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.hidden = true; });
+        document.getElementById('lb-prev').addEventListener('click', function (e) { e.stopPropagation(); step(-1); });
+        document.getElementById('lb-next').addEventListener('click', function (e) { e.stopPropagation(); step(1); });
+        lb.addEventListener('click', function (e) { if (e.target === lb || e.target === img) lb.hidden = true; });
+        document.addEventListener('keydown', function (e) {
+            if (lb.hidden) return;
+            if (e.key === 'Escape') lb.hidden = true;
+            if (e.key === 'ArrowLeft') step(-1);
+            if (e.key === 'ArrowRight') step(1);
+        });
     })();
 </script>
 </body>

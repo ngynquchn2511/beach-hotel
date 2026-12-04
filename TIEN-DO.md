@@ -37,6 +37,18 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 04/12/2026 (đêm) - Thiết kế lại trang «Phòng tôi đã dọn» / «Lịch sử dọn phòng»
+- Chủ dự án: «thiết kế lại phòng đã dọn cho hợp lý, list này không tốt lắm, làm như 1 chuyên gia».
+- Số liệu gom vào `service/HousekeepingHistory` (record, dựng từ log + ảnh AI); controller chỉ gọi `build`.
+- Đầu trang: khối tổng quan 4 số (lượt dọn + phòng / ngày làm, tổng giờ dọn + phút TB, % đạt ngay lần kiểm tô màu, điểm AI TB)
+  + biểu đồ cột số phòng mỗi ngày (kỳ tháng) / mỗi tháng (kỳ năm), tách phần phải làm lại màu đỏ, hôm nay tô đậm.
+- «Lần sau chú ý» (buồng phòng) / «Lý do phải làm lại hay gặp» (lễ tân): gom ghi chú người kiểm, số lần + các phòng.
+- Lọc kết quả dạng tab có đếm (`kq` = lam-lai / ai / dat / thang), ô tìm số phòng, chọn nhân viên tự gửi.
+- Danh sách dạng bảng theo ngày (tiêu đề ngày dính trên, nhãn Hôm nay / Hôm qua, tổng phòng · giờ · lần làm lại):
+  giờ xong + giờ bắt đầu, số phòng + loại, thời gian dọn có thanh + chênh so với TB cùng loại phòng (≥ 3 lượt), kết quả,
+  người dọn (lễ tân) + người kiểm, ảnh xếp chồng (xem lớn có lướt trước / sau), vòng điểm AI; lượt phải làm lại viền đỏ + ghi chú.
+  Phân trang theo ngày (7 ngày / trang). Co giãn theo bề rộng khung (container query), điện thoại 2 dòng.
+
 ### 04/12/2026 (khuya) - AI tự duyệt phòng + Lịch sử dọn phòng + bộ 41 ảnh test
 - Chủ dự án: «khi hoàn thành đã qua AI thì phòng được tính là pass và tự động sẵn sàng cho khách mới... buồng phòng dọn xong có thể
   xem lịch sử phòng đã dọn... tôi cần tầm 30 ảnh về các loại khác nhau».

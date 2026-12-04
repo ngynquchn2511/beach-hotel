@@ -380,7 +380,16 @@ class RoomPhotoCheckIT extends ItFixtures {
         mockMvc.perform(get("/admin/housekeeping/history").param("staffId", other.getId().toString()).with(as(staff)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Bồn cầu còn bẩn")))
-                .andExpect(content().string(containsString("Kiểm chưa đạt")));
+                .andExpect(content().string(containsString("Phải làm lại")))
+                // Ly do phai lam lai hay gap + bo loc ket qua
+                .andExpect(content().string(containsString("Lý do phải làm lại hay gặp")));
+        mockMvc.perform(get("/admin/housekeeping/history").param("kq", "ai").with(as(staff)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("class=\"hs-note\""))))
+                .andExpect(content().string(containsString("Không có lượt nào khớp bộ lọc")));
+        mockMvc.perform(get("/admin/housekeeping/history").param("kq", "lam-lai").param("ky", "nam").with(as(staff)))
+                .andExpect(content().string(containsString("Bồn cầu còn bẩn")))
+                .andExpect(content().string(containsString("Số phòng mỗi tháng")));
         mockMvc.perform(get("/admin/housekeeping/history").param("room", room2.getRoomNumber()).with(as(other)))
                 .andExpect(content().string(containsString("Bồn cầu còn bẩn")));
     }

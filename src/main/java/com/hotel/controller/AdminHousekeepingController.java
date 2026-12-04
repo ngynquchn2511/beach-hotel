@@ -228,55 +228,56 @@ public class AdminHousekeepingController {
                 : "Đã tắt tự duyệt: phòng AI chấm đạt vẫn chờ lễ tân kiểm", redirectAttributes, false);
     }
 
-    // Lich su don phong: buong phong chi xem luot cua minh; le tan / quan ly xem tat ca, loc theo nguoi / phong / ky
+    // Lich su don phong: buong phong chi xem luot cua minh; le tan / quan ly xem tat ca, loc theo nguoi / phong / ky / ket qua
     @GetMapping("/history")
     public String history(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
                           @RequestParam(required = false) Long staffId, @RequestParam(required = false) String room,
-                          @RequestParam(defaultValue = "1") int page,
+                          @RequestParam(required = false) String kq, @RequestParam(defaultValue = "1") int page,
                           @AuthenticationPrincipal CustomUserDetails user, Model model) {
         boolean housekeeper = user != null && user.getUser().getRole() == UserRole.HOUSEKEEPER;
         com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, LocalDate.now());
         Long cleanerId = housekeeper ? user.getUser().getId() : staffId;
+        String filter = com.hotel.service.HousekeepingHistory.normalizeFilter(kq);
         List<com.hotel.entity.HousekeepingLog> logs = housekeepingService.history(period.from(), period.to(), cleanerId, room);
-        com.hotel.util.Pager<com.hotel.entity.HousekeepingLog> pager = com.hotel.util.Pager.of(logs, page, 20);
+        java.util.Map<Long, RoomPhotoCheck> checks = photoService.byLogIds(logs.stream().map(com.hotel.entity.HousekeepingLog::getId).toList());
+        com.hotel.service.HousekeepingHistory view = com.hotel.service.HousekeepingHistory.build(logs, checks, period, filter, LocalDate.now());
         model.addAttribute("period", period);
-        model.addAttribute("pager", pager);
-        model.addAttribute("checks", photoService.byLogIds(pager.items().stream().map(com.hotel.entity.HousekeepingLog::getId).toList()));
-        model.addAttribute("summary", HistorySummary.of(logs, photoService.byLogIds(logs.stream().map(com.hotel.entity.HousekeepingLog::getId).toList())));
+        model.addAttribute("view", view);
+        model.addAttribute("pager", com.hotel.util.Pager.of(view.days(), page, 7));
+        model.addAttribute("checks", checks);
+        model.addAttribute("kq", filter);
+        model.addAttribute("today", LocalDate.now());
         model.addAttribute("isHousekeeper", housekeeper);
         model.addAttribute("housekeepers", housekeepingService.housekeepers());
         model.addAttribute("staffId", cleanerId);
-        model.addAttribute("room", room);
-        // Duong dan cho bo chon ky giu nguyen bo loc nguoi / phong
+        model.addAttribute("staffName", housekeeper ? user.getUser().getFullName()
+                : housekeepingService.housekeepers().stream().filter(h -> h.getId().equals(staffId)).map(User::getFullName).findFirst().orElse(null));
+        model.addAttribute("room", room == null || room.isBlank() ? null : room.trim());
+        // Duong dan cho bo chon ky / bo loc ket qua giu nguyen cac bo loc con lai
+        model.addAttribute("historyPath", historyUrl(housekeeper ? null : staffId, room, filter, null));
+        java.util.Map<String, String> filterUrls = new java.util.LinkedHashMap<>();
+        for (String f : com.hotel.service.HousekeepingHistory.FILTERS) {
+            filterUrls.put(f, historyUrl(housekeeper ? null : staffId, room, f, period));
+        }
+        model.addAttribute("filterUrls", filterUrls);
+        return "admin/housekeeping/history";
+    }
+
+    private static String historyUrl(Long staffId, String room, String filter, com.hotel.util.ReportPeriod period) {
         org.springframework.web.util.UriComponentsBuilder path = org.springframework.web.util.UriComponentsBuilder.fromPath("/admin/housekeeping/history");
-        if (!housekeeper && staffId != null) {
+        if (period != null) {
+            path.queryParam("ky", period.grain().getParam()).queryParam("ngay", period.value());
+        }
+        if (staffId != null) {
             path.queryParam("staffId", staffId);
         }
         if (room != null && !room.isBlank()) {
             path.queryParam("room", room.trim());
         }
-        model.addAttribute("historyPath", path.build().toUriString());
-        return "admin/housekeeping/history";
-    }
-
-    // So lieu dau trang lich su
-    public record HistorySummary(int rooms, Long avgMinutes, int passed, int failed, int autoPassed, Integer avgScore) {
-        static HistorySummary of(List<com.hotel.entity.HousekeepingLog> logs, java.util.Map<Long, RoomPhotoCheck> checks) {
-            var mins = logs.stream().map(com.hotel.entity.HousekeepingLog::getMinutes).filter(java.util.Objects::nonNull)
-                    .mapToLong(Long::longValue).average();
-            var scores = checks.values().stream().map(RoomPhotoCheck::getScore).filter(java.util.Objects::nonNull)
-                    .mapToInt(Integer::intValue).average();
-            int failed = (int) logs.stream().filter(l -> l.getResult() == com.hotel.entity.HousekeepingLog.Result.FAILED).count();
-            int auto = (int) checks.values().stream().filter(RoomPhotoCheck::isAutoPassed).count();
-            return new HistorySummary(logs.size() - failed, mins.isPresent() ? Math.round(mins.getAsDouble()) : null,
-                    logs.size() - failed, failed, auto, scores.isPresent() ? (int) Math.round(scores.getAsDouble()) : null);
+        if (filter != null && !filter.isEmpty()) {
+            path.queryParam("kq", filter);
         }
-
-        // Ty le dat ngay lan kiem (luot chua dat / tong luot)
-        public int passRate() {
-            int total = passed + failed;
-            return total == 0 ? 0 : (int) Math.round(passed * 100.0 / total);
-        }
+        return path.encode().build().toUriString();
     }
 
     @PostMapping("/settings")
