@@ -1,0 +1,114 @@
+# Tu ngu tho tuc / xuc pham bi chan o danh gia + binh luan danh gia (SpamTextFilter.Profanity).
+# Sua file nay roi khoi dong lai ung dung. Moi dong 1 tu / cum tu, chu thuong. Dong bat dau bang # la ghi chu.
+# So khop NGUYEN TU (khong bat "lồn" trong tu khac); chu lap duoc rut gon truoc khi so ("địttt" = "địt"),
+# dau cham / sao / gach chen giua chu bi bo ("đ.m", "f*ck"), chu cai roi rac duoc ghep ("d m" = "dm").
+#
+# [vi]    : so khop CO DAU. Khong dua tu nao ma bo dau se trung tu thuong vao muc [ascii]
+#           (vd "đụ" -> "du" trung "du lịch", "buồi" -> "buoi" trung "buổi sáng", "lồn" -> "lon" trung "lớn")
+# Co tinh KHONG chan: "óc chó" (qua óc chó), "óc lợn" / "óc bò" (mon an), "cave" (hang dong - tieng Anh), "dit", "retard" (tieng Phap)
+# [ascii] : so khop SAU KHI BO DAU - chi tu viet tat / teencode / khong dau khong the nham
+# [regex] : bieu thuc chinh quy (Java) cho ca tu da bo dau - tieng Anh nhieu bien the
+
+[vi]
+địt
+đụ
+đéo
+đếch
+lồn
+buồi
+cặc
+cứt
+đĩ
+điếm
+phò
+mẹ mày
+bố mày
+mả mẹ
+con mẹ mày
+cha mày
+thằng chó
+con chó cái
+đồ chó
+chó chết
+chó má
+súc vật
+khốn nạn
+mất dạy
+vô học
+đồ ngu
+thằng ngu
+con ngu
+ngu như bò
+ngu như chó
+ngu vãi
+đần độn
+vãi lồn
+vãi l
+vãi cả lồn
+cút mẹ
+cút xéo
+đồ rác rưởi
+đồ khốn
+
+[ascii]
+dm
+dmm
+dmml
+dmcs
+dcm
+dcmm
+dkm
+dkmm
+dcmn
+vcl
+vkl
+vl
+vcc
+vcd
+clgt
+cmn
+cmnr
+cl
+clm
+clmm
+loz
+djt
+ditme
+ditmemay
+ditconme
+dume
+duma
+du ma
+dit me
+dit con me
+cailon
+vailon
+thangcho
+thang cho
+matday
+khonnan
+khon nan
+sucvat
+suc vat
+
+[regex]
+f+u*c*k+(ing|in|er|ers|ed|s|off|face|head)?
+fck(ing|in|er|ed|s)?
+fuk(ing|in|er|ed|s)?
+fvck\w*
+motherf\w*
+mf
+wtf
+stfu
+shit(s|ty|head|hole)?
+bullshit
+bitch(es|y)?
+bastards?
+ass
+asshole(s)?
+cunts?
+dick(head|s)?
+slut(s|ty)?
+whore(s)?
+wankers?
+nigg\w*

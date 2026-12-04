@@ -133,6 +133,7 @@ public class ReviewService {
     static void rejectSpam(String text) {
         switch (SpamTextFilter.check(text)) {
             case LINK -> throw BusinessException.of("err.spamLink");
+            case PROFANITY -> throw BusinessException.of("err.spamProfanity");
             case GIBBERISH -> throw BusinessException.of("err.spamGibberish");
             case REPEATED -> throw BusinessException.of("err.spamRepeated");
             default -> { }

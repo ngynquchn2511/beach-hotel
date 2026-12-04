@@ -66,6 +66,32 @@ class SpamTextFilterTest {
     }
 
     @Test
+    void profanityBlocked_includingObfuscation() {
+        for (String bad : new String[]{
+                "Nhân viên mất dạy", "Phòng như cứt", "đéo bao giờ quay lại", "Lễ tân ngu như bò",
+                "ĐM khách sạn này", "dm", "đ.m", "d m", "vcl thật sự", "v.c.l", "Đồ khốn nạn", "lồnnn",
+                "Dịch vụ như l0z", "dit me", "ditmemay", "đụ má", "khon nan", "thằng chó lễ tân",
+                "This place is shit", "fucking terrible", "f*ck", "f u c k", "fuuuuck", "sh1t service",
+                "what a bitch", "WTF", "the manager is an asshole"}) {
+            assertThat(SpamTextFilter.check(bad)).as(bad).isEqualTo(SpamTextFilter.Verdict.PROFANITY);
+        }
+    }
+
+    // Tu thuong bo dau / cung chu voi tu tuc khong bi chan nham
+    @Test
+    void profanityList_doesNotBlockNormalWords() {
+        for (String ok : new String[]{
+                "Chuyến du lịch tuyệt vời", "Buổi sáng ăn sáng ngon", "Phòng lớn, giường lớn",
+                "Bánh óc chó rất ngon", "Món óc lợn hấp lạ miệng", "Tích được nhiều điểm thưởng",
+                "Đi bộ ra biển 2 phút", "Con chó nhà mình được ở cùng, cảm ơn resort", "Ngủ rất ngon",
+                "phong lon, buoi toi yen tinh, du lich vui", "Cave tour was fantastic, class act",
+                "Le petit déjeuner était en retard mais il a dit pardon", "Passed by the bass pool, assessed well",
+                "Classic shiitake mushroom soup", "Ở 8h sáng, 5 sao, phòng 301"}) {
+            assertThat(SpamTextFilter.check(ok)).as(ok).isEqualTo(OK);
+        }
+    }
+
+    @Test
     void repeatedWordBlocked() {
         assertThat(SpamTextFilter.check("tốt tốt tốt tốt tốt tốt tốt")).isEqualTo(REPEATED);
         assertThat(SpamTextFilter.check("đẹp đẹp đẹp đẹp lắm")).isEqualTo(REPEATED);

@@ -56,6 +56,12 @@
   từ ≥ 5 chữ có điểm < -4.2 là gõ bậy (đo thử: bắt ~90% chuỗi đập phím ngẫu nhiên, 3/1454 từ thật của dự án dưới ngưỡng). Thêm luật
   cả từ là 1 cụm 2-3 chữ lặp («asdasd»). Câu chỉ bị chặn khi từ lạ chiếm ≥ 1/2 số từ dài, nên 1 tên riêng / từ hiếm không chặn cả câu.
   Còn lọt: chuỗi tình cờ giống từ thật («qwerty», «poiuyt») - quản trị ẩn tay.
+- Báo lỗi lần 3 «bình luận dưới đánh giá người khác vẫn lọt từ ngữ nhạy cảm»: thêm **chặn từ thô tục / xúc phạm** (`SpamTextFilter.Profanity`,
+  verdict `PROFANITY`, `err.spamProfanity`) cho đánh giá + bình luận. Danh sách `src/main/resources/spam/bad-words.txt` (sửa rồi khởi động lại):
+  `[vi]` so khớp **có dấu** (địt, lồn, mất dạy, ngu như bò...), `[ascii]` viết tắt / teencode không dấu chỉ những từ không thể nhầm (dm, vcl,
+  dcm, ditme...), `[regex]` tiếng Anh (fuck*, shit, bitch...). So nguyên từ / cụm từ, chống lách: bỏ dấu chấm / sao / gạch giữa chữ («đ.m»,
+  «f*ck»), ghép chữ cái rời («d m», «f u c k»), đổi số trong từ lẫn chữ («l0z», «sh1t»), rút chữ lặp («lồnnn», «fuuuck»). Cố tình KHÔNG chặn
+  từ trùng khi bỏ dấu (du lịch, buổi, lớn) hay từ thường: óc chó (quả), óc lợn (món), cave (hang - tiếng Anh), dit / retard (tiếng Pháp), shiitake.
 - Test `SpamTextFilterTest`, `DemoReviewsNotSpamTest` (mọi câu đánh giá mẫu 7 ngôn ngữ phải qua bộ lọc), `ReviewSocialIT.comment_antiSpam`,
   `ReviewRewardIT.spamReview_rejected_orOnlyStarPoints`.
 

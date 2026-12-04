@@ -1,16 +1,18 @@
 package com.hotel.service;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Pattern;
 
 // Loc noi dung rac cho danh gia + binh luan danh gia (kiem tra o may chu, khong phu thuoc giao dien):
+//  - PROFANITY: tu ngu tho tuc / xuc pham (danh sach resources/spam/bad-words.txt, ke ca viet tat / chen dau / cach chu)
 //  - LINK: chen duong link / ten mien / email / so dien thoai -> quang cao, keo khach sang cho khac
 //  - GIBBERISH: go bay ("aaaaaa", "asdfghjk", "hahahahaha", toan ky hieu / so) -> khong co gia tri, chi de lay diem thuong
 //  - REPEATED: lap 1 tu nhieu lan de du so ky tu ("tot tot tot tot tot tot") -> khong duoc tinh la nhan xet
 // Chi xet noi dung khach tu viet; trong (null / rong) coi la OK vi danh gia chi chon sao van hop le
 public final class SpamTextFilter {
 
-    public enum Verdict { OK, LINK, GIBBERISH, REPEATED }
+    public enum Verdict { OK, LINK, PROFANITY, GIBBERISH, REPEATED }
 
     private static final Pattern URL = Pattern.compile(
             "(?i)(https?://|www\\.|\\b[a-z0-9-]{2,}\\.(com|net|org|vn|info|xyz|site|online|shop|store|link|biz)\\b)");
@@ -31,6 +33,9 @@ public final class SpamTextFilter {
         String t = text.trim();
         if (URL.matcher(t).find() || EMAIL.matcher(t).find() || PHONE.matcher(t).find()) {
             return Verdict.LINK;
+        }
+        if (Profanity.contains(t)) {
+            return Verdict.PROFANITY;
         }
         if (isRepeated(t)) {
             return Verdict.REPEATED;
@@ -184,6 +189,158 @@ public final class SpamTextFilter {
         }
 
         private LetterModel() {
+        }
+    }
+
+    // Tu ngu tho tuc / xuc pham. Danh sach o resources/spam/bad-words.txt (3 muc: [vi] co dau, [ascii] khong dau / viet tat,
+    // [regex] tieng Anh). So khop NGUYEN TU / cum tu lien tiep, khong bat chuoi con ("lồn" khong bat trong tu khac).
+    // Chong lach: bo dau cham / sao / gach giua chu ("đ.m", "f*ck"), ghep chu cai roi ("d m", "f u c k"),
+    // doi so thanh chu trong tu co ca chu lan so ("sh1t", "d1t"), rut chu lap ("địttt", "fuuuck")
+    static final class Profanity {
+        private record Lists(List<String[]> vi, List<String[]> ascii, List<Pattern> regex) {
+        }
+
+        // 1 tu cua noi dung o cac dang de so: co dau, co dau rut lap, bo dau, bo dau rut lap
+        private record Tok(String vi, String viSq, String ascii, String asciiSq) {
+        }
+
+        private static final Pattern SEPARATOR_IN_WORD = Pattern.compile("(?<=[\\p{L}\\d])[.*_\\-'\"`~^]+(?=[\\p{L}\\d])");
+        private static final Pattern REPEAT = Pattern.compile("(.)\\1+");
+        private static final Lists LISTS = load();
+
+        private static Lists load() {
+            List<String[]> vi = new java.util.ArrayList<>();
+            List<String[]> ascii = new java.util.ArrayList<>();
+            List<Pattern> regex = new java.util.ArrayList<>();
+            try (var in = SpamTextFilter.class.getResourceAsStream("/spam/bad-words.txt")) {
+                if (in == null) {
+                    throw new IllegalStateException("Thieu resources/spam/bad-words.txt");
+                }
+                String section = "";
+                for (String raw : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                    String line = raw.strip();
+                    if (line.isEmpty() || line.startsWith("#")) {
+                        continue;
+                    }
+                    if (line.startsWith("[") && line.endsWith("]")) {
+                        section = line;
+                        continue;
+                    }
+                    String entry = java.text.Normalizer.normalize(line.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFC);
+                    switch (section) {
+                        case "[vi]" -> vi.add(entry.split("\\s+"));
+                        case "[ascii]" -> ascii.add(entry.split("\\s+"));
+                        case "[regex]" -> regex.add(Pattern.compile(entry));
+                        default -> { }
+                    }
+                }
+            } catch (java.io.IOException ex) {
+                throw new java.io.UncheckedIOException(ex);
+            }
+            return new Lists(List.copyOf(vi), List.copyOf(ascii), List.copyOf(regex));
+        }
+
+        static boolean contains(String text) {
+            String t = java.text.Normalizer.normalize(text.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFC);
+            t = SEPARATOR_IN_WORD.matcher(t).replaceAll("");
+            List<String> words = Arrays.stream(t.split("[^\\p{L}\\d]+")).filter(w -> !w.isEmpty())
+                    .map(Profanity::unLeet).toList();
+            return containsIn(tokens(words)) || containsIn(tokens(joinSingleLetters(words)));
+        }
+
+        private static boolean containsIn(List<Tok> toks) {
+            for (int i = 0; i < toks.size(); i++) {
+                Tok tok = toks.get(i);
+                for (Pattern p : LISTS.regex()) {
+                    if (p.matcher(tok.ascii()).matches() || p.matcher(tok.asciiSq()).matches()) {
+                        return true;
+                    }
+                }
+                if (phraseAt(toks, i, LISTS.vi(), true) || phraseAt(toks, i, LISTS.ascii(), false)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static boolean phraseAt(List<Tok> toks, int i, List<String[]> phrases, boolean accented) {
+            for (String[] ph : phrases) {
+                if (i + ph.length > toks.size()) {
+                    continue;
+                }
+                boolean all = true;
+                for (int j = 0; j < ph.length && all; j++) {
+                    Tok tok = toks.get(i + j);
+                    String a = accented ? tok.vi() : tok.ascii();
+                    String b = accented ? tok.viSq() : tok.asciiSq();
+                    all = a.equals(ph[j]) || b.equals(ph[j]) || b.equals(squeeze(ph[j]));
+                }
+                if (all) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static List<Tok> tokens(List<String> words) {
+            return words.stream().map(w -> {
+                String ascii = ChatRoomQuery.stripMarks(w);
+                return new Tok(w, squeeze(w), ascii, squeeze(ascii));
+            }).toList();
+        }
+
+        // "d m" -> "dm", "f u c k" -> "fuck": chuoi >= 2 chu cai dung rieng le duoc ghep lai
+        private static List<String> joinSingleLetters(List<String> words) {
+            List<String> out = new java.util.ArrayList<>();
+            StringBuilder run = new StringBuilder();
+            int runLen = 0;
+            for (String w : words) {
+                if (w.codePointCount(0, w.length()) == 1 && Character.isLetter(w.codePointAt(0))) {
+                    run.append(w);
+                    runLen++;
+                    continue;
+                }
+                flush(out, run, runLen);
+                run.setLength(0);
+                runLen = 0;
+                out.add(w);
+            }
+            flush(out, run, runLen);
+            return out;
+        }
+
+        private static void flush(List<String> out, StringBuilder run, int runLen) {
+            if (runLen > 0) {
+                out.add(run.toString());
+            }
+        }
+
+        // Tu co ca chu lan so: doi so giong chu ("sh1t" -> "shit", "d1t" -> "dit"); tu toan so (gia tien, ngay) giu nguyen
+        private static String unLeet(String w) {
+            if (!w.chars().anyMatch(Character::isDigit) || !w.chars().anyMatch(Character::isLetter)) {
+                return w;
+            }
+            StringBuilder sb = new StringBuilder(w.length());
+            for (char c : w.toCharArray()) {
+                sb.append(switch (c) {
+                    case '0' -> 'o';
+                    case '1' -> 'i';
+                    case '3' -> 'e';
+                    case '4' -> 'a';
+                    case '5' -> 's';
+                    case '7' -> 't';
+                    case '8' -> 'b';
+                    default -> c;
+                });
+            }
+            return sb.toString();
+        }
+
+        private static String squeeze(String w) {
+            return REPEAT.matcher(w).replaceAll("$1");
+        }
+
+        private Profanity() {
         }
     }
 

@@ -252,6 +252,11 @@ class ReviewSocialIT {
                 .andExpect(flash().attribute("errorMessage", containsString("số điện thoại")));
         mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(fan))).param("content", "aaaaaaaaaaaaaaa"))
                 .andExpect(flash().attributeExists("errorMessage"));
+        // Tu ngu tho tuc duoi danh gia cua nguoi khac (chu du an bao loi 04/12/2026)
+        mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(fan))).param("content", "Viết đánh giá như l.ồ.n, đồ mất dạy"))
+                .andExpect(flash().attribute("errorMessage", containsString("thô tục")));
+        mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(fan))).param("content", "dm"))
+                .andExpect(flash().attribute("errorMessage", containsString("thô tục")));
         assertThat(commentRepository.findByReviewIdOrderByCreatedAtAsc(photoReview.getId())).hasSize(1);
         // Nguoi khac binh luan ngay thi khong bi anh huong
         mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(author))).param("content", "Cảm ơn bạn nhé ANTISPAM3"))
