@@ -46,10 +46,23 @@ class SpamTextFilterTest {
         assertThat(SpamTextFilter.check("asdkjaslkdjalksd")).isEqualTo(GIBBERISH);
         assertThat(SpamTextFilter.check("Phòng đẹp nfsdfknsdlknflkddasd")).isEqualTo(GIBBERISH);
         assertThat(SpamTextFilter.check("jkhsdf kjsdhf ksjdhf")).isEqualTo(GIBBERISH);
+        // Go bay ngan, nguyen am xen ke (chu du an bao loi lan 2 - 04/12/2026): bat bang mo hinh cap chu
+        for (String mash : new String[]{"kjdabsdac", "jkfdsa", "hgfdsa", "lkjhgf", "ksjdhf", "ajsdhka", "fdgdfg",
+                "mnbvcx", "zxcvbn", "dsajkd", "kjahsd", "asdasd", "sdfsdf", "fdsfds"}) {
+            assertThat(SpamTextFilter.check(mash)).as(mash).isEqualTo(GIBBERISH);
+        }
+        assertThat(SpamTextFilter.check("Phòng kjdabsdac")).isEqualTo(GIBBERISH);
         // Tu dai that khong bi bat nham
         assertThat(SpamTextFilter.check("Unforgettable experience, wonderful breakfast and strengths of the staff")).isEqualTo(OK);
         assertThat(SpamTextFilter.check("Das Schwimmbad war wunderschön, Frühstück ausgezeichnet")).isEqualTo(OK);
         assertThat(SpamTextFilter.check("Phòng nghiêng nhìn ra biển, khuôn viên thoáng đãng, chuyên nghiệp")).isEqualTo(OK);
+        assertThat(SpamTextFilter.check("Jacuzzi, kayak, karaoke, cocktail, sushi, kimchi, seafood barbecue")).isEqualTo(OK);
+        assertThat(SpamTextFilter.check("Chambre magnifique, accueil chaleureux, petit déjeuner copieux")).isEqualTo(OK);
+        assertThat(SpamTextFilter.check("Zimmer sauber, Personal freundlich, gemütlich und herrlich")).isEqualTo(OK);
+        assertThat(SpamTextFilter.check("Anh Nguyễn ở quầy lễ tân rất chu đáo, Halong tuyệt vời")).isEqualTo(OK);
+        assertThat(SpamTextFilter.check("phong dep, nhan vien nhiet tinh, se quay lai")).isEqualTo(OK);
+        // 1 tu la (ten rieng / tu hiem) trong cau binh thuong khong lam ca cau bi chan
+        assertThat(SpamTextFilter.check("The rhythm of the waves was amazing")).isEqualTo(OK);
     }
 
     @Test

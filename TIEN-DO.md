@@ -50,6 +50,12 @@
   (`err.commentDuplicate`, so sau khi bỏ dấu / hoa thường), cùng bộ lọc nội dung. Câu trả lời của quản trị không lọc.
 - Sửa theo báo lỗi «nfsdfknsdlknflkddasd gõ linh tinh vẫn được duyệt»: từ ≥ 6 chữ bị coi là gõ bậy nếu không có nguyên âm, hoặc ≥ 6 phụ âm liền nhau,
   hoặc mở đầu ≥ 5 phụ âm, hoặc ≥ 10 chữ mà nguyên âm < 1/5 (`SpamTextFilter.unreadable`). Bản IntelliJ đang chạy phải khởi động lại mới có.
+- Báo lỗi lần 2 «kjdabsdac vẫn lọt»: thêm **mô hình chữ kế tiếp** (Markov bậc 1, `SpamTextFilter.LetterModel`) học từ văn bản thật của dự án
+  (messages Anh + Việt bỏ dấu, câu đánh giá mẫu 7 ngôn ngữ, tên biến Java tách camelCase) - `scripts/gen-letter-model.py` sinh
+  `src/main/resources/spam/letter-model.txt` (chạy lại khi muốn học thêm văn bản). Điểm = trung bình log xác suất mỗi bước chữ;
+  từ ≥ 5 chữ có điểm < -4.2 là gõ bậy (đo thử: bắt ~90% chuỗi đập phím ngẫu nhiên, 3/1454 từ thật của dự án dưới ngưỡng). Thêm luật
+  cả từ là 1 cụm 2-3 chữ lặp («asdasd»). Câu chỉ bị chặn khi từ lạ chiếm ≥ 1/2 số từ dài, nên 1 tên riêng / từ hiếm không chặn cả câu.
+  Còn lọt: chuỗi tình cờ giống từ thật («qwerty», «poiuyt») - quản trị ẩn tay.
 - Test `SpamTextFilterTest`, `DemoReviewsNotSpamTest` (mọi câu đánh giá mẫu 7 ngôn ngữ phải qua bộ lọc), `ReviewSocialIT.comment_antiSpam`,
   `ReviewRewardIT.spamReview_rejected_orOnlyStarPoints`.
 

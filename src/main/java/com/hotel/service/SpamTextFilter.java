@@ -75,19 +75,27 @@ public final class SpamTextFilter {
         if (compact.chars().distinct().count() < 4) {
             return true;
         }
-        // Tu dai "khong doc duoc" chiem tu 1/2 so tu dai (>= 6 chu) tro len
+        // Tu dai "khong doc duoc" chiem tu 1/2 so tu dai (>= 5 chu) tro len
         String[] words = norm.split(" ");
-        long longWords = Arrays.stream(words).filter(w -> w.length() >= 6 && w.chars().allMatch(Character::isLetter)).count();
+        long longWords = Arrays.stream(words).filter(w -> w.length() >= 5 && w.chars().allMatch(Character::isLetter)).count();
         long bad = Arrays.stream(words)
-                .filter(w -> w.length() >= 6 && w.chars().allMatch(Character::isLetter) && unreadable(w)).count();
+                .filter(w -> w.length() >= 5 && w.chars().allMatch(Character::isLetter) && unreadable(w)).count();
         return longWords > 0 && bad * 2 >= longWords;
     }
 
     // Tu go phim bay: khong co nguyen am ("sdfghjk"); >= 6 phu am lien nhau; mo dau bang >= 5 phu am;
     // hoac tu rat dai (>= 10 chu) ma nguyen am chua toi 1/5 ("nfsdfknsdlknflkddasd").
     // Tieng Viet 1 tieng toi da 7 chu ("nghieng"), tieng Anh / Duc hiem khi qua 5 phu am lien nhau ("Schwimmbad" = 4)
+    //  + 1 cum 2-3 chu lap lai ca tu ("asdasd", "sdfsdf");
+    //  + diem "giong tu that" (LetterModel) duoi nguong: cap chu hiem gap lien nhau ("kjdabsdac", "jkfdsa", "hgfdsa")
     static boolean unreadable(String w) {
         if (!VOWEL.matcher(w).find()) {
+            return true;
+        }
+        if (w.length() >= 6 && w.matches("(.{2,3})\\1+")) {
+            return true;
+        }
+        if (LetterModel.score(w) < LetterModel.GIBBERISH_BELOW) {
             return true;
         }
         int run = 0;
@@ -122,6 +130,61 @@ public final class SpamTextFilter {
                 .collect(java.util.stream.Collectors.groupingBy(w -> w, java.util.stream.Collectors.counting()))
                 .values().stream().mapToLong(Long::longValue).max().orElse(0);
         return top * 2 > words.length;
+    }
+
+    // Mo hinh "chu ke tiep" (chuoi Markov bac 1) hoc tu van ban that cua du an - scripts/gen-letter-model.py sinh
+    // resources/spam/letter-model.txt. Diem = trung binh log xac suat moi buoc chu (ke ca dau / cuoi tu):
+    // tu that tieng Viet / Anh / Phap / Duc thuong > -4, go phim bay thuong < -4.5
+    static final class LetterModel {
+        static final double GIBBERISH_BELOW = -4.2;
+        private static final String ALPHA = "^abcdefghijklmnopqrstuvwxyz$";
+        private static final double[][] LOG_P = load();
+
+        private static double[][] load() {
+            int n = ALPHA.length();
+            long[][] counts = new long[n][n];
+            try (var in = SpamTextFilter.class.getResourceAsStream("/spam/letter-model.txt")) {
+                if (in == null) {
+                    throw new IllegalStateException("Thieu resources/spam/letter-model.txt");
+                }
+                var lines = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines()
+                        .filter(l -> !l.isBlank() && !l.startsWith("#")).toList();
+                for (int a = 0; a < n; a++) {
+                    String[] parts = lines.get(a).trim().split("\\s+");
+                    for (int b = 0; b < n; b++) {
+                        counts[a][b] = Long.parseLong(parts[b]);
+                    }
+                }
+            } catch (java.io.IOException ex) {
+                throw new java.io.UncheckedIOException(ex);
+            }
+            double[][] logP = new double[n][n];
+            for (int a = 0; a < n; a++) {
+                long row = Arrays.stream(counts[a]).sum();
+                for (int b = 0; b < n; b++) {
+                    logP[a][b] = Math.log((counts[a][b] + 0.5) / (row + 0.5 * n));
+                }
+            }
+            return logP;
+        }
+
+        // w: chu thuong a-z (da bo dau)
+        static double score(String w) {
+            String s = "^" + w + "$";
+            double sum = 0;
+            for (int i = 0; i < s.length() - 1; i++) {
+                int a = ALPHA.indexOf(s.charAt(i));
+                int b = ALPHA.indexOf(s.charAt(i + 1));
+                if (a < 0 || b < 0) {
+                    return 0;
+                }
+                sum += LOG_P[a][b];
+            }
+            return sum / (s.length() - 1);
+        }
+
+        private LetterModel() {
+        }
     }
 
     private static long countSpaces(String t) {
