@@ -22,9 +22,13 @@ public class AuthController {
     private final UserService userService;
     private final EmailService emailService;
     private final UserMessages userMessages;
+    // false = dang ky xong dang nhap duoc ngay, khong gui link kich hoat qua email
+    private final boolean emailVerification;
 
-    public AuthController(UserService userService, EmailService emailService, UserMessages userMessages) {
+    public AuthController(UserService userService, EmailService emailService, UserMessages userMessages,
+                          @org.springframework.beans.factory.annotation.Value("${app.security.email-verification:true}") boolean emailVerification) {
         this.userMessages = userMessages;
+        this.emailVerification = emailVerification;
         this.userService = userService;
         this.emailService = emailService;
     }
@@ -80,6 +84,11 @@ public class AuthController {
 
         try {
             var user = userService.registerCustomer(request);
+            if (!emailVerification) {
+                // Tam tat xac thuc email: kich hoat luon bang chinh token vua tao
+                userService.verifyEmail(user.getEmailVerifyToken());
+                return "redirect:/login?registeredActive=true";
+            }
             emailService.sendEmailVerification(user, link("/verify-email", user.getEmailVerifyToken()));
         } catch (BusinessException ex) {
             model.addAttribute("errorMessage", userMessages.of(ex));

@@ -39,6 +39,7 @@
             <div th:if="${param.logout}" class="alert alert-success border-0 rounded-3 small" th:text="#{auth.login.loggedOut}">Bạn đã đăng xuất thành công.</div>
             <div th:if="${param.registered}" class="alert alert-success border-0 rounded-3 small" th:text="#{auth.login.registered}">Đăng ký thành công. Hãy đăng nhập để tiếp tục.</div>
             <div th:if="${param.reset}" class="alert alert-success border-0 rounded-3 small" th:text="#{auth.login.reset}">Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.</div>
+            <div th:if="${param.registeredActive}" class="alert alert-success border-0 rounded-3 small" th:text="#{auth.login.registeredActive}"></div>
             <div th:if="${param.verified}" class="alert alert-success border-0 rounded-3 small" th:text="#{auth.login.verified}"></div>
             <div th:if="${param.unverified}" class="alert alert-warning border-0 rounded-3 small" th:text="#{auth.login.unverified}"></div>
             <div th:if="${param.verifyInvalid}" class="alert alert-warning border-0 rounded-3 small" th:text="#{auth.login.verifyInvalid}"></div>
