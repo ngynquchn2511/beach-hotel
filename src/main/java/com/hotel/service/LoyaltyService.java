@@ -231,7 +231,9 @@ public class LoyaltyService {
 
     public static int reviewPoints(String comment, long photos, long videos) {
         String text = comment == null ? "" : comment.trim();
-        int points = text.codePointCount(0, text.length()) >= REVIEW_TEXT_MIN_CHARS ? REVIEW_TEXT_POINTS : REVIEW_STARS_POINTS;
+        // Diem "viet nhan xet" chi khi du ky tu VA co nghia (>= 4 tu khac nhau, khong phai rac) - chong go bay lay diem
+        boolean wrote = text.codePointCount(0, text.length()) >= REVIEW_TEXT_MIN_CHARS && SpamTextFilter.meaningful(text);
+        int points = wrote ? REVIEW_TEXT_POINTS : REVIEW_STARS_POINTS;
         points += (int) Math.min(photos, REVIEW_MAX_PHOTOS) * REVIEW_PHOTO_POINTS;
         if (videos > 0) {
             points += REVIEW_VIDEO_POINTS;

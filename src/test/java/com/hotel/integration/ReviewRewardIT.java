@@ -145,4 +145,22 @@ class ReviewRewardIT {
         assertThat(r.getRewardPoints()).isNull();
         assertThat(userRepository.findById(walkIn.getId()).orElseThrow().getPointsBalance()).isZero();
     }
+
+    // Chong spam danh gia: link / SDT / go bay bi tu choi (khong luu, khong cong diem); lap tu cho du ky tu chi duoc diem cham sao
+    @Test
+    void spamReview_rejected_orOnlyStarPoints() throws Exception {
+        Booking b = checkedOut(customer);
+        mockMvc.perform(multipart("/customer/bookings/{id}/review", b.getId()).with(csrf()).with(user(new CustomUserDetails(customer)))
+                        .param("rating", "5").param("comment", "Đặt phòng rẻ hơn tại https://phongre.xyz nhé mọi người"))
+                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(multipart("/customer/bookings/{id}/review", b.getId()).with(csrf()).with(user(new CustomUserDetails(customer)))
+                .param("rating", "5").param("comment", "asdfghjkl qwrtpsdfg zxcvbnmlk"));
+        assertThat(reviewRepository.findByBookingId(b.getId())).isEmpty();
+        assertThat(balance()).isEqualTo(100);
+
+        mockMvc.perform(multipart("/customer/bookings/{id}/review", b.getId()).with(csrf()).with(user(new CustomUserDetails(customer)))
+                .param("rating", "5").param("comment", "tốt lắm tốt lắm tốt lắm tốt lắm"));
+        assertThat(reviewRepository.findByBookingId(b.getId())).isPresent();
+        assertThat(balance()).isEqualTo(105);
+    }
 }

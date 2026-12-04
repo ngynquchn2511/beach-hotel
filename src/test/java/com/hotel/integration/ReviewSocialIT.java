@@ -230,4 +230,31 @@ class ReviewSocialIT {
                 .andExpect(content().string(containsString("rv-like")))
                 .andExpect(content().string(containsString("review-social.js")));
     }
+
+    // Chong spam binh luan: gui lien tiep < 15 giay, gui trung noi dung, chen link / SDT, go bay deu bi chan
+    @Test
+    void comment_antiSpam() throws Exception {
+        String url = "/reviews/" + photoReview.getId() + "/comments";
+        mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(fan))).param("content", "Phòng nhìn đẹp quá ANTISPAM1"))
+                .andExpect(flash().attributeExists("successMessage"));
+        // Gui tiep ngay lap tuc -> qua nhanh
+        mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(fan))).param("content", "Một câu khác hẳn ANTISPAM2"))
+                .andExpect(flash().attribute("errorMessage", containsString("giây")));
+        // Lui thoi diem binh luan dau ve 1 phut truoc -> het gioi han 15 giay, nhung gui lai y het thi van bi chan
+        ReviewComment first = commentRepository.findByReviewIdOrderByCreatedAtAsc(photoReview.getId()).get(0);
+        first.setCreatedAt(java.time.LocalDateTime.now().minusMinutes(1));
+        commentRepository.saveAndFlush(first);
+        mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(fan))).param("content", "phòng nhìn ĐẸP quá antispam1!"))
+                .andExpect(flash().attribute("errorMessage", containsString("rồi")));
+        mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(fan))).param("content", "Đặt rẻ hơn ở www.phongre.vn nhé"))
+                .andExpect(flash().attribute("errorMessage", containsString("link")));
+        mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(fan))).param("content", "Zalo mình 0987.654.321"))
+                .andExpect(flash().attribute("errorMessage", containsString("số điện thoại")));
+        mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(fan))).param("content", "aaaaaaaaaaaaaaa"))
+                .andExpect(flash().attributeExists("errorMessage"));
+        assertThat(commentRepository.findByReviewIdOrderByCreatedAtAsc(photoReview.getId())).hasSize(1);
+        // Nguoi khac binh luan ngay thi khong bi anh huong
+        mockMvc.perform(post(url).with(csrf()).with(user(new CustomUserDetails(author))).param("content", "Cảm ơn bạn nhé ANTISPAM3"))
+                .andExpect(flash().attributeExists("successMessage"));
+    }
 }

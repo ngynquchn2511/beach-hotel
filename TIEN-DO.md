@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 04/12/2026 (So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 04/12/2026 (Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -36,6 +36,20 @@
    - Thử AI với khóa thật: đóng gói jar, chạy cổng 8084, dùng curl đăng nhập `quanly.vanthanh@example.com` / `Songxanh@2026` (lấy `_csrf` từ trang `/admin`), POST `/admin/accounting/insights/analyze?month=...` hoặc `/ask/stream`; lệnh mạng phải tắt sandbox.
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
+
+### 04/12/2026 (chiều) - Chống spam đánh giá / bình luận (nội dung)
+- Chủ dự án hỏi «nói rõ hơn về cơ chế chặn spam câu hỏi, đánh giá, nếu chưa có hãy thêm». Trước đó đã có: chatbot Sóng (`ChatGuardService`:
+  giới hạn tin / phút / giờ do admin chỉnh, chặn gửi lại y hệt trong 30 giây, câu vô nghĩa không gọi AI), bình luận đánh giá 10 / giờ,
+  tin nhắn theo đơn 10 / giờ, form liên hệ (bắt đăng nhập, ô ẩn chống bot `website`, 3 tin / giờ / email). **Thiếu**: lọc nội dung đánh giá.
+- **`SpamTextFilter`** (dùng chung): `LINK` (http / www / tên miền .com .vn ..., email, SĐT VN bắt đầu 0 / +84 - không bắt số tiền),
+  `GIBBERISH` (đa số là số / ký hiệu, 1 chữ lặp ≥ 6 lần, cụm 2-3 chữ lặp ≥ 5 lần, < 4 chữ cái khác nhau, từ dài không nguyên âm kiểu «asdfghjk»),
+  `REPEATED` (≥ 5 từ mà 1 từ chiếm quá nửa). `meaningful()` = qua bộ lọc + ≥ 4 từ khác nhau (chữ Hán / Nhật / Hàn xét số chữ khác nhau).
+- Áp vào: tạo đánh giá (`ReviewService.rejectSpam`, báo lỗi song ngữ `err.spam*`, không lưu, không cộng điểm); **điểm thưởng «viết nhận xét»**
+  cần ≥ 20 ký tự VÀ `meaningful` (gõ lặp «tốt lắm tốt lắm...» chỉ được điểm chấm sao) - ước tính điểm ở form đánh giá (JS) làm giống;
+  bình luận đánh giá: thêm cách nhau ≥ 15 giây (`err.commentTooFast`), không gửi lại y hệt bình luận cũ của mình ở cùng đánh giá
+  (`err.commentDuplicate`, so sau khi bỏ dấu / hoa thường), cùng bộ lọc nội dung. Câu trả lời của quản trị không lọc.
+- Test `SpamTextFilterTest`, `DemoReviewsNotSpamTest` (mọi câu đánh giá mẫu 7 ngôn ngữ phải qua bộ lọc), `ReviewSocialIT.comment_antiSpam`,
+  `ReviewRewardIT.spamReview_rejected_orOnlyStarPoints`.
 
 ### 04/12/2026 (sáng) - So sánh lãi lỗ theo năm, Excel chi tiết thu / chi, tạm tắt xác thực email
 - **Tạm tắt xác thực email khi đăng ký** (chủ dự án: «tạm thời tắt check email đi»): `app.security.email-verification=${EMAIL_VERIFICATION:false}` -

@@ -32,6 +32,8 @@ public class ReviewSocialService {
     public static final int COMMENT_MAX = 500;
     // Chong spam: toi da 10 binh luan / nguoi / gio
     static final int COMMENTS_PER_HOUR = 10;
+    // Chong spam: 2 binh luan lien nhau cua 1 nguoi cach it nhat 15 giay
+    static final int COMMENT_GAP_SECONDS = 15;
     private static final Set<String> CHANNELS = Set.of("link", "facebook", "zalo", "native");
 
     // Tuong tac cua 1 danh gia voi nguoi dang xem
@@ -89,6 +91,16 @@ public class ReviewSocialService {
         if (commentRepository.countByUserIdAndCreatedAtAfter(user.getId(), LocalDateTime.now().minusHours(1)) >= COMMENTS_PER_HOUR) {
             throw BusinessException.of("err.commentTooMany");
         }
+        if (commentRepository.countByUserIdAndCreatedAtAfter(user.getId(), LocalDateTime.now().minusSeconds(COMMENT_GAP_SECONDS)) > 0) {
+            throw BusinessException.of("err.commentTooFast", COMMENT_GAP_SECONDS);
+        }
+        // Gui lai y het 1 binh luan da co o danh gia nay
+        String norm = ChatRoomQuery.normalize(text);
+        if (!norm.isEmpty() && commentRepository.findByReviewIdAndUserId(reviewId, user.getId()).stream()
+                .anyMatch(c -> ChatRoomQuery.normalize(c.getContent()).equals(norm))) {
+            throw BusinessException.of("err.commentDuplicate");
+        }
+        ReviewService.rejectSpam(text);
         return commentRepository.save(ReviewComment.builder().review(r).user(user).content(text)
                 .createdAt(LocalDateTime.now()).build());
     }

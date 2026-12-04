@@ -19,6 +19,8 @@ public interface ReviewCommentRepository extends JpaRepository<ReviewComment, Lo
     @Query("select c.review.id, count(c) from ReviewComment c where c.review.id in :ids and (c.hidden is null or c.hidden = false) group by c.review.id")
     List<Object[]> countVisibleByReviewIds(@Param("ids") Collection<Long> ids);
 
+    List<ReviewComment> findByReviewIdAndUserId(Long reviewId, Long userId);
+
     long countByUserIdAndCreatedAtAfter(Long userId, LocalDateTime after);
 
     List<ReviewComment> findByCreatedAtGreaterThanEqual(LocalDateTime from);

@@ -637,7 +637,11 @@
             var len = Array.from((text.value || '').trim()).length;
             var photos = preview ? preview.querySelectorAll('img').length : 0;
             var videos = preview ? preview.querySelectorAll('video').length : 0;
-            var hasText = len >= n('min');
+            // Giong may chu (SpamTextFilter.meaningful): du ky tu VA >= 4 tu khac nhau (go lap 1-2 tu khong duoc diem viet)
+            var words = (text.value || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+            var distinct = new Set(words).size;
+            var otherScript = /(?=\p{L})\P{Script=Latin}/u.test(text.value || '');
+            var hasText = len >= n('min') && (distinct >= 4 || otherScript);
             var pts = (hasText ? n('text') : n('stars')) + Math.min(photos, n('maxPhotos')) * n('photo') + (videos > 0 ? n('video') : 0);
             out.textContent = pts;
             box.querySelector('[data-rule="text"]').classList.toggle('on', hasText);

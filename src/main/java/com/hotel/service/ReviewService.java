@@ -97,6 +97,7 @@ public class ReviewService {
         if (text != null && text.length() > MAX_COMMENT_LENGTH) {
             throw BusinessException.of("err.reviewTooLong", MAX_COMMENT_LENGTH);
         }
+        rejectSpam(text);
         Review review = Review.builder()
                 .booking(booking)
                 .customer(booking.getCustomer())
@@ -126,6 +127,16 @@ public class ReviewService {
             autoReplyService.autoReply(created);
         }
         return created;
+    }
+
+    // Chong spam noi dung: chan link / SDT / email quang cao, go bay, lap 1 tu cho du ky tu (SpamTextFilter)
+    static void rejectSpam(String text) {
+        switch (SpamTextFilter.check(text)) {
+            case LINK -> throw BusinessException.of("err.spamLink");
+            case GIBBERISH -> throw BusinessException.of("err.spamGibberish");
+            case REPEATED -> throw BusinessException.of("err.spamRepeated");
+            default -> { }
+        }
     }
 
     private ReviewAutoReplyService autoReplyService;
