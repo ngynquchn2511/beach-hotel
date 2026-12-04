@@ -56,6 +56,8 @@ public class AdminHousekeepingController {
         model.addAttribute("aiAgreement", photoService.agreement());
         model.addAttribute("checklist", RoomPhotoCheckService.CHECKLIST);
         model.addAttribute("maxPhotos", RoomPhotoCheckService.MAX_PHOTOS);
+        model.addAttribute("aiAutoPass", housekeepingService.aiAutoPass());
+        model.addAttribute("aiMinScore", housekeepingService.aiMinScore());
         return "admin/housekeeping/index";
     }
 
@@ -132,10 +134,26 @@ public class AdminHousekeepingController {
             }
             boolean ready = housekeepingService.finish(roomId, staff(user));
             String msg = ready ? "Phòng đã sạch, sẵn sàng đón khách" : "Đã báo dọn xong - chờ lễ tân kiểm phòng";
-            if (check != null && check.getVerdict() == RoomPhotoCheck.Verdict.PASS) {
+            int minScore = housekeepingService.aiMinScore();
+            // AI cham dat + du dieu kien -> tu duyet: phong sach ngay, san sang don khach moi (khong cho le tan kiem)
+            if (!ready && check != null && !force && housekeepingService.aiAutoPass()
+                    && RoomPhotoCheckService.autoPassEligible(check, minScore)) {
+                housekeepingService.pass(roomId, RoomPhotoCheckService.AUTO_INSPECTOR);
+                photoService.markAutoPassed(check);
+                ready = true;
+                msg = "AI chấm đạt " + check.getScore() + "/100 - phòng " + check.getRoom().getRoomNumber()
+                        + " đã sạch, sẵn sàng đón khách mới";
+            } else if (check != null && check.getVerdict() == RoomPhotoCheck.Verdict.PASS) {
                 msg += " · AI chấm ảnh: đạt" + (check.getScore() != null ? " (" + check.getScore() + "/100)" : "");
+                String why = !ready && housekeepingService.aiAutoPass() ? RoomPhotoCheckService.autoPassBlocker(check, minScore) : null;
+                if (why != null) {
+                    msg += ", chưa tự duyệt vì " + why;
+                }
             } else if (check != null && check.getVerdict() == RoomPhotoCheck.Verdict.UNSURE) {
                 msg += " · AI chưa kết luận được từ ảnh, lễ tân sẽ xem ảnh";
+            }
+            if (ready) {
+                photoService.linkLatestLog(roomId);
             }
             redirectAttributes.addFlashAttribute("successMessage", msg);
         } catch (BusinessException ex) {
@@ -150,6 +168,7 @@ public class AdminHousekeepingController {
         return run(() -> {
             housekeepingService.pass(roomId, staffName(user));
             photoService.recordDecision(roomId, RoomPhotoCheck.Decision.PASSED, staffName(user));
+            photoService.linkLatestLog(roomId);
         }, "Kiểm đạt - phòng đã sạch", redirectAttributes, false);
     }
 
@@ -159,6 +178,7 @@ public class AdminHousekeepingController {
         return run(() -> {
             housekeepingService.fail(roomId, note, staffName(user));
             photoService.recordDecision(roomId, RoomPhotoCheck.Decision.FAILED, staffName(user));
+            photoService.linkLatestLog(roomId);
         }, "Đã trả phòng cho buồng phòng làm lại", redirectAttributes, false);
     }
 
@@ -197,6 +217,66 @@ public class AdminHousekeepingController {
         model.addAttribute("to", t);
         model.addAttribute("stats", housekeepingService.stats(f, t));
         return "admin/housekeeping/stats";
+    }
+
+    // Tu duyet khi AI cham dat (le tan, quan ly)
+    @PostMapping("/ai-settings")
+    public String aiSettings(@RequestParam(defaultValue = "false") boolean autoPass, @RequestParam(required = false) Integer minScore,
+                             RedirectAttributes redirectAttributes) {
+        return run(() -> housekeepingService.setAiAutoPass(autoPass, minScore), autoPass
+                ? "Đã bật tự duyệt: AI chấm đạt từ " + minScore + " điểm thì phòng sạch ngay"
+                : "Đã tắt tự duyệt: phòng AI chấm đạt vẫn chờ lễ tân kiểm", redirectAttributes, false);
+    }
+
+    // Lich su don phong: buong phong chi xem luot cua minh; le tan / quan ly xem tat ca, loc theo nguoi / phong / ky
+    @GetMapping("/history")
+    public String history(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                          @RequestParam(required = false) Long staffId, @RequestParam(required = false) String room,
+                          @RequestParam(defaultValue = "1") int page,
+                          @AuthenticationPrincipal CustomUserDetails user, Model model) {
+        boolean housekeeper = user != null && user.getUser().getRole() == UserRole.HOUSEKEEPER;
+        com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, LocalDate.now());
+        Long cleanerId = housekeeper ? user.getUser().getId() : staffId;
+        List<com.hotel.entity.HousekeepingLog> logs = housekeepingService.history(period.from(), period.to(), cleanerId, room);
+        com.hotel.util.Pager<com.hotel.entity.HousekeepingLog> pager = com.hotel.util.Pager.of(logs, page, 20);
+        model.addAttribute("period", period);
+        model.addAttribute("pager", pager);
+        model.addAttribute("checks", photoService.byLogIds(pager.items().stream().map(com.hotel.entity.HousekeepingLog::getId).toList()));
+        model.addAttribute("summary", HistorySummary.of(logs, photoService.byLogIds(logs.stream().map(com.hotel.entity.HousekeepingLog::getId).toList())));
+        model.addAttribute("isHousekeeper", housekeeper);
+        model.addAttribute("housekeepers", housekeepingService.housekeepers());
+        model.addAttribute("staffId", cleanerId);
+        model.addAttribute("room", room);
+        // Duong dan cho bo chon ky giu nguyen bo loc nguoi / phong
+        org.springframework.web.util.UriComponentsBuilder path = org.springframework.web.util.UriComponentsBuilder.fromPath("/admin/housekeeping/history");
+        if (!housekeeper && staffId != null) {
+            path.queryParam("staffId", staffId);
+        }
+        if (room != null && !room.isBlank()) {
+            path.queryParam("room", room.trim());
+        }
+        model.addAttribute("historyPath", path.build().toUriString());
+        return "admin/housekeeping/history";
+    }
+
+    // So lieu dau trang lich su
+    public record HistorySummary(int rooms, Long avgMinutes, int passed, int failed, int autoPassed, Integer avgScore) {
+        static HistorySummary of(List<com.hotel.entity.HousekeepingLog> logs, java.util.Map<Long, RoomPhotoCheck> checks) {
+            var mins = logs.stream().map(com.hotel.entity.HousekeepingLog::getMinutes).filter(java.util.Objects::nonNull)
+                    .mapToLong(Long::longValue).average();
+            var scores = checks.values().stream().map(RoomPhotoCheck::getScore).filter(java.util.Objects::nonNull)
+                    .mapToInt(Integer::intValue).average();
+            int failed = (int) logs.stream().filter(l -> l.getResult() == com.hotel.entity.HousekeepingLog.Result.FAILED).count();
+            int auto = (int) checks.values().stream().filter(RoomPhotoCheck::isAutoPassed).count();
+            return new HistorySummary(logs.size() - failed, mins.isPresent() ? Math.round(mins.getAsDouble()) : null,
+                    logs.size() - failed, failed, auto, scores.isPresent() ? (int) Math.round(scores.getAsDouble()) : null);
+        }
+
+        // Ty le dat ngay lan kiem (luot chua dat / tong luot)
+        public int passRate() {
+            int total = passed + failed;
+            return total == 0 ? 0 : (int) Math.round(passed * 100.0 / total);
+        }
     }
 
     @PostMapping("/settings")

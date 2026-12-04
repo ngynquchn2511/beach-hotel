@@ -411,6 +411,36 @@ public class HousekeepingService {
         return pricingService != null && pricingService.getSettings().isInspectionRequired();
     }
 
+    public boolean aiAutoPass() {
+        return pricingService != null && pricingService.getSettings().isAiAutoPass();
+    }
+
+    public int aiMinScore() {
+        return pricingService == null ? 85 : pricingService.getSettings().getAiMinScore();
+    }
+
+    // Tu duyet khi AI cham dat + diem toi thieu (70 - 100)
+    @Transactional
+    public void setAiAutoPass(boolean on, Integer minScore) {
+        if (minScore == null || minScore < 70 || minScore > 100) {
+            throw new BusinessException("Điểm tối thiểu để tự duyệt từ 70 đến 100");
+        }
+        PricingSettings s = pricingService.getSettings();
+        s.setHousekeepingAiAutoPass(on ? null : false);
+        s.setHousekeepingAiMinScore(minScore);
+        settingsRepository.save(s);
+    }
+
+    // Lich su luot don (moi nhat truoc). cleanerId != null: chi luot cua nguoi do
+    @Transactional(readOnly = true)
+    public List<com.hotel.entity.HousekeepingLog> history(LocalDate from, LocalDate to, Long cleanerId, String roomNumber) {
+        if (logRepository == null) {
+            return List.of();
+        }
+        String room = roomNumber == null || roomNumber.isBlank() ? null : roomNumber.trim();
+        return logRepository.history(from.atStartOfDay(), to.plusDays(1).atStartOfDay(), cleanerId, room);
+    }
+
     @Transactional
     public void setInspectionRequired(boolean required) {
         PricingSettings s = pricingService.getSettings();

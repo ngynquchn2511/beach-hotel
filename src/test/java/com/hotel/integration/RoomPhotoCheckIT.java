@@ -43,6 +43,7 @@ class RoomPhotoCheckIT extends ItFixtures {
     @Autowired private RoomPhotoCheckService photoService;
     @Autowired private RoomPhotoCheckRepository checkRepository;
     @Autowired private HousekeepingService housekeepingService;
+    @Autowired private com.hotel.repository.HousekeepingLogRepository logRepository;
     @Value("${app.upload.base-dir}") private String uploadDir;
 
     // AI gia: tra ket qua dat san, ghi lai noi dung + so anh nhan duoc
@@ -298,5 +299,89 @@ class RoomPhotoCheckIT extends ItFixtures {
         // Anh buong phong khong cong khai nhu anh phong / danh gia
         mockMvc.perform(get("/uploads/housekeeping/khong-co.jpg"))
                 .andExpect(status().is3xxRedirection());
+    }
+
+    static AiRoomInspection fullPass(int score) {
+        return new AiRoomInspection("PASS", score, "Giường phẳng, phòng tắm sạch khô, đủ khăn.",
+                List.of(new AiRoomInspection.Item("Giường: ga phẳng, gối chăn ngay ngắn", "OK", ""),
+                        new AiRoomInspection.Item("Phòng tắm: bồn rửa, bồn cầu, vòi sen sạch, khô", "OK", ""),
+                        new AiRoomInspection.Item("Thùng rác: đã đổ, có túi mới", "NOT_VISIBLE", "")),
+                List.of(), "OK", false);
+    }
+
+    @Test
+    void aiPassWithBedAndBathroom_autoPasses_roomReadyForNextGuest_andShowsInHistory() throws Exception {
+        fake.next = fullPass(94);
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("giuong.jpg")).file(photo("wc.jpg"))
+                        .with(csrf()).with(as(housekeeper)))
+                .andExpect(flash().attribute("successMessage", containsString("sẵn sàng đón khách mới")));
+        Room r = reload();
+        assertThat(r.getStatus()).isEqualTo(RoomStatus.AVAILABLE);
+        assertThat(r.getLastCleanedBy()).isEqualTo(housekeeper.getFullName());
+        RoomPhotoCheck c = checkRepository.findTopByRoomIdOrderByCreatedAtDesc(room.getId()).orElseThrow();
+        assertThat(c.isAutoPassed()).isTrue();
+        assertThat(c.getDecidedBy()).isEqualTo(RoomPhotoCheckService.AUTO_INSPECTOR);
+        assertThat(c.getHousekeepingLogId()).isNotNull();
+        HousekeepingLog log = logRepository.findById(c.getHousekeepingLogId()).orElseThrow();
+        assertThat(log.getResult()).isEqualTo(HousekeepingLog.Result.PASSED);
+        assertThat(log.getInspectedBy()).isEqualTo(RoomPhotoCheckService.AUTO_INSPECTOR);
+        // Tu duyet khong tinh vao dong thuan AI - nguoi kiem
+        assertThat(photoService.agreement().decided()).isZero();
+
+        // Buong phong xem lich su cua minh: co phong vua don, nhan AI tu duyet, anh + diem
+        mockMvc.perform(get("/admin/housekeeping/history").with(as(housekeeper)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Phòng tôi đã dọn")))
+                .andExpect(content().string(containsString("AI tự duyệt")))
+                .andExpect(content().string(containsString(c.photoList().get(0))))
+                .andExpect(content().string(containsString(">94<")));
+    }
+
+    @Test
+    void autoPass_respectsThreshold_andSwitch() throws Exception {
+        fake.next = fullPass(80);
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("a.jpg")).with(csrf()).with(as(housekeeper)))
+                .andExpect(flash().attribute("successMessage", containsString("chưa tự duyệt vì điểm AI 80 dưới mức tự duyệt 85")));
+        assertThat(reload().isAwaitingInspection()).isTrue();
+
+        // Le tan ha nguong xuong 75 -> lan sau tu duyet; buong phong khong doi duoc cai dat
+        mockMvc.perform(post("/admin/housekeeping/ai-settings").param("autoPass", "true").param("minScore", "75")
+                .with(csrf()).with(as(housekeeper))).andExpect(status().isForbidden());
+        mockMvc.perform(post("/admin/housekeeping/ai-settings").param("autoPass", "true").param("minScore", "75")
+                .with(csrf()).with(as(staff)));
+        assertThat(housekeepingService.aiMinScore()).isEqualTo(75);
+
+        // Tat tu duyet -> du AI dat van cho kiem
+        mockMvc.perform(post("/admin/housekeeping/ai-settings").param("minScore", "75").with(csrf()).with(as(staff)));
+        assertThat(housekeepingService.aiAutoPass()).isFalse();
+        housekeepingService.pass(room.getId(), "x");
+        room.setStatus(RoomStatus.NOT_READY);
+        room.setDirtySince(LocalDateTime.now());
+        roomRepository.save(room);
+        housekeepingService.start(room.getId(), housekeeper);
+        fake.next = fullPass(99);
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("b.jpg")).with(csrf()).with(as(housekeeper)));
+        assertThat(reload().isAwaitingInspection()).isTrue();
+    }
+
+    @Test
+    void history_housekeeperSeesOnlyOwn_staffCanFilter() throws Exception {
+        User other = persistUser(UserRole.HOUSEKEEPER, null);
+        Room room2 = persistRoom(persistRoomType("Hang Lich Su", 700_000, 2), 700_000, RoomStatus.NOT_READY);
+        housekeepingService.start(room2.getId(), other);
+        housekeepingService.finish(room2.getId(), other);
+        housekeepingService.fail(room2.getId(), "Bồn cầu còn bẩn", staff.getFullName());
+
+        mockMvc.perform(get("/admin/housekeeping/history").with(as(housekeeper)))
+                .andExpect(content().string(not(containsString("Bồn cầu còn bẩn"))));
+        // Tham so staffId cua nguoi khac bi bo qua voi buong phong
+        mockMvc.perform(get("/admin/housekeeping/history").param("staffId", other.getId().toString()).with(as(housekeeper)))
+                .andExpect(content().string(not(containsString("Bồn cầu còn bẩn"))));
+        mockMvc.perform(get("/admin/housekeeping/history").param("staffId", other.getId().toString()).with(as(staff)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Bồn cầu còn bẩn")))
+                .andExpect(content().string(containsString("Kiểm chưa đạt")));
+        mockMvc.perform(get("/admin/housekeeping/history").param("room", room2.getRoomNumber()).with(as(other)))
+                .andExpect(content().string(containsString("Bồn cầu còn bẩn")));
     }
 }

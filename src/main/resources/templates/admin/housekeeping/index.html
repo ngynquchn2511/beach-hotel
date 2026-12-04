@@ -151,6 +151,8 @@
                         <a th:href="@{/admin/housekeeping(mine=true)}" class="btn btn-sm" th:classappend="${mine} ? 'btn-primary' : 'btn-outline-primary'">Việc của tôi</a>
                         <a th:href="@{/admin/housekeeping}" class="btn btn-sm" th:classappend="${!mine} ? 'btn-primary' : 'btn-outline-primary'">Tất cả</a>
                     </th:block>
+                    <a th:href="@{/admin/housekeeping/history}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-clock-history me-1"></i><span th:text="${isHousekeeper} ? 'Phòng tôi đã dọn' : 'Lịch sử dọn'"></span></a>
                     <a sec:authorize="hasAnyRole('ADMIN','STAFF')" th:href="@{/admin/housekeeping/stats}" class="btn btn-sm btn-outline-primary">
                         <i class="bi bi-bar-chart me-1"></i>Thống kê</a>
                     <form sec:authorize="hasAnyRole('ADMIN','STAFF')" method="post" th:action="@{/admin/housekeeping/settings}" class="m-0">
@@ -171,10 +173,26 @@
                 <span th:if="${aiPhotoActive}">Dọn xong bấm <b>«Đã dọn xong»</b> → chụp 1-4 ảnh → AI chấm theo
                     <b th:text="${#lists.size(checklist)} + ' hạng mục'"></b> trong vài giây, thấy lỗi báo ngay để sửa trước khi lễ tân kiểm.</span>
                 <span th:unless="${aiPhotoActive}">Đang tắt (chưa có ANTHROPIC_API_KEY) - ảnh vẫn được lưu để lễ tân xem.</span>
+                <span th:if="${aiPhotoActive and inspectionRequired and aiAutoPass}" class="badge rounded-pill text-bg-success"
+                      th:title="'AI chấm đạt từ ' + ${aiMinScore} + ' điểm, thấy rõ giường và phòng tắm thì phòng sạch ngay, sẵn sàng đón khách'">
+                    <i class="bi bi-lightning-charge-fill"></i> <span th:text="'Tự duyệt từ ' + ${aiMinScore} + ' điểm'"></span></span>
                 <span sec:authorize="hasAnyRole('ADMIN','STAFF')" th:if="${aiAgreement.decided() > 0}" class="ms-auto small text-muted"
                       th:title="'30 ngày: AI và người kiểm cùng kết luận ' + ${aiAgreement.agreed()} + '/' + ${aiAgreement.decided()} + ' lượt'">
                     <i class="bi bi-patch-check"></i> Đồng thuận với người kiểm <b th:text="${aiAgreement.percent()} + '%'"></b>
                     <span th:text="'(' + ${aiAgreement.decided()} + ' lượt)'"></span></span>
+                <!-- Cai dat tu duyet (le tan / quan ly) -->
+                <form sec:authorize="hasAnyRole('ADMIN','STAFF')" th:if="${inspectionRequired}" method="post"
+                      th:action="@{/admin/housekeeping/ai-settings}" class="d-flex align-items-center gap-2 m-0"
+                      th:classappend="${aiAgreement.decided() > 0} ? '' : 'ms-auto'">
+                    <div class="form-check form-switch m-0" title="AI chấm đạt thì phòng sạch ngay, không chờ lễ tân kiểm">
+                        <input class="form-check-input" type="checkbox" role="switch" id="aiAuto" name="autoPass" value="true"
+                               th:checked="${aiAutoPass}" onchange="this.form.submit()">
+                        <label class="form-check-label small" for="aiAuto">Tự duyệt khi AI đạt từ</label>
+                    </div>
+                    <select name="minScore" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()" aria-label="Điểm tối thiểu">
+                        <option th:each="v : ${ {75, 80, 85, 90, 95} }" th:value="${v}" th:text="${v} + ' điểm'" th:selected="${v == aiMinScore}"></option>
+                    </select>
+                </form>
             </div>
 
             <!-- O tong (bam de loc) -->

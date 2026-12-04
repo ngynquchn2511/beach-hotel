@@ -72,6 +72,14 @@ public class RoomPhotoCheck {
     @Column(name = "decided_by", length = 100)
     private String decidedBy;
 
+    // Luot don (housekeeping_logs) ma bo anh nay thuoc ve - de xem lich su don kem anh
+    @Column(name = "housekeeping_log_id")
+    private Long housekeepingLogId;
+
+    // AI cham dat -> phong tu sach, khong qua nguoi kiem
+    @Column(name = "auto_passed")
+    private Boolean autoPassed;
+
     @Column(name = "input_tokens")
     private Long inputTokens;
 
@@ -105,6 +113,10 @@ public class RoomPhotoCheck {
 
     public boolean hasIssues() {
         return verdict == Verdict.ISSUES || verdict == Verdict.PRIVACY;
+    }
+
+    public boolean isAutoPassed() {
+        return Boolean.TRUE.equals(autoPassed);
     }
 
     public boolean isSentAnyway() {

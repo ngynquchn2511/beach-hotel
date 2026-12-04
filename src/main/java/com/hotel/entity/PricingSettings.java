@@ -91,6 +91,23 @@ public class PricingSettings {
         return Boolean.TRUE.equals(housekeepingInspection);
     }
 
+    // Kiem phong bang anh: AI cham dat (du diem, thay ro giuong + phong tam) thi phong tu sach, khong cho le tan kiem.
+    // null = bat (mac dinh), false = tat
+    @Column(name = "housekeeping_ai_auto_pass")
+    private Boolean housekeepingAiAutoPass;
+
+    // Diem AI toi thieu de tu duyet (null = 85)
+    @Column(name = "housekeeping_ai_min_score")
+    private Integer housekeepingAiMinScore;
+
+    public boolean isAiAutoPass() {
+        return !Boolean.FALSE.equals(housekeepingAiAutoPass);
+    }
+
+    public int getAiMinScore() {
+        return housekeepingAiMinScore == null ? 85 : housekeepingAiMinScore;
+    }
+
     // Gia khong hoan tien: % giam tien phong (null / 0 = khong ban)
     @Column(name = "non_refundable_percent")
     private Integer nonRefundablePercent;

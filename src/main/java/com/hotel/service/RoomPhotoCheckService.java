@@ -109,6 +109,13 @@ public class RoomPhotoCheckService {
         this.timeoutMs = timeoutMs;
     }
 
+    private com.hotel.repository.HousekeepingLogRepository logRepository;
+
+    @Autowired
+    void setLogRepository(com.hotel.repository.HousekeepingLogRepository logRepository) {
+        this.logRepository = logRepository;
+    }
+
     @Autowired(required = false)
     void setGateway(AiGateway gateway) {
         this.gateway = gateway;
@@ -282,9 +289,13 @@ public class RoomPhotoCheckService {
     }
 
     // Dong thuan AI - nguoi kiem 30 ngay: AI dat & nguoi kiem dat, hoac AI co loi & nguoi kiem chua dat
+    // (bo cac luot AI tu duyet - khong co nguoi kiem de so)
     public Agreement agreement() {
         long decided = 0, agreed = 0;
         for (RoomPhotoCheck c : repository.findByCreatedAtGreaterThanEqualAndDecisionIsNotNull(LocalDateTime.now().minusDays(30))) {
+            if (c.isAutoPassed()) {
+                continue;
+            }
             if (c.getVerdict() == RoomPhotoCheck.Verdict.PASS || c.getVerdict() == RoomPhotoCheck.Verdict.ISSUES) {
                 decided++;
                 boolean aiPass = c.getVerdict() == RoomPhotoCheck.Verdict.PASS;
@@ -294,6 +305,72 @@ public class RoomPhotoCheckService {
             }
         }
         return new Agreement(decided, agreed);
+    }
+
+    // ===== Tu duyet khi AI cham dat =====
+
+    public static final String AUTO_INSPECTOR = "AI (tự duyệt)";
+
+    // Du dieu kien tu duyet: AI noi DAT, diem >= nguong, anh ro, nhan vien khong "van bao xong", va AI THAY RO giuong
+    // + phong tam deu dat (hang muc OK, khong phai "khong thay") - chup thieu goc thi van cho nguoi kiem
+    public static boolean autoPassEligible(RoomPhotoCheck c, int minScore) {
+        if (c == null || c.getVerdict() != RoomPhotoCheck.Verdict.PASS || c.isSentAnyway()
+                || c.getScore() == null || c.getScore() < minScore
+                || (c.getPhotoQuality() != null && !"OK".equals(c.getPhotoQuality()))) {
+            return false;
+        }
+        return areaOk(c, "Giường") && areaOk(c, "Phòng tắm");
+    }
+
+    private static boolean areaOk(RoomPhotoCheck c, String prefix) {
+        return c.itemList().stream().anyMatch(i -> "OK".equals(i[0]) && i[1].startsWith(prefix));
+    }
+
+    // Ly do khong tu duyet (hien cho nhan vien hieu vi sao van phai cho kiem)
+    public static String autoPassBlocker(RoomPhotoCheck c, int minScore) {
+        if (c == null || c.getVerdict() != RoomPhotoCheck.Verdict.PASS) {
+            return null;
+        }
+        if (c.getScore() == null || c.getScore() < minScore) {
+            return "điểm AI " + (c.getScore() == null ? "?" : c.getScore()) + " dưới mức tự duyệt " + minScore;
+        }
+        if (c.getPhotoQuality() != null && !"OK".equals(c.getPhotoQuality())) {
+            return "ảnh chưa đủ rõ / thiếu góc";
+        }
+        if (!areaOk(c, "Giường") || !areaOk(c, "Phòng tắm")) {
+            return "ảnh chưa thấy rõ cả giường và phòng tắm";
+        }
+        return null;
+    }
+
+    public void markAutoPassed(RoomPhotoCheck c) {
+        c.setAutoPassed(true);
+        c.setDecision(RoomPhotoCheck.Decision.PASSED);
+        c.setDecidedBy(AUTO_INSPECTOR);
+        repository.save(c);
+    }
+
+    // Gan bo anh moi nhat chua gan cua phong vao luot don vua ghi (sau khi bao xong / kiem dat / chua dat)
+    public void linkLatestLog(Long roomId) {
+        Long logId = logRepository == null ? null
+                : logRepository.findTopByRoomIdOrderByIdDesc(roomId).map(com.hotel.entity.HousekeepingLog::getId).orElse(null);
+        if (logId == null) {
+            return;
+        }
+        repository.findByRoomIdAndHousekeepingLogIdIsNullAndCreatedAtGreaterThanEqualOrderByCreatedAtDesc(roomId,
+                LocalDateTime.now().minusDays(2)).stream().findFirst().ifPresent(c -> {
+            c.setHousekeepingLogId(logId);
+            repository.save(c);
+        });
+    }
+
+    // Bo anh theo luot don - cho trang lich su
+    public Map<Long, RoomPhotoCheck> byLogIds(Collection<Long> logIds) {
+        if (logIds.isEmpty()) {
+            return Map.of();
+        }
+        return repository.findByHousekeepingLogIdIn(logIds).stream()
+                .collect(Collectors.toMap(RoomPhotoCheck::getHousekeepingLogId, c -> c, (a, b) -> a.getCreatedAt().isAfter(b.getCreatedAt()) ? a : b));
     }
 
     // Goi y ly do "chua dat" cho nguoi kiem tu ket qua AI

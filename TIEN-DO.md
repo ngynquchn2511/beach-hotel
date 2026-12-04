@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 04/12/2026 (Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 04/12/2026 (AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -36,6 +36,25 @@
    - Thử AI với khóa thật: đóng gói jar, chạy cổng 8084, dùng curl đăng nhập `quanly.vanthanh@example.com` / `Songxanh@2026` (lấy `_csrf` từ trang `/admin`), POST `/admin/accounting/insights/analyze?month=...` hoặc `/ask/stream`; lệnh mạng phải tắt sandbox.
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
+
+### 04/12/2026 (khuya) - AI tự duyệt phòng + Lịch sử dọn phòng + bộ 41 ảnh test
+- Chủ dự án: «khi hoàn thành đã qua AI thì phòng được tính là pass và tự động sẵn sàng cho khách mới... buồng phòng dọn xong có thể
+  xem lịch sử phòng đã dọn... tôi cần tầm 30 ảnh về các loại khác nhau».
+- **Tự duyệt**: buồng phòng báo xong kèm ảnh, AI chấm PASS + điểm ≥ ngưỡng (mặc định 85) + ảnh rõ + AI **thấy rõ cả giường và phòng tắm
+  đều OK** + không «vẫn báo xong» → `HousekeepingService.pass(roomId, "AI (tự duyệt)")`: phòng sạch ngay, sẵn sàng đón khách.
+  Thiếu điều kiện → vẫn chờ lễ tân kiểm, thông báo nêu lý do («chưa tự duyệt vì điểm AI 80 dưới mức 85» / «chưa thấy rõ cả giường
+  và phòng tắm»). Công tắc + ngưỡng (75-95) trên banner AI của bảng Dọn phòng (ADMIN / STAFF, POST `/admin/housekeeping/ai-settings`),
+  lưu `pricing_settings.housekeeping_ai_auto_pass` (null = bật) / `housekeeping_ai_min_score`. Lượt tự duyệt không tính vào % đồng thuận.
+- `room_photo_checks.housekeeping_log_id` gắn bộ ảnh vào lượt dọn (`linkLatestLog` sau khi sạch / kiểm đạt / chưa đạt), `auto_passed`.
+- **Lịch sử dọn phòng** `/admin/housekeeping/history` (nút trên bảng Dọn phòng): buồng phòng chỉ thấy lượt của mình («Phòng tôi đã dọn»,
+  bỏ qua `staffId` người khác); lễ tân / quản lý lọc theo nhân viên, số phòng, kỳ ngày / tháng / năm. Ô số liệu: lượt đạt, phút / phòng TB,
+  % đạt ngay, điểm AI TB + số phòng AI tự duyệt. Mỗi lượt: phòng, giờ, nhãn (Kiểm đạt / AI tự duyệt / Chưa đạt / Không qua kiểm),
+  thời gian dọn, người kiểm, ghi chú, nhận xét AI, 3 ảnh (phóng to), điểm AI tô màu. Nhóm theo ngày, phân trang 20.
+- DB: `sql/2026-12-04_ai-tu-duyet-lich-su-don.sql` (chạy sau `2026-12-04_kiem-phong-bang-anh.sql`).
+- Ảnh test (ngoài repo): `D:/CongNgheJava/anh-test-kiem-phong-30\` + `.zip` - 41 ảnh chia 4 thư mục theo kết quả mong đợi (đạt / có lỗi /
+  riêng tư / ảnh xấu), ảnh Wikimedia Commons giấy phép tự do (ghi nguồn `NGUON-ANH.txt`) + ảnh phòng có sẵn của dự án.
+- Test `RoomPhotoCheckIT` thêm 3 (tổng 11): tự duyệt → phòng AVAILABLE + log PASSED bởi AI + gắn ảnh + hiện ở lịch sử; ngưỡng / công tắc
+  (buồng phòng không đổi được); lịch sử chỉ của mình, lễ tân lọc được.
 
 ### 04/12/2026 (đêm) - Kiểm phòng bằng ảnh + AI (buồng phòng)
 - Chủ dự án hỏi «tích hợp camera AI cho khách sạn». Đã phân tích: **không** làm camera giám sát / nhận diện khuôn mặt (Luật Bảo vệ
