@@ -199,6 +199,8 @@ public class SecurityConfig {
         http
                 .addFilterAfter(csrfTokenEagerLoadFilter(), CsrfFilter.class)
                 .authorizeHttpRequests(auth -> auth
+                        // Anh phong buong phong chup de AI kiem: chi nhan vien xem, dat truoc /uploads/** permitAll (khong cong khai nhu anh phong / danh gia)
+                        .requestMatchers("/uploads/housekeeping/**").hasAnyRole("ADMIN", "STAFF", "HOUSEKEEPER")
                         .requestMatchers("/", "/home", "/about", "/services", "/rooms", "/rooms/**", "/login", "/register",
                                 "/forgot-password", "/reset-password", "/verify-email", "/resend-verification", "/robots.txt", "/sitemap.xml",
                                 "/css/**", "/js/**", "/images/**", "/uploads/**", "/page-images/**").permitAll()

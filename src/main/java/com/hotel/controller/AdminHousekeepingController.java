@@ -4,7 +4,9 @@ import com.hotel.entity.User;
 import com.hotel.entity.UserRole;
 import com.hotel.exception.BusinessException;
 import com.hotel.security.CustomUserDetails;
+import com.hotel.entity.RoomPhotoCheck;
 import com.hotel.service.HousekeepingService;
+import com.hotel.service.RoomPhotoCheckService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,7 +17,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import java.time.LocalDate;
+import java.util.List;
 
 // Bang don phong (ADMIN, STAFF, HOUSEKEEPER). Giao phong / kiem phong / cai dat chi le tan, quan ly (SecurityConfig)
 @Controller
@@ -23,9 +28,11 @@ import java.time.LocalDate;
 public class AdminHousekeepingController {
 
     private final HousekeepingService housekeepingService;
+    private final RoomPhotoCheckService photoService;
 
-    public AdminHousekeepingController(HousekeepingService housekeepingService) {
+    public AdminHousekeepingController(HousekeepingService housekeepingService, RoomPhotoCheckService photoService) {
         this.housekeepingService = housekeepingService;
+        this.photoService = photoService;
     }
 
     // mine=true: nhan vien buong chi xem phong giao cho minh + phong chua giao
@@ -42,6 +49,13 @@ public class AdminHousekeepingController {
         model.addAttribute("teamById", team.stream().collect(java.util.stream.Collectors.toMap(m -> m.user().getId(), m -> m)));
         model.addAttribute("inspectionRequired", housekeepingService.inspectionRequired());
         model.addAttribute("roomChecks", housekeepingService.pendingRoomChecks(housekeeper && mine ? user.getUser().getId() : null));
+        // Kiem phong bang anh + AI: luot anh cua luot don hien tai tung phong, dong thuan AI - nguoi kiem 30 ngay
+        HousekeepingService.Board b = (HousekeepingService.Board) model.getAttribute("board");
+        model.addAttribute("photoChecks", photoService.current(b.all().stream().map(HousekeepingService.Task::room).toList()));
+        model.addAttribute("aiPhotoActive", photoService.aiActive());
+        model.addAttribute("aiAgreement", photoService.agreement());
+        model.addAttribute("checklist", RoomPhotoCheckService.CHECKLIST);
+        model.addAttribute("maxPhotos", RoomPhotoCheckService.MAX_PHOTOS);
         return "admin/housekeeping/index";
     }
 
@@ -94,29 +108,58 @@ public class AdminHousekeepingController {
         return run(() -> housekeepingService.release(roomId), "Đã trả phòng về danh sách chờ dọn", redirectAttributes, mine);
     }
 
+    // Bao don xong, co the kem 1-4 anh: AI cham anh truoc. AI thay loi -> chua chuyen, hien loi tren the phong de nhan vien
+    // sua roi chup lai; bam "Van bao xong" (force) thi chuyen tiep, nguoi kiem van thay canh bao cua AI
     @PostMapping("/{roomId}/finish")
     public String finish(@PathVariable Long roomId, @RequestParam(defaultValue = "false") boolean mine,
+                         @RequestParam(value = "photos", required = false) List<MultipartFile> photos,
+                         @RequestParam(defaultValue = "false") boolean force,
                          @AuthenticationPrincipal CustomUserDetails user, RedirectAttributes redirectAttributes) {
+        String anchor = "#phong-" + roomId;
         try {
+            RoomPhotoCheck check = null;
+            if (photos != null && photos.stream().anyMatch(f -> f != null && !f.isEmpty())) {
+                check = photoService.check(roomId, photos, staffName(user));
+                if (check.hasIssues() && !force) {
+                    redirectAttributes.addFlashAttribute("errorMessage", check.getVerdict() == RoomPhotoCheck.Verdict.PRIVACY
+                            ? check.getSummary()
+                            : "AI thấy phòng " + check.getRoom().getRoomNumber() + " còn chỗ cần làm lại - xem ngay trên thẻ phòng, sửa xong chụp lại");
+                    return back(mine) + anchor;
+                }
+            }
+            if (force) {
+                photoService.markSentAnyway(roomId);
+            }
             boolean ready = housekeepingService.finish(roomId, staff(user));
-            redirectAttributes.addFlashAttribute("successMessage", ready ? "Phòng đã sạch, sẵn sàng đón khách"
-                    : "Đã báo dọn xong - chờ lễ tân kiểm phòng");
+            String msg = ready ? "Phòng đã sạch, sẵn sàng đón khách" : "Đã báo dọn xong - chờ lễ tân kiểm phòng";
+            if (check != null && check.getVerdict() == RoomPhotoCheck.Verdict.PASS) {
+                msg += " · AI chấm ảnh: đạt" + (check.getScore() != null ? " (" + check.getScore() + "/100)" : "");
+            } else if (check != null && check.getVerdict() == RoomPhotoCheck.Verdict.UNSURE) {
+                msg += " · AI chưa kết luận được từ ảnh, lễ tân sẽ xem ảnh";
+            }
+            redirectAttributes.addFlashAttribute("successMessage", msg);
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return back(mine) + anchor;
         }
         return back(mine);
     }
 
     @PostMapping("/{roomId}/inspect/pass")
     public String pass(@PathVariable Long roomId, @AuthenticationPrincipal CustomUserDetails user, RedirectAttributes redirectAttributes) {
-        return run(() -> housekeepingService.pass(roomId, staffName(user)), "Kiểm đạt - phòng đã sạch", redirectAttributes, false);
+        return run(() -> {
+            housekeepingService.pass(roomId, staffName(user));
+            photoService.recordDecision(roomId, RoomPhotoCheck.Decision.PASSED, staffName(user));
+        }, "Kiểm đạt - phòng đã sạch", redirectAttributes, false);
     }
 
     @PostMapping("/{roomId}/inspect/fail")
     public String fail(@PathVariable Long roomId, @RequestParam(required = false) String note,
                        @AuthenticationPrincipal CustomUserDetails user, RedirectAttributes redirectAttributes) {
-        return run(() -> housekeepingService.fail(roomId, note, staffName(user)), "Đã trả phòng cho buồng phòng làm lại",
-                redirectAttributes, false);
+        return run(() -> {
+            housekeepingService.fail(roomId, note, staffName(user));
+            photoService.recordDecision(roomId, RoomPhotoCheck.Decision.FAILED, staffName(user));
+        }, "Đã trả phòng cho buồng phòng làm lại", redirectAttributes, false);
     }
 
     // Kiem phong truoc khi tra: nhan vien buong phong bao co / khong co do mat, hu hong

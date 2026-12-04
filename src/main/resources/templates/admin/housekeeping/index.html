@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Dọn phòng</title>
-    <meta http-equiv="refresh" content="120">
+    <noscript><meta http-equiv="refresh" content="120"></noscript>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -50,6 +50,78 @@
         .tm-av i.late { color: #f08c00; }
         .tm-load { font-size: .75rem; }
         .min-w-0 { min-width: 0; }
+        /* Kiem phong bang anh + AI */
+        .ai-pc { margin-top: 8px; border: 1.5px solid #e3e8ef; border-radius: 12px; padding: 10px 12px; background: #fbfcfe; }
+        .ai-pc.v-pass { border-color: #b2e5c3; background: #f3fbf5; }
+        .ai-pc.v-issues { border-color: #f5b5b5; background: #fff6f6; }
+        .ai-pc.v-unsure { border-color: #f3d58d; background: #fffaf0; }
+        .ai-pc.v-privacy { border-color: #cdb8f2; background: #f8f4ff; }
+        .ai-pc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .8rem; }
+        .ai-chip { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #4b2a8c;
+                   background: linear-gradient(90deg, #efe7ff, #e3f1ff); border-radius: 999px; padding: 2px 9px; }
+        .ai-verdict { font-weight: 800; border-radius: 6px; padding: 1px 8px; color: #fff; }
+        .v-pass .ai-verdict { background: #2f9e44; }
+        .v-issues .ai-verdict { background: #e03131; }
+        .v-unsure .ai-verdict { background: #f08c00; }
+        .v-privacy .ai-verdict { background: #7048e8; }
+        .v-not_run .ai-verdict { background: #868e96; }
+        .ai-score { font-weight: 800; font-variant-numeric: tabular-nums; }
+        .ai-score-bar { flex: 0 0 64px; height: 6px; border-radius: 6px; background: #e9ecef; overflow: hidden; }
+        .ai-score-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f08c00, #2f9e44); }
+        .ai-pc-sum { font-size: .84rem; margin-top: 4px; }
+        .ai-thumbs { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+        .ai-thumb { position: relative; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 8px; overflow: hidden;
+                    box-shadow: 0 1px 3px rgba(0,0,0,.18); cursor: zoom-in; background: #dee2e6; }
+        .ai-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+        .ai-thumb:hover img { transform: scale(1.06); }
+        .ai-thumb span { position: absolute; left: 4px; top: 3px; font-size: .62rem; font-weight: 800; color: #fff;
+                         background: rgba(0,0,0,.55); border-radius: 4px; padding: 0 4px; }
+        .ai-fixes { margin: 8px 0 0; padding-left: 0; list-style: none; font-size: .83rem; }
+        .ai-fixes li { padding: 3px 0 3px 22px; position: relative; }
+        .ai-fixes li::before { content: "\F33A"; font-family: "bootstrap-icons"; position: absolute; left: 2px; color: #e03131; }
+        .ai-items { margin-top: 6px; font-size: .8rem; }
+        .ai-items summary { cursor: pointer; color: #495057; font-weight: 600; }
+        .ai-item { display: grid; grid-template-columns: 18px 1fr; column-gap: 4px; padding: 2px 0; }
+        .ai-item small { grid-column: 2; color: #868e96; }
+        .ai-item i::before { font-family: "bootstrap-icons"; }
+        .ai-item.s-ok i::before { content: "\F26B"; color: #2f9e44; }
+        .ai-item.s-issue i::before { content: "\F622"; color: #e03131; }
+        .ai-item.s-not_visible i::before { content: "\F340"; color: #adb5bd; }
+        .ai-warn { margin-top: 6px; font-size: .8rem; color: #c92a2a; font-weight: 600; }
+        .ai-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-radius: 12px; padding: 8px 12px;
+                     background: linear-gradient(90deg, #f3eeff, #eaf5ff); border: 1px solid #ddd2fb; font-size: .84rem; }
+        .ai-banner.off { background: #f8f9fa; border-color: #e9ecef; color: #6c757d; }
+        /* Cua so chup anh + phong to anh (tu viet, trang khong nap bootstrap.js) */
+        .pm-backdrop { position: fixed; inset: 0; background: rgba(16, 24, 40, .55); z-index: 1060; display: flex;
+                       align-items: flex-end; justify-content: center; padding: 0; backdrop-filter: blur(2px); }
+        .pm-backdrop[hidden] { display: none; }
+        @media (min-width: 576px) { .pm-backdrop { align-items: center; padding: 16px; } }
+        .pm-dialog { background: #fff; width: 100%; max-width: 540px; max-height: 94vh; overflow-y: auto; border-radius: 18px 18px 0 0;
+                     box-shadow: 0 20px 50px rgba(0,0,0,.25); animation: pm-up .22s ease-out; }
+        @media (min-width: 576px) { .pm-dialog { border-radius: 18px; } }
+        @keyframes pm-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+        .pm-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 6px; }
+        .pm-head h5 { margin: 0; font-weight: 800; }
+        .pm-body { padding: 4px 18px 18px; }
+        .pm-shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+        .pm-shot { border: 1.5px dashed #c5d3e0; border-radius: 12px; text-align: center; padding: 10px 4px; font-size: .75rem; color: #495057; }
+        .pm-shot i { display: block; font-size: 1.35rem; color: #4b2a8c; margin-bottom: 2px; }
+        .pm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+        .pm-cell { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #f1f3f5; }
+        .pm-cell img { width: 100%; height: 100%; object-fit: cover; }
+        .pm-cell button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0;
+                          background: rgba(0,0,0,.6); color: #fff; font-size: .7rem; line-height: 1; }
+        .pm-cell.empty { border: 1.5px dashed #ced4da; background: #fff; display: flex; align-items: center; justify-content: center; color: #adb5bd; }
+        .pm-busy { position: absolute; inset: 0; background: rgba(255,255,255,.92); display: flex; flex-direction: column;
+                   align-items: center; justify-content: center; gap: 10px; border-radius: inherit; text-align: center; padding: 20px; }
+        .pm-busy[hidden] { display: none; }
+        .pm-scan { width: 70px; height: 70px; border-radius: 16px; position: relative; overflow: hidden;
+                   background: linear-gradient(135deg, #efe7ff, #e3f1ff); display: flex; align-items: center; justify-content: center;
+                   font-size: 1.8rem; color: #4b2a8c; }
+        .pm-scan::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: #7048e8; box-shadow: 0 0 12px #7048e8;
+                          animation: pm-scan 1.4s ease-in-out infinite alternate; }
+        @keyframes pm-scan { from { top: 6%; } to { top: 92%; } }
+        .lb-img { max-width: 96vw; max-height: 88vh; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
         @media (max-width: 575px) {
             .hk-task { grid-template-columns: 60px 1fr; }
             .hk-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
@@ -92,6 +164,18 @@
 
             <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+            <!-- Kiem phong bang anh + AI -->
+            <div class="ai-banner mb-3" th:classappend="${aiPhotoActive} ? '' : 'off'" id="ai-kiem-anh">
+                <span class="ai-chip"><i class="bi bi-stars"></i>AI kiểm ảnh</span>
+                <span th:if="${aiPhotoActive}">Dọn xong bấm <b>«Đã dọn xong»</b> → chụp 1-4 ảnh → AI chấm theo
+                    <b th:text="${#lists.size(checklist)} + ' hạng mục'"></b> trong vài giây, thấy lỗi báo ngay để sửa trước khi lễ tân kiểm.</span>
+                <span th:unless="${aiPhotoActive}">Đang tắt (chưa có ANTHROPIC_API_KEY) - ảnh vẫn được lưu để lễ tân xem.</span>
+                <span sec:authorize="hasAnyRole('ADMIN','STAFF')" th:if="${aiAgreement.decided() > 0}" class="ms-auto small text-muted"
+                      th:title="'30 ngày: AI và người kiểm cùng kết luận ' + ${aiAgreement.agreed()} + '/' + ${aiAgreement.decided()} + ' lượt'">
+                    <i class="bi bi-patch-check"></i> Đồng thuận với người kiểm <b th:text="${aiAgreement.percent()} + '%'"></b>
+                    <span th:text="'(' + ${aiAgreement.decided()} + ' lượt)'"></span></span>
+            </div>
 
             <!-- O tong (bam de loc) -->
             <div class="hk-stats mb-4">
@@ -204,8 +288,8 @@
                         <p th:if="${board.total() == 0}" class="text-muted mb-0"><i class="bi bi-emoji-smile me-1"></i>Không còn phòng nào cần dọn.</p>
                         <p class="text-muted small mb-0 hk-empty" style="display:none">Không có phòng nào khớp bộ lọc.</p>
 
-                        <div th:each="t : ${board.all()}" class="hk-task"
-                             th:with="isMine=${t.assignee() != null and t.assignee().id == myId}"
+                        <div th:each="t : ${board.all()}" class="hk-task" th:id="'phong-' + ${t.room.id}"
+                             th:with="isMine=${t.assignee() != null and t.assignee().id == myId}, pc=${photoChecks.get(t.room.id)}"
                              th:classappend="${'st-' + t.state() + (t.priority() ? ' priority' : '') + (isMine ? ' mine' : '') + (t.noOwner() ? ' no-owner' : '')}"
                              th:attr="data-state=${t.state()},data-priority=${t.priority()},data-unassigned=${t.assignee() == null}">
                             <div class="hk-num" th:title="'Phòng ' + ${t.room.roomNumber}">
@@ -236,6 +320,38 @@
                                 </div>
                                 <div class="hk-line text-danger" th:if="${t.room.inspectionNote != null and t.state() != 'waiting'}">
                                     <i class="bi bi-arrow-repeat"></i> <span th:text="'Kiểm chưa đạt: ' + ${t.room.inspectionNote}"></span></div>
+                                <!-- Ket qua AI cham anh luot don nay -->
+                                <div class="ai-pc" th:if="${pc != null and t.state() != 'waiting'}" th:classappend="'v-' + ${#strings.toLowerCase(pc.verdict.name())}">
+                                    <div class="ai-pc-head">
+                                        <span class="ai-chip"><i class="bi bi-stars"></i>AI kiểm ảnh</span>
+                                        <span class="ai-verdict" th:switch="${pc.verdict.name()}">
+                                            <th:block th:case="'PASS'">Đạt</th:block><th:block th:case="'ISSUES'">Cần làm lại</th:block>
+                                            <th:block th:case="'UNSURE'">Chưa kết luận</th:block><th:block th:case="'PRIVACY'">Ảnh bị xóa</th:block>
+                                            <th:block th:case="*">AI chưa chấm</th:block></span>
+                                        <th:block th:if="${pc.score != null}">
+                                            <span class="ai-score" th:text="${pc.score} + '/100'"></span>
+                                            <span class="ai-score-bar"><i th:style="'width:' + ${pc.score} + '%'"></i></span>
+                                        </th:block>
+                                        <span class="text-muted ms-auto" th:text="${pc.cleanerName} + ' · ' + ${#temporals.format(pc.createdAt, 'HH:mm')}"></span>
+                                    </div>
+                                    <div class="ai-pc-sum" th:if="${pc.summary}" th:text="${pc.summary}"></div>
+                                    <div class="ai-pc-sum text-muted" th:if="${pc.verdict.name() == 'NOT_RUN'}">AI đang tắt hoặc tạm lỗi - người kiểm xem ảnh.</div>
+                                    <div class="ai-thumbs" th:unless="${#lists.isEmpty(pc.photoList())}">
+                                        <button type="button" class="ai-thumb js-zoom" th:each="u, st : ${pc.photoList()}" th:attr="data-src=@{${u}}"
+                                                th:title="'Ảnh ' + ${st.count} + ' - bấm để phóng to'">
+                                            <img th:src="@{${u}}" loading="lazy" th:alt="'Ảnh ' + ${st.count}"><span th:text="${st.count}"></span></button>
+                                    </div>
+                                    <ul class="ai-fixes" th:unless="${#lists.isEmpty(pc.fixList())}">
+                                        <li th:each="f : ${pc.fixList()}" th:text="${f}"></li>
+                                    </ul>
+                                    <details class="ai-items" th:unless="${#lists.isEmpty(pc.itemList())}">
+                                        <summary th:text="'Danh sách kiểm: ' + ${#lists.size(pc.itemList().?[#this[0] == 'OK'])} + '/' + ${#lists.size(pc.itemList())} + ' đạt'"></summary>
+                                        <div th:each="it : ${pc.itemList()}" class="ai-item" th:classappend="'s-' + ${#strings.toLowerCase(it[0])}">
+                                            <i></i><span th:text="${it[1]}"></span><small th:if="${!#strings.isEmpty(it[2])}" th:text="${it[2]}"></small></div>
+                                    </details>
+                                    <div class="ai-warn" th:if="${pc.isSentAnyway() and t.state() == 'inspect'}">
+                                        <i class="bi bi-exclamation-triangle-fill"></i> Nhân viên vẫn báo xong dù AI thấy lỗi - kiểm kỹ các mục trên.</div>
+                                </div>
                                 <!-- Nguoi duoc giao -->
                                 <form sec:authorize="hasAnyRole('ADMIN','STAFF')" method="post" class="hk-assign d-flex align-items-center gap-1 mt-1"
                                       th:action="@{/admin/housekeeping/{id}/assign(id=${t.room.id})}">
@@ -264,8 +380,15 @@
                                     <span th:if="${isHousekeeper and t.assignee() != null and !isMine}" class="small text-muted">Phòng của người khác</span>
                                 </th:block>
                                 <th:block th:if="${t.state() == 'cleaning'}">
-                                    <form method="post" th:action="@{/admin/housekeeping/{id}/finish(id=${t.room.id}, mine=${mine})}">
-                                        <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-check2-circle me-1"></i>Đã dọn xong</button>
+                                    <form method="post" th:action="@{/admin/housekeeping/{id}/finish(id=${t.room.id}, mine=${mine})}" class="js-finish-form"
+                                          th:attr="data-room=${t.room.roomNumber}">
+                                        <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-camera me-1"></i><span
+                                                th:text="${pc != null and pc.hasIssues()} ? 'Sửa xong, chụp lại' : 'Đã dọn xong'"></span></button>
+                                    </form>
+                                    <form th:if="${pc != null and pc.hasIssues()}" method="post"
+                                          th:action="@{/admin/housekeeping/{id}/finish(id=${t.room.id}, mine=${mine}, force=true)}"
+                                          onsubmit="return confirm('AI thấy phòng còn lỗi. Vẫn báo dọn xong? Người kiểm sẽ thấy cảnh báo này.')">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning w-100">Vẫn báo xong</button>
                                     </form>
                                     <form method="post" th:action="@{/admin/housekeeping/{id}/release(id=${t.room.id}, mine=${mine})}"
                                           onsubmit="return confirm('Trả phòng này về danh sách chờ dọn?')">
@@ -277,10 +400,11 @@
                                         <form method="post" th:action="@{/admin/housekeeping/{id}/inspect/pass(id=${t.room.id})}">
                                             <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-check2 me-1"></i>Kiểm đạt</button>
                                         </form>
-                                        <details class="hk-fail">
+                                        <details class="hk-fail" th:open="${pc != null and pc.hasIssues()}">
                                             <summary class="btn btn-sm btn-outline-danger w-100">Chưa đạt…</summary>
                                             <form method="post" th:action="@{/admin/housekeeping/{id}/inspect/fail(id=${t.room.id})}" class="mt-1">
-                                                <input type="text" name="note" class="form-control form-control-sm mb-1" maxlength="300" required placeholder="Chỗ chưa đạt">
+                                                <input type="text" name="note" class="form-control form-control-sm mb-1" maxlength="300" required placeholder="Chỗ chưa đạt"
+                                                       th:value="${T(com.hotel.service.RoomPhotoCheckService).suggestedFailNote(pc)}">
                                                 <button type="submit" class="btn btn-sm btn-danger w-100">Trả làm lại</button>
                                             </form>
                                         </details>
@@ -333,7 +457,142 @@
     </div>
 </main>
 
+<!-- Cua so chup anh khi bao don xong -->
+<div class="pm-backdrop" id="pm" hidden>
+    <div class="pm-dialog position-relative" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+        <form method="post" enctype="multipart/form-data" id="pm-form">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="file" name="photos" id="pm-files" multiple hidden>
+            <div class="pm-head">
+                <h5 id="pm-title"><i class="bi bi-camera me-1"></i>Phòng <span id="pm-room"></span> · Chụp ảnh để AI kiểm</h5>
+                <button type="button" class="btn-close" aria-label="Đóng" data-pm-close></button>
+            </div>
+            <div class="pm-body">
+                <div class="small text-muted">Chụp 1-<span th:text="${maxPhotos}">4</span> ảnh rõ, đủ sáng. Gợi ý:</div>
+                <div class="pm-shots">
+                    <div class="pm-shot"><i class="bi bi-hospital"></i>Toàn cảnh giường</div>
+                    <div class="pm-shot"><i class="bi bi-droplet"></i>Phòng tắm, bồn cầu</div>
+                    <div class="pm-shot"><i class="bi bi-trash3"></i>Bàn, kệ, thùng rác</div>
+                </div>
+                <div class="pm-grid" id="pm-grid"></div>
+                <div class="d-flex gap-2 mb-2">
+                    <label class="btn btn-primary flex-fill mb-0"><i class="bi bi-camera-fill me-1"></i>Chụp ảnh
+                        <input type="file" accept="image/*" capture="environment" id="pm-camera" hidden></label>
+                    <label class="btn btn-outline-primary flex-fill mb-0"><i class="bi bi-images me-1"></i>Chọn ảnh có sẵn
+                        <input type="file" accept="image/jpeg,image/png,image/webp" multiple id="pm-pick" hidden></label>
+                </div>
+                <div class="small text-danger fw-semibold mb-2"><i class="bi bi-shield-lock me-1"></i>Chỉ chụp phòng trống - không chụp người, giấy tờ, đồ cá nhân của khách.</div>
+                <details class="small mb-3">
+                    <summary class="text-muted">AI kiểm theo <span th:text="${#lists.size(checklist)}"></span> hạng mục</summary>
+                    <ol class="mb-0 mt-1 ps-3"><li th:each="c : ${checklist}" th:text="${c}"></li></ol>
+                </details>
+                <button type="submit" class="btn btn-success w-100 fw-semibold" id="pm-send" disabled>
+                    <i class="bi bi-stars me-1"></i><span th:text="${aiPhotoActive} ? 'Gửi AI kiểm & báo dọn xong' : 'Gửi ảnh & báo dọn xong'"></span></button>
+                <button type="button" class="btn btn-link btn-sm w-100 text-muted mt-1" id="pm-skip">Báo dọn xong, không chụp ảnh</button>
+            </div>
+        </form>
+        <div class="pm-busy" id="pm-busy" hidden>
+            <div class="pm-scan"><i class="bi bi-stars"></i></div>
+            <div class="fw-bold">AI đang xem ảnh phòng…</div>
+            <div class="small text-muted">Thường mất 5-15 giây, đừng tắt trang.</div>
+        </div>
+    </div>
+</div>
+<!-- Phong to anh -->
+<div class="pm-backdrop" id="lb" hidden data-lb-close>
+    <img class="lb-img" id="lb-img" alt="Ảnh phòng">
+</div>
+
 <div th:replace="~{fragments/footer :: footer}"></div>
+<script th:inline="javascript">
+    (function () {
+        var MAX = /*[[${maxPhotos}]]*/ 4;
+        var pm = document.getElementById('pm'), form = document.getElementById('pm-form'), grid = document.getElementById('pm-grid');
+        var send = document.getElementById('pm-send'), filesInput = document.getElementById('pm-files');
+        var files = [], busy = false;
+
+        // Thu nho anh tren may (nhe khi tai len 3G / 4G, tu xoay dung chieu anh dien thoai, bo thong tin vi tri)
+        function shrink(file) {
+            return new Promise(function (resolve) {
+                if (!window.createImageBitmap || !file.type.match(/^image\//)) { resolve(file); return; }
+                createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bmp) {
+                    var s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+                    var c = document.createElement('canvas');
+                    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+                    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+                    c.toBlob(function (b) {
+                        resolve(b ? new File([b], (file.name || 'anh').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file);
+                    }, 'image/jpeg', 0.85);
+                }).catch(function () { resolve(file); });
+            });
+        }
+
+        function render() {
+            grid.innerHTML = '';
+            files.forEach(function (f, i) {
+                var cell = document.createElement('div'); cell.className = 'pm-cell';
+                var img = document.createElement('img'); img.src = URL.createObjectURL(f); img.alt = 'Ảnh ' + (i + 1);
+                var x = document.createElement('button'); x.type = 'button'; x.innerHTML = '&times;'; x.title = 'Bỏ ảnh này';
+                x.onclick = function () { files.splice(i, 1); render(); };
+                cell.appendChild(img); cell.appendChild(x); grid.appendChild(cell);
+            });
+            for (var k = files.length; k < MAX; k++) {
+                var e = document.createElement('div'); e.className = 'pm-cell empty'; e.innerHTML = '<i class="bi bi-plus-lg"></i>';
+                grid.appendChild(e);
+            }
+            send.disabled = files.length === 0;
+        }
+
+        function add(list) {
+            var picked = Array.prototype.slice.call(list || []).slice(0, MAX - files.length);
+            Promise.all(picked.map(shrink)).then(function (out) { files = files.concat(out).slice(0, MAX); render(); });
+        }
+
+        ['pm-camera', 'pm-pick'].forEach(function (id) {
+            var el = document.getElementById(id);
+            el.addEventListener('change', function () { add(el.files); el.value = ''; });
+        });
+
+        function open(action, room) {
+            form.action = action; document.getElementById('pm-room').textContent = room;
+            files = []; render(); pm.hidden = false; document.body.style.overflow = 'hidden';
+        }
+        function close() { if (!busy) { pm.hidden = true; document.body.style.overflow = ''; } }
+
+        // Nut "Da don xong": co JS thi mo cua so chup anh, khong co JS thi gui thang nhu cu
+        document.querySelectorAll('.js-finish-form').forEach(function (f) {
+            f.addEventListener('submit', function (ev) { ev.preventDefault(); open(f.action, f.dataset.room); });
+        });
+        pm.addEventListener('click', function (ev) { if (ev.target === pm || ev.target.closest('[data-pm-close]')) close(); });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape') { close(); document.getElementById('lb').hidden = true; }
+        });
+
+        document.getElementById('pm-skip').addEventListener('click', function () { files = []; submit(); });
+        form.addEventListener('submit', function (ev) { ev.preventDefault(); submit(); });
+
+        function submit() {
+            try {
+                var dt = new DataTransfer();
+                files.forEach(function (f) { dt.items.add(f); });
+                filesInput.files = dt.files;
+            } catch (e) { /* trinh duyet cu: gui khong anh */ }
+            busy = true;
+            if (files.length > 0) document.getElementById('pm-busy').hidden = false;
+            HTMLFormElement.prototype.submit.call(form);
+        }
+
+        // Phong to anh
+        var lb = document.getElementById('lb'), lbImg = document.getElementById('lb-img');
+        document.querySelectorAll('.js-zoom').forEach(function (b) {
+            b.addEventListener('click', function () { lbImg.src = b.dataset.src; lb.hidden = false; });
+        });
+        lb.addEventListener('click', function () { lb.hidden = true; });
+
+        // Tu tai lai moi 2 phut - tru khi dang chup anh / xem anh (khong mat anh dang chon)
+        setInterval(function () { if (pm.hidden && lb.hidden && !busy) location.reload(); }, 120000);
+    })();
+</script>
 <script>
     (function () {
         // Loc danh sach viec: o tong o tren va nut loc dung chung 1 bo loc

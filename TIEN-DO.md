@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 04/12/2026 (Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 04/12/2026 (Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -36,6 +36,29 @@
    - Thử AI với khóa thật: đóng gói jar, chạy cổng 8084, dùng curl đăng nhập `quanly.vanthanh@example.com` / `Songxanh@2026` (lấy `_csrf` từ trang `/admin`), POST `/admin/accounting/insights/analyze?month=...` hoặc `/ask/stream`; lệnh mạng phải tắt sandbox.
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
+
+### 04/12/2026 (đêm) - Kiểm phòng bằng ảnh + AI (buồng phòng)
+- Chủ dự án hỏi «tích hợp camera AI cho khách sạn». Đã phân tích: **không** làm camera giám sát / nhận diện khuôn mặt (Luật Bảo vệ
+  dữ liệu cá nhân 91/2025/QH15 coi sinh trắc học là dữ liệu nhạy cảm, gửi ảnh có người ra AI nước ngoài, cần phần cứng, khó demo);
+  **làm** "AI nhìn ảnh điện thoại" gắn vào quy trình buồng phòng đã có. Chủ dự án đồng ý: «làm kiểm phòng bằng ảnh + AI, làm đẹp như chuyên gia».
+- Luồng: thẻ phòng «Đang dọn» → nút **«Đã dọn xong»** mở cửa sổ chụp ảnh (tự viết, trang không nạp bootstrap.js): gợi ý 3 góc chụp,
+  «Chụp ảnh» (`capture=environment`) / «Chọn ảnh có sẵn», xem trước + bỏ ảnh, tối đa 4; JS thu nhỏ trên máy (1600 px, xoay đúng chiều,
+  bỏ EXIF) rồi gửi; màn chờ "AI đang xem ảnh…". Không có JS / bấm «Báo dọn xong, không chụp ảnh» → như cũ.
+- Máy chủ (`RoomPhotoCheckService`): kiểm loại / kích thước (≤ 15MB), thu nhỏ lại ≤ 1280 px + ghi JPEG (mất EXIF / GPS), lưu
+  `/uploads/housekeeping/` (**chỉ ADMIN / STAFF / HOUSEKEEPER xem được** - luật đặt ở chain khách, trước `/uploads/**` permitAll),
+  gửi Claude Haiku 5.5 kèm ảnh (`AiGateway.structuredWithImages`, record `AiRoomInspection`) với **danh sách kiểm 7 hạng mục**
+  (`CHECKLIST`): verdict PASS / ISSUES / UNSURE, điểm 0-100, từng hạng mục OK / ISSUE / NOT_VISIBLE, việc cần làm lại (nêu ảnh số mấy),
+  chất lượng ảnh, privacyConcern. Chuẩn hóa: AI nói PASS mà có hạng mục ISSUE → ISSUES; ảnh tối / mờ → UNSURE; điểm kẹp 0-100.
+- **AI thấy lỗi → chưa chuyển «Chờ kiểm»**: thẻ phòng hiện khung AI (đỏ) + việc cần làm, nút «Sửa xong, chụp lại» và «Vẫn báo xong»
+  (`force=true`, ghi `sent_anyway`, người kiểm thấy cảnh báo). Ảnh có người / giấy tờ → **xóa ảnh ngay**, verdict PRIVACY, bắt chụp lại.
+- Người kiểm: thẻ «Chờ kiểm» có ảnh (bấm phóng to), điểm + thanh điểm, danh sách kiểm, ô «Chưa đạt» điền sẵn việc AI nêu.
+  Bấm Đạt / Chưa đạt ghi `decision` → banner đầu trang hiện **% đồng thuận AI - người kiểm 30 ngày** (đo AI có đáng tin không).
+- An toàn: AI tắt / lỗi / quá 30 giây / hết 300 lượt / ngày → vẫn lưu ảnh (NOT_RUN), báo xong bình thường. Chi phí ~0,0004 USD / lượt.
+  Trang tự tải lại 2 phút đổi sang JS, bỏ qua khi đang mở cửa sổ chụp ảnh.
+- DB: `sql/2026-12-04_kiem-phong-bang-anh.sql` (bảng `room_photo_checks`). Cấu hình `app.ai.room-photo.*`.
+- Test `RoomPhotoCheckIT` (8): đạt → chờ kiểm + người kiểm thấy ảnh / AI + ghi quyết định; có lỗi → giữ đang dọn, vẫn báo xong, ghi chú điền sẵn;
+  ảnh có người bị xóa; chuẩn hóa kết quả AI; AI tắt; ảnh lớn bị thu về 1280 px; file sai / > 4 ảnh bị chặn; không ảnh như cũ; ảnh không công khai.
+- **Chưa làm / gợi ý tiếp**: thử với khóa thật trên điện thoại thật để chỉnh prompt; cho quản lý sửa danh sách kiểm trên trang; tùy chọn bắt buộc chụp ảnh.
 
 ### 04/12/2026 (tối) - Kiểm duyệt đánh giá / bình luận bằng AI (lớp 2 sau bộ lọc luật)
 - Chủ dự án: «cái chống spam bình luận... tích hợp thêm AI vào vì tôi nghĩ như thế kia quá thủ công». Bộ lọc luật (`SpamTextFilter`

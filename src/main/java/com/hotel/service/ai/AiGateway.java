@@ -39,6 +39,16 @@ public interface AiGateway {
         throw new UnsupportedOperationException("Gateway nay chua ho tro structured()");
     }
 
+    // Nhu structured() nhung kem anh (AI nhin anh - VD cham anh phong da don). Mac dinh khong ho tro
+    default <T> Result<T> structuredWithImages(String systemPrompt, String userContent, java.util.List<Image> images,
+                                               Class<T> type, long maxTokens) {
+        throw new UnsupportedOperationException("Gateway nay chua ho tro anh");
+    }
+
+    // 1 anh gui AI: mediaType image/jpeg | image/png | image/webp
+    record Image(byte[] data, String mediaType) {
+    }
+
     record Result<T>(T value, long inputTokens, long outputTokens) {
     }
 }

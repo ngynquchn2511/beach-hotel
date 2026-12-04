@@ -6,7 +6,10 @@ import com.anthropic.core.JsonValue;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.errors.RateLimitException;
 import com.anthropic.errors.UnauthorizedException;
+import com.anthropic.models.messages.Base64ImageSource;
 import com.anthropic.models.messages.CacheControlEphemeral;
+import com.anthropic.models.messages.ContentBlockParam;
+import com.anthropic.models.messages.ImageBlockParam;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
@@ -142,6 +145,46 @@ public class ClaudeAiGateway implements AiGateway {
                 .maxTokens(maxTokens)
                 .systemOfTextBlockParams(system(systemPrompt))
                 .addUserMessage(userContent)
+                .outputConfig(type)
+                .putAllAdditionalHeaders(fallbackHeaders())
+                .putAllAdditionalBodyProperties(fallbackBody());
+        if (canDisableThinking(model)) {
+            builder.thinking(ThinkingConfigDisabled.builder().build());
+        }
+        try {
+            StructuredMessage<T> response = client().messages().create(builder.build());
+            checkStop(response.stopReason().orElse(null));
+            T value = response.content().stream().flatMap(b -> b.text().stream()).map(t -> t.text()).findFirst()
+                    .orElseThrow(() -> new BusinessException("AI không trả về kết quả, vui lòng thử lại"));
+            var usage = response.usage();
+            long effectiveIn = usage.inputTokens() + Math.round(usage.cacheCreationInputTokens().orElse(0L) * 1.25)
+                    + Math.round(usage.cacheReadInputTokens().orElse(0L) * 0.1);
+            return new Result<>(value, effectiveIn, usage.outputTokens());
+        } catch (AnthropicServiceException ex) {
+            throw translate(ex);
+        }
+    }
+
+    // Anh + chu -> ket qua co cau truc. Anh gui dang base64 truoc, chu sau (Claude doc anh tot hon khi anh dung truoc)
+    @Override
+    public <T> Result<T> structuredWithImages(String systemPrompt, String userContent, List<Image> images, Class<T> type,
+                                              long maxTokens) {
+        requireEnabled();
+        List<ContentBlockParam> blocks = new java.util.ArrayList<>();
+        for (int i = 0; i < images.size(); i++) {
+            Image img = images.get(i);
+            blocks.add(ContentBlockParam.ofText(TextBlockParam.builder().text("Ảnh " + (i + 1) + ":").build()));
+            blocks.add(ContentBlockParam.ofImage(ImageBlockParam.builder().source(Base64ImageSource.builder()
+                    .data(java.util.Base64.getEncoder().encodeToString(img.data()))
+                    .mediaType(Base64ImageSource.MediaType.of(img.mediaType()))
+                    .build()).build()));
+        }
+        blocks.add(ContentBlockParam.ofText(TextBlockParam.builder().text(userContent).build()));
+        StructuredMessageCreateParams.Builder<T> builder = MessageCreateParams.builder()
+                .model(model)
+                .maxTokens(maxTokens)
+                .systemOfTextBlockParams(system(systemPrompt))
+                .addUserMessageOfBlockParams(blocks)
                 .outputConfig(type)
                 .putAllAdditionalHeaders(fallbackHeaders())
                 .putAllAdditionalBodyProperties(fallbackBody());

@@ -94,6 +94,19 @@ public class FileStorageService {
         return save(file, "messages", extension);
     }
 
+    // Luu mang byte da xu ly san (VD anh phong da thu nho + bo EXIF) vao thu muc con, tra ve /uploads/<subDir>/<file>
+    public String storeBytes(byte[] data, String subDir, String extension) {
+        try {
+            Path uploadPath = Paths.get(baseUploadDir, subDir).toAbsolutePath().normalize();
+            Files.createDirectories(uploadPath);
+            String storedFileName = UUID.randomUUID() + "." + extension;
+            Files.write(uploadPath.resolve(storedFileName), data);
+            return "/uploads/" + subDir + "/" + storedFileName;
+        } catch (IOException ex) {
+            throw new BusinessException("Không thể lưu file ảnh, vui lòng thử lại");
+        }
+    }
+
     private String save(MultipartFile file, String subDir, String extension) {
         try {
             Path uploadPath = Paths.get(baseUploadDir, subDir).toAbsolutePath().normalize();
