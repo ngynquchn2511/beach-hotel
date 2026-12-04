@@ -37,6 +37,18 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 04/12/2026 (khuya) - Báo cáo Word cập nhật chức năng 01/12 - 04/12
+- Chủ dự án: «sửa lại word». Sửa `docs/BaoCao-DoAn.docx` bằng python-docx (script `patch_report.py` trong thư mục tạm của phiên), giữ nguyên
+  mọi hình / sơ đồ (sơ đồ use case, hoạt động là của chủ dự án - không vẽ lại). Bản trước khi sửa: `docs/BaoCao-DoAn.truoc-khi-sua-04-12.docx` (không commit).
+- Mở đầu (đoạn kiểm duyệt 2 lớp + kiểm phòng bằng ảnh, 46.000 dòng / 61 bảng), Bảng 1.2 (Claude Haiku 5.5: kiểm duyệt, chấm ảnh; 61 bảng),
+  phạm vi, Bảng 1.3 (khách: hạn điểm, tóm tắt thanh toán, đặt lại, đặt spa / bàn; lễ tân: xem ảnh + gợi ý AI, tự duyệt, lịch sử dọn, tìm spa;
+  buồng phòng: chụp ảnh, Phòng tôi đã dọn; kế toán: so sánh năm + Excel chi tiết, chọn kỳ; quản trị: từ cấm, Kiểm duyệt AI, hạn điểm),
+  QT06 (hạn điểm), **QT18** (kiểm duyệt 2 lớp), **QT19** (điều kiện tự duyệt), Bảng 1.5, Bảng 1.6 (UC6, UC8 thêm Claude AI), đoạn 2.3.3,
+  2.12 (61 bảng), **Bảng 2.18 room_photo_checks**, đoạn bảng mới (banned_words, ai_moderation_logs, ai_flag, cột pricing_settings, EXPIRE),
+  Bảng 3.1 (61 bảng, số dòng đếm DB dev 04/12: 218.677), cây thư mục + Bảng 3.2 (46.020 / 23.762 dòng, 81 / 97 / 58 / 80, 129 trang,
+  69 migration, 166 tệp test, 2.072 ca), 3.4, Bảng 3.3, 4.1 (đoạn bản hoàn thiện 04/12), 4.2 (hạn chế AI chấm nhầm), 4.3, Phụ lục 1
+  (buồng phòng chụp ảnh, xác thực email đang tắt, AI cần khóa). Word cập nhật mục lục / danh mục: **98 trang**. PDF chỉ xuất ra thư mục tạm.
+
 ### 04/12/2026 (đêm) - Thiết kế lại trang «Phòng tôi đã dọn» / «Lịch sử dọn phòng»
 - Chủ dự án: «thiết kế lại phòng đã dọn cho hợp lý, list này không tốt lắm, làm như 1 chuyên gia».
 - Số liệu gom vào `service/HousekeepingHistory` (record, dựng từ log + ảnh AI); controller chỉ gọi `build`.
