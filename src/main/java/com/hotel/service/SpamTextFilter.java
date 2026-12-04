@@ -75,12 +75,37 @@ public final class SpamTextFilter {
         if (compact.chars().distinct().count() < 4) {
             return true;
         }
-        // Tu >= 6 chu cai khong co nguyen am nao ("sdfghjk", "qwrtpsd") chiem tu 1/2 so tu dai tro len
+        // Tu dai "khong doc duoc" chiem tu 1/2 so tu dai (>= 6 chu) tro len
         String[] words = norm.split(" ");
         long longWords = Arrays.stream(words).filter(w -> w.length() >= 6 && w.chars().allMatch(Character::isLetter)).count();
-        long noVowel = Arrays.stream(words)
-                .filter(w -> w.length() >= 6 && w.chars().allMatch(Character::isLetter) && !VOWEL.matcher(w).find()).count();
-        return longWords > 0 && noVowel * 2 >= longWords;
+        long bad = Arrays.stream(words)
+                .filter(w -> w.length() >= 6 && w.chars().allMatch(Character::isLetter) && unreadable(w)).count();
+        return longWords > 0 && bad * 2 >= longWords;
+    }
+
+    // Tu go phim bay: khong co nguyen am ("sdfghjk"); >= 6 phu am lien nhau; mo dau bang >= 5 phu am;
+    // hoac tu rat dai (>= 10 chu) ma nguyen am chua toi 1/5 ("nfsdfknsdlknflkddasd").
+    // Tieng Viet 1 tieng toi da 7 chu ("nghieng"), tieng Anh / Duc hiem khi qua 5 phu am lien nhau ("Schwimmbad" = 4)
+    static boolean unreadable(String w) {
+        if (!VOWEL.matcher(w).find()) {
+            return true;
+        }
+        int run = 0;
+        int maxRun = 0;
+        int leading = -1;
+        int vowels = 0;
+        for (int i = 0; i < w.length(); i++) {
+            if ("aeiouy".indexOf(w.charAt(i)) >= 0) {
+                vowels++;
+                if (leading < 0) {
+                    leading = run;
+                }
+                run = 0;
+            } else {
+                maxRun = Math.max(maxRun, ++run);
+            }
+        }
+        return maxRun >= 6 || leading >= 5 || (w.length() >= 10 && vowels * 5 < w.length());
     }
 
     // Tu 5 tu tro len ma 1 tu chiem hon nua

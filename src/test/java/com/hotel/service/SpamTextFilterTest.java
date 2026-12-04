@@ -41,6 +41,15 @@ class SpamTextFilterTest {
         assertThat(SpamTextFilter.check("asdfghjk qwrtpsdf")).isEqualTo(GIBBERISH);
         assertThat(SpamTextFilter.check("123123123123 !!!! ????")).isEqualTo(GIBBERISH);
         assertThat(SpamTextFilter.check("ababab ababab")).isEqualTo(GIBBERISH);
+        // Go phim bay co lan vai nguyen am (chu du an bao loi 04/12/2026)
+        assertThat(SpamTextFilter.check("nfsdfknsdlknflkddasd")).isEqualTo(GIBBERISH);
+        assertThat(SpamTextFilter.check("asdkjaslkdjalksd")).isEqualTo(GIBBERISH);
+        assertThat(SpamTextFilter.check("Phòng đẹp nfsdfknsdlknflkddasd")).isEqualTo(GIBBERISH);
+        assertThat(SpamTextFilter.check("jkhsdf kjsdhf ksjdhf")).isEqualTo(GIBBERISH);
+        // Tu dai that khong bi bat nham
+        assertThat(SpamTextFilter.check("Unforgettable experience, wonderful breakfast and strengths of the staff")).isEqualTo(OK);
+        assertThat(SpamTextFilter.check("Das Schwimmbad war wunderschön, Frühstück ausgezeichnet")).isEqualTo(OK);
+        assertThat(SpamTextFilter.check("Phòng nghiêng nhìn ra biển, khuôn viên thoáng đãng, chuyên nghiệp")).isEqualTo(OK);
     }
 
     @Test

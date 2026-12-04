@@ -48,6 +48,8 @@
   cần ≥ 20 ký tự VÀ `meaningful` (gõ lặp «tốt lắm tốt lắm...» chỉ được điểm chấm sao) - ước tính điểm ở form đánh giá (JS) làm giống;
   bình luận đánh giá: thêm cách nhau ≥ 15 giây (`err.commentTooFast`), không gửi lại y hệt bình luận cũ của mình ở cùng đánh giá
   (`err.commentDuplicate`, so sau khi bỏ dấu / hoa thường), cùng bộ lọc nội dung. Câu trả lời của quản trị không lọc.
+- Sửa theo báo lỗi «nfsdfknsdlknflkddasd gõ linh tinh vẫn được duyệt»: từ ≥ 6 chữ bị coi là gõ bậy nếu không có nguyên âm, hoặc ≥ 6 phụ âm liền nhau,
+  hoặc mở đầu ≥ 5 phụ âm, hoặc ≥ 10 chữ mà nguyên âm < 1/5 (`SpamTextFilter.unreadable`). Bản IntelliJ đang chạy phải khởi động lại mới có.
 - Test `SpamTextFilterTest`, `DemoReviewsNotSpamTest` (mọi câu đánh giá mẫu 7 ngôn ngữ phải qua bộ lọc), `ReviewSocialIT.comment_antiSpam`,
   `ReviewRewardIT.spamReview_rejected_orOnlyStarPoints`.
 
