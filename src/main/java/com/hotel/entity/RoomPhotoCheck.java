@@ -111,6 +111,25 @@ public class RoomPhotoCheck {
         }).toList();
     }
 
+    // So hang muc theo trang thai (OK / ISSUE / NOT_VISIBLE) - cho thanh tong hop tren the AI
+    public long itemCount(String status) {
+        return itemList().stream().filter(i -> status.equals(i[0])).count();
+    }
+
+    // Chat luong anh AI danh gia, viet tieng Viet (null neu anh ro)
+    public String photoQualityLabel() {
+        if (photoQuality == null || "OK".equals(photoQuality)) {
+            return null;
+        }
+        return switch (photoQuality) {
+            case "TOO_DARK" -> "Ảnh tối";
+            case "BLURRY" -> "Ảnh mờ";
+            case "NOT_A_ROOM" -> "Không phải ảnh phòng";
+            case "PARTIAL" -> "Thiếu góc quan trọng";
+            default -> photoQuality;
+        };
+    }
+
     public boolean hasIssues() {
         return verdict == Verdict.ISSUES || verdict == Verdict.PRIVACY;
     }

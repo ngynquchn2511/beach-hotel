@@ -37,6 +37,16 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 05/12/2026 - Thẻ «Kiểm định ảnh AI» chuyên nghiệp hơn + khung «Cách hoạt động» (bảng Dọn phòng)
+- Chủ dự án: «phần dùng AI để phân tích ảnh nhìn chuyên nghiệp hơn, và giải thích cách hoạt động».
+- Thẻ kết quả mỗi phòng (`admin/housekeeping/index.html`, class `aic`): đầu thẻ (người chụp · giờ · số ảnh), vòng điểm 0-100
+  (xanh ≥ 85, cam ≥ 70, đỏ), kết luận có biểu tượng (Đạt chuẩn đón khách / Cần làm lại / Chưa đủ cơ sở / Ảnh riêng tư / AI chưa chấm),
+  thanh tổng hợp hạng mục (đạt · lỗi · không thấy), «Việc cần làm lại» đánh số, ảnh 4:3, bảng danh sách kiểm có nhãn trạng thái
+  (tự mở khi có lỗi), chân thẻ: chất lượng ảnh, **lý do chưa tự duyệt** (`autoPassBlocker`), cảnh báo «vẫn báo xong».
+- Nút «Cách hoạt động» trên băng AI mở khung 5 bước (Chụp → Xử lý ảnh → AI chấm → Kiểm tra chéo → Quyết định) + 4 nguyên tắc.
+- Màn chờ AI có 4 bước tiến trình (ước lượng theo thời gian); xem ảnh lớn có chú thích «Phòng X · ảnh n/m», nút / phím ← → chuyển ảnh.
+- `RoomPhotoCheck.itemCount(status)`, `photoQualityLabel()`; test `RoomPhotoCheckIT` thêm kiểm tra thẻ mới.
+
 ### 04/12/2026 (khuya) - Báo cáo Word cập nhật chức năng 01/12 - 04/12
 - Chủ dự án: «sửa lại word». Sửa `docs/BaoCao-DoAn.docx` bằng python-docx (script `patch_report.py` trong thư mục tạm của phiên), giữ nguyên
   mọi hình / sơ đồ (sơ đồ use case, hoạt động là của chủ dự án - không vẽ lại). Bản trước khi sửa: `docs/BaoCao-DoAn.truoc-khi-sua-04-12.docx` (không commit).

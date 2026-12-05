@@ -50,47 +50,86 @@
         .tm-av i.late { color: #f08c00; }
         .tm-load { font-size: .75rem; }
         .min-w-0 { min-width: 0; }
-        /* Kiem phong bang anh + AI */
-        .ai-pc { margin-top: 8px; border: 1.5px solid #e3e8ef; border-radius: 12px; padding: 10px 12px; background: #fbfcfe; }
-        .ai-pc.v-pass { border-color: #b2e5c3; background: #f3fbf5; }
-        .ai-pc.v-issues { border-color: #f5b5b5; background: #fff6f6; }
-        .ai-pc.v-unsure { border-color: #f3d58d; background: #fffaf0; }
-        .ai-pc.v-privacy { border-color: #cdb8f2; background: #f8f4ff; }
-        .ai-pc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .8rem; }
+        /* Kiem phong bang anh + AI: the bao cao kiem dinh */
+        .aic { --acc: #868e96; margin-top: 10px; background: #fff; border: 1px solid #e3e8ef; border-left: 4px solid var(--acc);
+               border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.05); font-size: .84rem; overflow: hidden; }
+        .aic.v-pass { --acc: #2f9e44; --acc-soft: #ebfbee; }
+        .aic.v-issues { --acc: #e03131; --acc-soft: #fff5f5; }
+        .aic.v-unsure { --acc: #f08c00; --acc-soft: #fff9db; }
+        .aic.v-privacy { --acc: #7048e8; --acc-soft: #f3f0ff; }
+        .aic.v-not_run { --acc: #868e96; --acc-soft: #f8f9fa; }
+        .aic-head { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 7px 12px; border-bottom: 1px solid #f1f3f5;
+                    font-size: .72rem; color: #6c757d; text-transform: uppercase; letter-spacing: .04em; }
+        .aic-brand { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; color: #4b2a8c; white-space: nowrap; }
+        .aic-head .meta { margin-left: auto; text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+        .aic-main { display: flex; gap: 14px; align-items: flex-start; padding: 12px; background: linear-gradient(180deg, var(--acc-soft), #fff); }
+        .aic-gauge { --p: 0; --c: var(--acc); flex: none; width: 64px; height: 64px; border-radius: 50%;
+                     background: conic-gradient(var(--c) calc(var(--p) * 1%), #e9ecef 0); display: grid; place-items: center; }
+        .aic-gauge > div { width: 52px; height: 52px; border-radius: 50%; background: #fff; display: flex; flex-direction: column;
+                           align-items: center; justify-content: center; line-height: 1; }
+        .aic-gauge b { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #212529; }
+        .aic-gauge small { font-size: .6rem; color: #868e96; margin-top: 2px; }
+        .aic-gauge.none > div { font-size: 1.4rem; color: var(--acc); }
+        .aic-verdict { font-weight: 800; font-size: .95rem; color: var(--acc); display: flex; align-items: center; gap: 6px; }
+        .aic-sum { margin: 2px 0 0; color: #343a40; }
+        .aic-tally { margin-top: 8px; }
+        .aic-bar { display: flex; height: 6px; border-radius: 6px; overflow: hidden; background: #e9ecef; gap: 2px; }
+        .aic-bar i { display: block; height: 100%; }
+        .aic-bar .ok { background: #2f9e44; } .aic-bar .is { background: #e03131; } .aic-bar .nv { background: #ced4da; }
+        .aic-legend { display: flex; gap: 2px 10px; flex-wrap: wrap; margin-top: 4px; font-size: .72rem; color: #6c757d; }
+        .aic-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: 0; }
+        .aic-legend .ok::before { background: #2f9e44; } .aic-legend .is::before { background: #e03131; } .aic-legend .nv::before { background: #ced4da; }
+        .aic-sec { padding: 10px 12px; border-top: 1px solid #f1f3f5; }
+        .aic-sec h6 { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #6c757d; margin: 0 0 6px; }
+        .aic-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 92px)); gap: 6px; }
+        .aic-photo { position: relative; aspect-ratio: 4 / 3; padding: 0; border: 1px solid #dee2e6; border-radius: 8px; overflow: hidden;
+                     cursor: zoom-in; background: #f1f3f5; }
+        .aic-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
+        .aic-photo:hover img { transform: scale(1.06); }
+        .aic-photo span { position: absolute; left: 4px; bottom: 4px; font-size: .62rem; font-weight: 800; color: #fff;
+                          background: rgba(16,24,40,.7); border-radius: 4px; padding: 0 5px; }
+        .aic-fixes { margin: 0; padding: 0; list-style: none; counter-reset: fx; }
+        .aic-fixes li { counter-increment: fx; position: relative; padding: 4px 0 4px 28px; border-bottom: 1px dashed #f1f3f5; }
+        .aic-fixes li:last-child { border-bottom: 0; }
+        .aic-fixes li::before { content: counter(fx); position: absolute; left: 0; top: 4px; width: 20px; height: 20px; border-radius: 50%;
+                                background: #fff0f0; color: #c92a2a; font-weight: 800; font-size: .7rem; display: grid; place-items: center; }
+        .aic-items summary { cursor: pointer; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #6c757d;
+                             list-style: none; display: flex; align-items: center; gap: 6px; }
+        .aic-items summary::-webkit-details-marker { display: none; }
+        .aic-items summary::after { content: "\F282"; font-family: "bootstrap-icons"; margin-left: auto; transition: transform .2s; }
+        .aic-items[open] summary::after { transform: rotate(180deg); }
+        .aic-table { width: 100%; margin-top: 6px; border-collapse: collapse; }
+        .aic-table td { padding: 5px 4px; border-top: 1px solid #f1f3f5; vertical-align: top; }
+        .aic-table td:first-child { width: 22px; color: #adb5bd; font-variant-numeric: tabular-nums; }
+        .aic-table td:last-child { width: 1%; white-space: nowrap; text-align: right; }
+        .aic-table small { display: block; color: #868e96; }
+        .aic-pill { display: inline-flex; align-items: center; gap: 3px; font-size: .68rem; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
+        .aic-pill.s-ok { background: #ebfbee; color: #2b8a3e; }
+        .aic-pill.s-issue { background: #fff5f5; color: #c92a2a; }
+        .aic-pill.s-not_visible { background: #f1f3f5; color: #868e96; }
+        .aic-foot { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid #f1f3f5; background: #fbfcfd; font-size: .75rem; color: #495057; }
+        .aic-tag { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e3e8ef; background: #fff; border-radius: 6px; padding: 1px 7px; }
+        .aic-tag.warn { border-color: #ffd8a8; background: #fff4e6; color: #d9480f; }
+        .aic-tag.bad { border-color: #ffc9c9; background: #fff5f5; color: #c92a2a; font-weight: 700; }
+        @media (max-width: 575px) { .aic-photos { grid-template-columns: repeat(4, 1fr); } .aic-gauge { width: 56px; height: 56px; } .aic-gauge > div { width: 45px; height: 45px; } }
         .ai-chip { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #4b2a8c;
                    background: linear-gradient(90deg, #efe7ff, #e3f1ff); border-radius: 999px; padding: 2px 9px; }
-        .ai-verdict { font-weight: 800; border-radius: 6px; padding: 1px 8px; color: #fff; }
-        .v-pass .ai-verdict { background: #2f9e44; }
-        .v-issues .ai-verdict { background: #e03131; }
-        .v-unsure .ai-verdict { background: #f08c00; }
-        .v-privacy .ai-verdict { background: #7048e8; }
-        .v-not_run .ai-verdict { background: #868e96; }
-        .ai-score { font-weight: 800; font-variant-numeric: tabular-nums; }
-        .ai-score-bar { flex: 0 0 64px; height: 6px; border-radius: 6px; background: #e9ecef; overflow: hidden; }
-        .ai-score-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f08c00, #2f9e44); }
-        .ai-pc-sum { font-size: .84rem; margin-top: 4px; }
-        .ai-thumbs { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-        .ai-thumb { position: relative; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 8px; overflow: hidden;
-                    box-shadow: 0 1px 3px rgba(0,0,0,.18); cursor: zoom-in; background: #dee2e6; }
-        .ai-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
-        .ai-thumb:hover img { transform: scale(1.06); }
-        .ai-thumb span { position: absolute; left: 4px; top: 3px; font-size: .62rem; font-weight: 800; color: #fff;
-                         background: rgba(0,0,0,.55); border-radius: 4px; padding: 0 4px; }
-        .ai-fixes { margin: 8px 0 0; padding-left: 0; list-style: none; font-size: .83rem; }
-        .ai-fixes li { padding: 3px 0 3px 22px; position: relative; }
-        .ai-fixes li::before { content: "\F33A"; font-family: "bootstrap-icons"; position: absolute; left: 2px; color: #e03131; }
-        .ai-items { margin-top: 6px; font-size: .8rem; }
-        .ai-items summary { cursor: pointer; color: #495057; font-weight: 600; }
-        .ai-item { display: grid; grid-template-columns: 18px 1fr; column-gap: 4px; padding: 2px 0; }
-        .ai-item small { grid-column: 2; color: #868e96; }
-        .ai-item i::before { font-family: "bootstrap-icons"; }
-        .ai-item.s-ok i::before { content: "\F26B"; color: #2f9e44; }
-        .ai-item.s-issue i::before { content: "\F622"; color: #e03131; }
-        .ai-item.s-not_visible i::before { content: "\F340"; color: #adb5bd; }
-        .ai-warn { margin-top: 6px; font-size: .8rem; color: #c92a2a; font-weight: 600; }
         .ai-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-radius: 12px; padding: 8px 12px;
                      background: linear-gradient(90deg, #f3eeff, #eaf5ff); border: 1px solid #ddd2fb; font-size: .84rem; }
         .ai-banner.off { background: #f8f9fa; border-color: #e9ecef; color: #6c757d; }
+        .ai-how-btn { border: 0; background: none; padding: 0; color: #4b2a8c; font-weight: 700; text-decoration: underline dotted; text-underline-offset: 3px; }
+        /* Cach AI kiem hoat dong */
+        .ai-how { background: #fff; border: 1px solid #e3e8ef; border-radius: 12px; padding: 14px 16px; font-size: .83rem; }
+        .ai-how[hidden] { display: none; }
+        .ai-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; counter-reset: st; margin: 0; padding: 0; list-style: none; }
+        .ai-flow li { counter-increment: st; border: 1px solid #edf0f3; border-radius: 10px; padding: 10px 12px 10px; background: #fbfcfe; position: relative; }
+        .ai-flow li::before { content: counter(st); position: absolute; top: -9px; left: 10px; width: 20px; height: 20px; border-radius: 50%;
+                              background: #4b2a8c; color: #fff; font-size: .7rem; font-weight: 800; display: grid; place-items: center; }
+        .ai-flow b { display: block; margin: 4px 0 2px; }
+        .ai-flow p { margin: 0; color: #495057; }
+        .ai-rules { margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 16px; color: #495057; }
+        .ai-rules div { display: flex; gap: 6px; }
+        .ai-rules i { color: #4b2a8c; }
         /* Cua so chup anh + phong to anh (tu viet, trang khong nap bootstrap.js) */
         .pm-backdrop { position: fixed; inset: 0; background: rgba(16, 24, 40, .55); z-index: 1060; display: flex;
                        align-items: flex-end; justify-content: center; padding: 0; backdrop-filter: blur(2px); }
@@ -121,7 +160,22 @@
         .pm-scan::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: #7048e8; box-shadow: 0 0 12px #7048e8;
                           animation: pm-scan 1.4s ease-in-out infinite alternate; }
         @keyframes pm-scan { from { top: 6%; } to { top: 92%; } }
-        .lb-img { max-width: 96vw; max-height: 88vh; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+        .lb-img { max-width: 96vw; max-height: 80vh; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+        #lb { flex-direction: column; gap: 10px; align-items: center; justify-content: center; background: rgba(10,14,22,.88); }
+        .lb-cap { color: #e9ecef; font-size: .85rem; font-variant-numeric: tabular-nums; }
+        .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0;
+                  background: rgba(255,255,255,.14); color: #fff; font-size: 1.3rem; }
+        .lb-nav:hover { background: rgba(255,255,255,.28); }
+        .lb-nav.prev { left: 12px; } .lb-nav.next { right: 12px; }
+        .lb-nav[hidden] { display: none; }
+        .pm-steps { list-style: none; padding: 0; margin: 4px 0 0; text-align: left; font-size: .82rem; color: #adb5bd; }
+        .pm-steps li { padding: 3px 0; display: flex; align-items: center; gap: 8px; }
+        .pm-steps li i::before { content: "\F28A"; font-family: "bootstrap-icons"; }
+        .pm-steps li.on { color: #212529; font-weight: 600; }
+        .pm-steps li.on i::before { content: "\F130"; color: #7048e8; display: inline-block; animation: pm-spin 1s linear infinite; }
+        .pm-steps li.done { color: #2b8a3e; }
+        .pm-steps li.done i::before { content: "\F26B"; }
+        @keyframes pm-spin { to { transform: rotate(360deg); } }
         @media (max-width: 575px) {
             .hk-task { grid-template-columns: 60px 1fr; }
             .hk-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
@@ -173,6 +227,8 @@
                 <span th:if="${aiPhotoActive}">Dọn xong bấm <b>«Đã dọn xong»</b> → chụp 1-4 ảnh → AI chấm theo
                     <b th:text="${#lists.size(checklist)} + ' hạng mục'"></b> trong vài giây, thấy lỗi báo ngay để sửa trước khi lễ tân kiểm.</span>
                 <span th:unless="${aiPhotoActive}">Đang tắt (chưa có ANTHROPIC_API_KEY) - ảnh vẫn được lưu để lễ tân xem.</span>
+                <button type="button" class="ai-how-btn" id="ai-how-btn" aria-controls="ai-how" aria-expanded="false">
+                    <i class="bi bi-info-circle"></i> Cách hoạt động</button>
                 <span th:if="${aiPhotoActive and inspectionRequired and aiAutoPass}" class="badge rounded-pill text-bg-success"
                       th:title="'AI chấm đạt từ ' + ${aiMinScore} + ' điểm, thấy rõ giường và phòng tắm thì phòng sạch ngay, sẵn sàng đón khách'">
                     <i class="bi bi-lightning-charge-fill"></i> <span th:text="'Tự duyệt từ ' + ${aiMinScore} + ' điểm'"></span></span>
@@ -194,6 +250,29 @@
                     </select>
                 </form>
             </div>
+
+            <!-- Giai thich cach AI kiem anh -->
+            <section class="ai-how mb-3" id="ai-how" hidden>
+                <div class="d-flex align-items-center mb-3">
+                    <b><i class="bi bi-diagram-3 me-1"></i>AI kiểm ảnh phòng hoạt động thế nào</b>
+                    <button type="button" class="btn-close ms-auto" aria-label="Đóng" data-how-close></button>
+                </div>
+                <ol class="ai-flow">
+                    <li><b>Chụp ảnh</b><p>Nhân viên chụp 1-<span th:text="${maxPhotos}">4</span> ảnh phòng trống. Điện thoại tự xoay đúng chiều và thu nhỏ ảnh trước khi gửi (nhẹ khi mạng yếu).</p></li>
+                    <li><b>Xử lý ảnh</b><p>Máy chủ thu nhỏ còn cạnh dài 1280 px và ghi lại JPEG - xóa hết thông tin kèm ảnh (vị trí GPS, loại máy).</p></li>
+                    <li><b>AI chấm</b><p>Claude đóng vai giám sát buồng phòng, xem các ảnh cùng lúc và chấm từng hạng mục trong
+                        <span th:text="${#lists.size(checklist)}"></span> mục: <i>Đạt</i> / <i>Lỗi</i> / <i>Không thấy</i>, cho điểm 0-100 và ghi việc cần làm lại kèm số ảnh.</p></li>
+                    <li><b>Kiểm tra chéo</b><p>Hệ thống không tin mù quáng: AI nói đạt nhưng có mục lỗi → tính <i>Cần làm lại</i>; ảnh tối / mờ → <i>Chưa kết luận</i>; ảnh có người / giấy tờ → xóa ngay.</p></li>
+                    <li><b>Quyết định</b><p><i>Cần làm lại</i>: báo nhân viên sửa trước. Đạt: chuyển lễ tân kiểm
+                        <th:block th:if="${aiAutoPass and inspectionRequired}">- hoặc tự duyệt nếu từ <b class="d-inline" th:text="${aiMinScore}"></b> điểm và thấy rõ cả giường lẫn phòng tắm</th:block>.</p></li>
+                </ol>
+                <div class="ai-rules">
+                    <div><i class="bi bi-eye"></i><span>AI chỉ kết luận theo điều thấy rõ trong ảnh - mục không có trong ảnh nào thì ghi «Không thấy», không đoán.</span></div>
+                    <div><i class="bi bi-person-check"></i><span>Người kiểm luôn có quyền cuối. Mỗi lần kiểm được so với AI để đo độ đồng thuận 30 ngày.</span></div>
+                    <div><i class="bi bi-cloud-slash"></i><span>AI tắt, lỗi, chậm hoặc hết lượt trong ngày: ảnh vẫn được lưu, nhân viên vẫn báo xong bình thường.</span></div>
+                    <div><i class="bi bi-lock"></i><span>Ảnh chỉ nhân viên xem được; chữ xuất hiện trong ảnh không được coi là lệnh cho AI.</span></div>
+                </div>
+            </section>
 
             <!-- O tong (bam de loc) -->
             <div class="hk-stats mb-4">
@@ -338,38 +417,75 @@
                                 </div>
                                 <div class="hk-line text-danger" th:if="${t.room.inspectionNote != null and t.state() != 'waiting'}">
                                     <i class="bi bi-arrow-repeat"></i> <span th:text="'Kiểm chưa đạt: ' + ${t.room.inspectionNote}"></span></div>
-                                <!-- Ket qua AI cham anh luot don nay -->
-                                <div class="ai-pc" th:if="${pc != null and t.state() != 'waiting'}" th:classappend="'v-' + ${#strings.toLowerCase(pc.verdict.name())}">
-                                    <div class="ai-pc-head">
-                                        <span class="ai-chip"><i class="bi bi-stars"></i>AI kiểm ảnh</span>
-                                        <span class="ai-verdict" th:switch="${pc.verdict.name()}">
-                                            <th:block th:case="'PASS'">Đạt</th:block><th:block th:case="'ISSUES'">Cần làm lại</th:block>
-                                            <th:block th:case="'UNSURE'">Chưa kết luận</th:block><th:block th:case="'PRIVACY'">Ảnh bị xóa</th:block>
-                                            <th:block th:case="*">AI chưa chấm</th:block></span>
-                                        <th:block th:if="${pc.score != null}">
-                                            <span class="ai-score" th:text="${pc.score} + '/100'"></span>
-                                            <span class="ai-score-bar"><i th:style="'width:' + ${pc.score} + '%'"></i></span>
-                                        </th:block>
-                                        <span class="text-muted ms-auto" th:text="${pc.cleanerName} + ' · ' + ${#temporals.format(pc.createdAt, 'HH:mm')}"></span>
+                                <!-- Ket qua AI cham anh luot don nay: the bao cao kiem dinh -->
+                                <section class="aic" th:if="${pc != null and t.state() != 'waiting'}"
+                                         th:classappend="'v-' + ${#strings.toLowerCase(pc.verdict.name())}"
+                                         th:with="nAll=${#lists.size(pc.itemList())}, nOk=${pc.itemCount('OK')}, nIs=${pc.itemCount('ISSUE')}, nNv=${pc.itemCount('NOT_VISIBLE')},
+                                                  vn=${pc.verdict.name()}, blk=${T(com.hotel.service.RoomPhotoCheckService).autoPassBlocker(pc, aiMinScore)}">
+                                    <header class="aic-head">
+                                        <span class="aic-brand"><i class="bi bi-stars"></i>Kiểm định ảnh AI</span>
+                                        <span class="meta" th:text="${pc.cleanerName} + ' · ' + ${#temporals.format(pc.createdAt, 'HH:mm')} + ' · ' + ${#lists.size(pc.photoList())} + ' ảnh'"></span>
+                                    </header>
+                                    <div class="aic-main">
+                                        <div class="aic-gauge" th:if="${pc.score != null}" th:title="'Điểm sạch sẽ, ngăn nắp AI chấm: ' + ${pc.score} + '/100'"
+                                             th:style="'--p:' + ${pc.score} + ';--c:' + (${pc.score >= 85} ? '#2f9e44' : (${pc.score >= 70} ? '#f08c00' : '#e03131'))">
+                                            <div><b th:text="${pc.score}"></b><small>/100</small></div></div>
+                                        <div class="aic-gauge none" th:if="${pc.score == null}"><div><i class="bi"
+                                             th:classappend="${vn == 'PRIVACY'} ? 'bi-shield-exclamation' : (${vn == 'NOT_RUN'} ? 'bi-camera' : 'bi-question-lg')"></i></div></div>
+                                        <div class="min-w-0 flex-fill">
+                                            <div class="aic-verdict" th:switch="${vn}">
+                                                <th:block th:case="'PASS'"><i class="bi bi-check-circle-fill"></i>Đạt chuẩn đón khách</th:block>
+                                                <th:block th:case="'ISSUES'"><i class="bi bi-x-octagon-fill"></i>Cần làm lại</th:block>
+                                                <th:block th:case="'UNSURE'"><i class="bi bi-question-circle-fill"></i>Chưa đủ cơ sở kết luận</th:block>
+                                                <th:block th:case="'PRIVACY'"><i class="bi bi-shield-exclamation"></i>Ảnh có thông tin riêng tư</th:block>
+                                                <th:block th:case="*"><i class="bi bi-dash-circle"></i>AI chưa chấm</th:block></div>
+                                            <p class="aic-sum" th:if="${pc.summary}" th:text="${pc.summary}"></p>
+                                            <p class="aic-sum text-muted" th:if="${vn == 'NOT_RUN'}">AI đang tắt hoặc tạm lỗi - người kiểm xem ảnh trực tiếp.</p>
+                                            <div class="aic-tally" th:if="${nAll > 0}">
+                                                <div class="aic-bar" th:title="|${nOk} đạt · ${nIs} lỗi · ${nNv} không thấy trong ảnh|">
+                                                    <i class="ok" th:if="${nOk > 0}" th:style="'width:' + ${nOk * 100 / nAll} + '%'"></i>
+                                                    <i class="is" th:if="${nIs > 0}" th:style="'width:' + ${nIs * 100 / nAll} + '%'"></i>
+                                                    <i class="nv" th:if="${nNv > 0}" th:style="'width:' + ${nNv * 100 / nAll} + '%'"></i></div>
+                                                <div class="aic-legend">
+                                                    <span class="ok" th:text="${nOk} + ' đạt'"></span>
+                                                    <span class="is" th:text="${nIs} + ' lỗi'"></span>
+                                                    <span class="nv" th:text="${nNv} + ' không thấy'"></span></div>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="ai-pc-sum" th:if="${pc.summary}" th:text="${pc.summary}"></div>
-                                    <div class="ai-pc-sum text-muted" th:if="${pc.verdict.name() == 'NOT_RUN'}">AI đang tắt hoặc tạm lỗi - người kiểm xem ảnh.</div>
-                                    <div class="ai-thumbs" th:unless="${#lists.isEmpty(pc.photoList())}">
-                                        <button type="button" class="ai-thumb js-zoom" th:each="u, st : ${pc.photoList()}" th:attr="data-src=@{${u}}"
-                                                th:title="'Ảnh ' + ${st.count} + ' - bấm để phóng to'">
-                                            <img th:src="@{${u}}" loading="lazy" th:alt="'Ảnh ' + ${st.count}"><span th:text="${st.count}"></span></button>
+                                    <div class="aic-sec" th:unless="${#lists.isEmpty(pc.fixList())}">
+                                        <h6><i class="bi bi-tools me-1"></i>Việc cần làm lại</h6>
+                                        <ol class="aic-fixes"><li th:each="f : ${pc.fixList()}" th:text="${f}"></li></ol>
                                     </div>
-                                    <ul class="ai-fixes" th:unless="${#lists.isEmpty(pc.fixList())}">
-                                        <li th:each="f : ${pc.fixList()}" th:text="${f}"></li>
-                                    </ul>
-                                    <details class="ai-items" th:unless="${#lists.isEmpty(pc.itemList())}">
-                                        <summary th:text="'Danh sách kiểm: ' + ${#lists.size(pc.itemList().?[#this[0] == 'OK'])} + '/' + ${#lists.size(pc.itemList())} + ' đạt'"></summary>
-                                        <div th:each="it : ${pc.itemList()}" class="ai-item" th:classappend="'s-' + ${#strings.toLowerCase(it[0])}">
-                                            <i></i><span th:text="${it[1]}"></span><small th:if="${!#strings.isEmpty(it[2])}" th:text="${it[2]}"></small></div>
+                                    <div class="aic-sec" th:unless="${#lists.isEmpty(pc.photoList())}">
+                                        <div class="aic-photos">
+                                            <button type="button" class="aic-photo js-zoom" th:each="u, st : ${pc.photoList()}"
+                                                    th:attr="data-src=@{${u}},data-cap=|Phòng ${t.room.roomNumber} · ảnh ${st.count}/${st.size}|"
+                                                    th:title="'Ảnh ' + ${st.count} + ' - bấm để phóng to'">
+                                                <img th:src="@{${u}}" loading="lazy" th:alt="'Ảnh ' + ${st.count}"><span th:text="${st.count}"></span></button>
+                                        </div>
+                                    </div>
+                                    <details class="aic-sec aic-items" th:if="${nAll > 0}" th:open="${vn == 'ISSUES'}">
+                                        <summary><i class="bi bi-list-check"></i><span th:text="|Danh sách kiểm (${nOk}/${nAll} đạt)|"></span></summary>
+                                        <table class="aic-table">
+                                            <tr th:each="it, st : ${pc.itemList()}">
+                                                <td th:text="${st.count}"></td>
+                                                <td><span th:text="${it[1]}"></span><small th:if="${!#strings.isEmpty(it[2])}" th:text="${it[2]}"></small></td>
+                                                <td><span class="aic-pill" th:classappend="'s-' + ${#strings.toLowerCase(it[0])}" th:switch="${it[0]}">
+                                                    <th:block th:case="'OK'">Đạt</th:block><th:block th:case="'ISSUE'">Lỗi</th:block>
+                                                    <th:block th:case="'NOT_VISIBLE'">Không thấy</th:block><th:block th:case="*" th:text="${it[0]}"></th:block></span></td>
+                                            </tr>
+                                        </table>
                                     </details>
-                                    <div class="ai-warn" th:if="${pc.isSentAnyway() and t.state() == 'inspect'}">
-                                        <i class="bi bi-exclamation-triangle-fill"></i> Nhân viên vẫn báo xong dù AI thấy lỗi - kiểm kỹ các mục trên.</div>
-                                </div>
+                                    <footer class="aic-foot" th:if="${pc.photoQualityLabel() != null or (pc.isSentAnyway() and t.state() == 'inspect')
+                                                                     or (blk != null and aiAutoPass and inspectionRequired and t.state() == 'inspect')}">
+                                        <span class="aic-tag warn" th:if="${pc.photoQualityLabel() != null}"><i class="bi bi-camera"></i><span th:text="${pc.photoQualityLabel()}"></span></span>
+                                        <span class="aic-tag" th:if="${blk != null and aiAutoPass and inspectionRequired and t.state() == 'inspect'}">
+                                            <i class="bi bi-hourglass-split"></i><span th:text="'Chưa tự duyệt: ' + ${blk}"></span></span>
+                                        <span class="aic-tag bad" th:if="${pc.isSentAnyway() and t.state() == 'inspect'}">
+                                            <i class="bi bi-exclamation-triangle-fill"></i>Nhân viên vẫn báo xong dù AI thấy lỗi - kiểm kỹ</span>
+                                    </footer>
+                                </section>
                                 <!-- Nguoi duoc giao -->
                                 <form sec:authorize="hasAnyRole('ADMIN','STAFF')" method="post" class="hk-assign d-flex align-items-center gap-1 mt-1"
                                       th:action="@{/admin/housekeeping/{id}/assign(id=${t.room.id})}">
@@ -511,14 +627,23 @@
         </form>
         <div class="pm-busy" id="pm-busy" hidden>
             <div class="pm-scan"><i class="bi bi-stars"></i></div>
-            <div class="fw-bold">AI đang xem ảnh phòng…</div>
+            <div class="fw-bold">AI đang kiểm ảnh phòng <span id="pm-busy-room"></span></div>
+            <ol class="pm-steps" id="pm-steps">
+                <li><i></i>Tải ảnh lên máy chủ</li>
+                <li><i></i>Thu nhỏ ảnh, xóa thông tin vị trí</li>
+                <li><i></i>AI xem ảnh, chấm <span th:text="${#lists.size(checklist)}"></span> hạng mục</li>
+                <li><i></i>Tổng hợp kết quả</li>
+            </ol>
             <div class="small text-muted">Thường mất 5-15 giây, đừng tắt trang.</div>
         </div>
     </div>
 </div>
 <!-- Phong to anh -->
-<div class="pm-backdrop" id="lb" hidden data-lb-close>
+<div class="pm-backdrop" id="lb" hidden role="dialog" aria-modal="true" aria-label="Xem ảnh phòng">
     <img class="lb-img" id="lb-img" alt="Ảnh phòng">
+    <div class="lb-cap" id="lb-cap"></div>
+    <button type="button" class="lb-nav prev" id="lb-prev" aria-label="Ảnh trước"><i class="bi bi-chevron-left"></i></button>
+    <button type="button" class="lb-nav next" id="lb-next" aria-label="Ảnh sau"><i class="bi bi-chevron-right"></i></button>
 </div>
 
 <div th:replace="~{fragments/footer :: footer}"></div>
@@ -596,19 +721,54 @@
                 filesInput.files = dt.files;
             } catch (e) { /* trinh duyet cu: gui khong anh */ }
             busy = true;
-            if (files.length > 0) document.getElementById('pm-busy').hidden = false;
+            if (files.length > 0) {
+                document.getElementById('pm-busy-room').textContent = document.getElementById('pm-room').textContent;
+                document.getElementById('pm-busy').hidden = false;
+                // Tien trinh uoc luong (trang gui form thuong, khong biet tien do that): buoc cuoi giu den khi trang moi tai xong
+                var steps = document.querySelectorAll('#pm-steps li'), at = [0, 1500, 3000, 11000];
+                steps.forEach(function (li, i) {
+                    setTimeout(function () {
+                        if (i > 0) { steps[i - 1].classList.remove('on'); steps[i - 1].classList.add('done'); }
+                        li.classList.add('on');
+                    }, at[i]);
+                });
+            }
             HTMLFormElement.prototype.submit.call(form);
         }
 
-        // Phong to anh
-        var lb = document.getElementById('lb'), lbImg = document.getElementById('lb-img');
+        // Phong to anh: xem lan luot cac anh cua cung 1 lan kiem (nut / phim mui ten), bam nen de dong
+        var lb = document.getElementById('lb'), lbImg = document.getElementById('lb-img'), lbCap = document.getElementById('lb-cap');
+        var lbPrev = document.getElementById('lb-prev'), lbNext = document.getElementById('lb-next'), lbSet = [], lbAt = 0;
+        function lbShow(i) {
+            lbAt = (i + lbSet.length) % lbSet.length;
+            lbImg.src = lbSet[lbAt].dataset.src; lbCap.textContent = lbSet[lbAt].dataset.cap || '';
+            lbPrev.hidden = lbNext.hidden = lbSet.length < 2;
+        }
         document.querySelectorAll('.js-zoom').forEach(function (b) {
-            b.addEventListener('click', function () { lbImg.src = b.dataset.src; lb.hidden = false; });
+            b.addEventListener('click', function () {
+                var box = b.closest('.aic-photos') || b.parentNode;
+                lbSet = Array.prototype.slice.call(box.querySelectorAll('.js-zoom'));
+                lbShow(lbSet.indexOf(b)); lb.hidden = false;
+            });
         });
+        lbPrev.addEventListener('click', function (ev) { ev.stopPropagation(); lbShow(lbAt - 1); });
+        lbNext.addEventListener('click', function (ev) { ev.stopPropagation(); lbShow(lbAt + 1); });
+        lbImg.addEventListener('click', function (ev) { ev.stopPropagation(); if (lbSet.length > 1) lbShow(lbAt + 1); });
         lb.addEventListener('click', function () { lb.hidden = true; });
+        document.addEventListener('keydown', function (ev) {
+            if (lb.hidden) return;
+            if (ev.key === 'ArrowLeft') lbShow(lbAt - 1);
+            if (ev.key === 'ArrowRight') lbShow(lbAt + 1);
+        });
+
+        // Khung giai thich cach AI kiem anh
+        var how = document.getElementById('ai-how'), howBtn = document.getElementById('ai-how-btn');
+        function howToggle(show) { how.hidden = !show; howBtn.setAttribute('aria-expanded', String(show)); }
+        howBtn.addEventListener('click', function () { howToggle(how.hidden); });
+        how.querySelector('[data-how-close]').addEventListener('click', function () { howToggle(false); });
 
         // Tu tai lai moi 2 phut - tru khi dang chup anh / xem anh (khong mat anh dang chon)
-        setInterval(function () { if (pm.hidden && lb.hidden && !busy) location.reload(); }, 120000);
+        setInterval(function () { if (pm.hidden && lb.hidden && how.hidden && !busy) location.reload(); }, 120000);
     })();
 </script>
 <script>

@@ -154,6 +154,9 @@ class RoomPhotoCheckIT extends ItFixtures {
                 .andExpect(content().string(containsString("AI kiểm ảnh")))
                 .andExpect(content().string(containsString("94/100")))
                 .andExpect(content().string(containsString("Phòng sạch, giường phẳng")))
+                .andExpect(content().string(containsString("Kiểm định ảnh AI")))
+                .andExpect(content().string(containsString("Đạt chuẩn đón khách")))
+                .andExpect(content().string(containsString("AI kiểm ảnh phòng hoạt động thế nào")))
                 .andExpect(content().string(containsString(c.photoList().get(0))));
         // Nhan vien dang nhap xem duoc anh
         mockMvc.perform(get(c.photoList().get(0)).with(as(staff))).andExpect(status().isOk());
@@ -178,6 +181,7 @@ class RoomPhotoCheckIT extends ItFixtures {
         mockMvc.perform(get("/admin/housekeeping").with(as(housekeeper)))
                 .andExpect(content().string(containsString("Cần làm lại")))
                 .andExpect(content().string(containsString("Thay khăn tắm mới, gấp gọn trên giá (ảnh 2)")))
+                .andExpect(content().string(containsString("Việc cần làm lại")))
                 .andExpect(content().string(containsString("Vẫn báo xong")))
                 .andExpect(content().string(containsString("Sửa xong, chụp lại")));
 
