@@ -177,9 +177,13 @@ public class HousekeepingService {
                 .sorted(order)
                 .toList();
         LocalDateTime startOfDay = today.atStartOfDay();
+        // "Phong cua toi": khung Da sach hom nay chi gom phong chinh nguoi do don
+        String myName = onlyAssigneeId == null ? null
+                : userRepository.findById(onlyAssigneeId).map(User::getFullName).orElse(null);
         List<Room> cleanedToday = rooms.stream()
                 .filter(r -> r.getStatus() != RoomStatus.NOT_READY && r.getLastCleanedAt() != null
                         && !r.getLastCleanedAt().isBefore(startOfDay))
+                .filter(r -> onlyAssigneeId == null || (myName != null && myName.equals(r.getLastCleanedBy())))
                 .sorted(Comparator.comparing(Room::getLastCleanedAt).reversed())
                 .toList();
         return new Board(dirty.stream().filter(t -> !t.room().isBeingCleaned() && !t.room().isAwaitingInspection()).toList(),

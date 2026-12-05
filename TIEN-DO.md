@@ -37,6 +37,14 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 05/12/2026 - Buồng phòng mặc định chỉ thấy việc của mình
+- Chủ dự án: «đang đăng nhập tài khoản Mơ mà sao phòng dọn của Toàn vẫn hiện».
+- `GET /admin/housekeeping` với tài khoản HOUSEKEEPER: mặc định = «Việc của tôi» (phòng giao cho mình + phòng chưa ai nhận);
+  nút «Tất cả» gửi `mine=false` để xem cả đội. Lễ tân / quản lý không đổi.
+- Khung «Đã sạch hôm nay» ở chế độ «Việc của tôi» chỉ liệt kê phòng có `lastCleanedBy` = tên mình (`HousekeepingService.board`).
+- Sau khi bấm nút (nhận dọn / xong / trả lại) từ chế độ «Tất cả» thì quay về «Việc của tôi» (redirect không kèm `mine`).
+- Test `HousekeepingAssignmentIT` thêm kiểm tra mặc định / `mine=false` / khung Đã sạch hôm nay.
+
 ### 05/12/2026 - Thẻ «Kiểm định ảnh AI» chuyên nghiệp hơn + khung «Cách hoạt động» (bảng Dọn phòng)
 - Chủ dự án: «phần dùng AI để phân tích ảnh nhìn chuyên nghiệp hơn, và giải thích cách hoạt động».
 - Thẻ kết quả mỗi phòng (`admin/housekeeping/index.html`, class `aic`): đầu thẻ (người chụp · giờ · số ảnh), vòng điểm 0-100

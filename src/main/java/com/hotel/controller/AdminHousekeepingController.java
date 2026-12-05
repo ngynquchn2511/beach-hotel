@@ -35,10 +35,11 @@ public class AdminHousekeepingController {
         this.photoService = photoService;
     }
 
-    // mine=true: nhan vien buong chi xem phong giao cho minh + phong chua giao
+    // Nhan vien buong mac dinh chi xem phong giao cho minh + phong chua giao (mine=false de xem ca doi)
     @GetMapping
-    public String board(@RequestParam(defaultValue = "false") boolean mine, @AuthenticationPrincipal CustomUserDetails user, Model model) {
+    public String board(@RequestParam(name = "mine", required = false) Boolean mineParam, @AuthenticationPrincipal CustomUserDetails user, Model model) {
         boolean housekeeper = user != null && user.getUser().getRole() == UserRole.HOUSEKEEPER;
+        boolean mine = mineParam == null || mineParam;
         model.addAttribute("board", housekeepingService.board(LocalDate.now(), housekeeper && mine ? user.getUser().getId() : null));
         model.addAttribute("mine", housekeeper && mine);
         model.addAttribute("isHousekeeper", housekeeper);

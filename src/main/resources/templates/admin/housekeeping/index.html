@@ -203,7 +203,7 @@
                 <div class="d-flex gap-2 align-items-center flex-wrap">
                     <th:block th:if="${isHousekeeper}">
                         <a th:href="@{/admin/housekeeping(mine=true)}" class="btn btn-sm" th:classappend="${mine} ? 'btn-primary' : 'btn-outline-primary'">Việc của tôi</a>
-                        <a th:href="@{/admin/housekeeping}" class="btn btn-sm" th:classappend="${!mine} ? 'btn-primary' : 'btn-outline-primary'">Tất cả</a>
+                        <a th:href="@{/admin/housekeeping(mine=false)}" class="btn btn-sm" th:classappend="${!mine} ? 'btn-primary' : 'btn-outline-primary'">Tất cả</a>
                     </th:block>
                     <a th:href="@{/admin/housekeeping/history}" class="btn btn-sm btn-outline-primary">
                         <i class="bi bi-clock-history me-1"></i><span th:text="${isHousekeeper} ? 'Phòng tôi đã dọn' : 'Lịch sử dọn'"></span></a>

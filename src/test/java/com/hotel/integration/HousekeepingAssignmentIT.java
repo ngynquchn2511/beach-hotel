@@ -78,6 +78,13 @@ class HousekeepingAssignmentIT extends ItFixtures {
         mockMvc.perform(post("/admin/housekeeping/settings").with(csrf()).with(as(lan))).andExpect(status().isForbidden());
         mockMvc.perform(get("/admin/housekeeping").with(as(minh)).param("mine", "true"))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.not(containsString("Phòng " + room.getRoomNumber() + "<"))));
+        // Mac dinh buong phong chi thay viec cua minh; bam "Tat ca" (mine=false) moi thay phong giao nguoi khac
+        mockMvc.perform(get("/admin/housekeeping").with(as(minh)))
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.not(containsString("id=\"phong-" + room.getId() + "\""))));
+        mockMvc.perform(get("/admin/housekeeping").with(as(minh)).param("mine", "false"))
+                .andExpect(content().string(containsString("id=\"phong-" + room.getId() + "\"")));
+        mockMvc.perform(get("/admin/housekeeping").with(as(lan)))
+                .andExpect(content().string(containsString("id=\"phong-" + room.getId() + "\"")));
     }
 
     @Test
@@ -107,6 +114,11 @@ class HousekeepingAssignmentIT extends ItFixtures {
         assertThat(clean.getLastCleanedBy()).isEqualTo(lan.getFullName());
         assertThat(clean.getCleaningAssignee()).isNull();
         assertThat(clean.getInspectionNote()).isNull();
+        // Khung "Da sach hom nay": buong phong chi thay phong minh don (le tan thay het)
+        String cleanedRow = "<b>Phòng " + room.getRoomNumber() + "</b>";
+        mockMvc.perform(get("/admin/housekeeping").with(as(lan))).andExpect(content().string(containsString(cleanedRow)));
+        mockMvc.perform(get("/admin/housekeeping").with(as(minh))).andExpect(content().string(org.hamcrest.Matchers.not(containsString(cleanedRow))));
+        mockMvc.perform(get("/admin/housekeeping").with(as(staff))).andExpect(content().string(containsString(cleanedRow)));
 
         List<StaffNotificationService.Notice> notices = committed();
         assertThat(notices).extracting(StaffNotificationService.Notice::title)
