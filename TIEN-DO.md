@@ -37,6 +37,34 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 05/12/2026 - Bỏ nút «Cách hoạt động» + ghi chú ý tưởng Keypoint detection (chưa làm)
+- Chủ dự án: «bỏ chữ cách hoạt động của buồng phòng đi, không cần cái đó». Đã bỏ nút + khung 5 bước + CSS/JS liên quan
+  trong `admin/housekeeping/index.html` (commit `9059f63`); trang vẫn tự tải lại mỗi 2 phút.
+- Chủ dự án hỏi: «giải thích nếu dùng keypoint detection cho phân tích ảnh (không áp dụng cho bài này), chỉ nêu ý kiến nếu áp vào bài
+  sẽ làm thế nào». **Chỉ là ý tưởng, KHÔNG code** - hợp để ghi vào mục «Hướng phát triển» của báo cáo.
+
+#### Ghi chú: Keypoint detection áp vào kiểm ảnh phòng
+- **Là gì:** mô hình tìm các **điểm đặc trưng có tên** trên ảnh (tọa độ x, y + độ tin cậy), như nhận diện tư thế người (vai, khuỷu tay…).
+  Khác nhận diện vật thể (chỉ khoanh hộp) ở chỗ biết **vị trí và hình dạng chính xác** → đo được góc, khoảng cách, độ thẳng hàng.
+- **Nếu áp vào bài thì làm thế nào:**
+  1. *Định nghĩa điểm theo chuẩn buồng phòng:* giường (4 góc đệm, 4 góc chăn, mép gấp chăn, 2 góc mỗi gối); khăn tắm (4 góc khăn gấp,
+     vị trí trên giá); phòng tắm (nắp bồn cầu, mép bồn rửa, đồ dùng); rèm, điều khiển TV, ghế (điểm mốc vị trí).
+  2. *Thu thập + gán nhãn:* vài nghìn ảnh phòng thật (đạt và lỗi, nhiều góc chụp, nhiều loại phòng), gán điểm bằng CVAT / Label Studio.
+  3. *Huấn luyện:* YOLOv8-pose / HRNet / Keypoint R-CNN cho các «đồ vật phòng khách sạn».
+  4. *Biến điểm thành luật chấm (phần giá trị nhất):* chăn phẳng = 4 góc gần hình chữ nhật, cạnh lệch không quá vài độ; gối cân =
+     đối xứng qua trục giữa giường; khăn đúng chuẩn = tỉ lệ cạnh / góc khớp mẫu; đúng chỗ = căn ảnh về **ảnh chuẩn của loại phòng**
+     bằng điểm cố định (góc tường, đầu giường) + homography rồi đo độ lệch → điểm **đo được, giải thích được** («gối trái lệch 12 cm»).
+  5. *Gắn vào hệ thống:* dịch vụ Python riêng chạy mô hình, ứng dụng Java gửi ảnh sang nhận danh sách điểm; quy tọa độ về thang
+     0-1000 như cột `spots` để dùng lại phần khoanh vùng lỗi / ảnh cắt.
+- **Ý kiến: kết hợp, không thay thế AI hiện tại (Claude):**
+  - Keypoint mạnh ở *hình học* (thẳng, đối xứng, đúng vị trí, đo chính xác), kết quả ổn định, chạy nhanh trên máy chủ riêng;
+    yếu ở: cần nhiều dữ liệu gán nhãn, sai khi bị che / chụp lệch góc, **không thấy vết bẩn**, đổi kiểu bày trí là phải gán nhãn + huấn luyện lại.
+  - AI ngôn ngữ mạnh ở *ngữ nghĩa* (vết bẩn, rác, tóc, thiếu đồ, «trông có gọn không»), không cần huấn luyện; yếu ở đo đạc chính xác,
+    đôi khi kết luận không nhất quán.
+  - Hướng hợp lý: keypoint lo **sắp đặt** (giường, gối, khăn), AI ngôn ngữ lo **sạch bẩn + thiếu đồ**, hệ thống gộp thành điểm cuối.
+    Vết bẩn nếu muốn tự làm thì dùng segmentation / anomaly detection, không phải keypoint.
+  - Quy mô đồ án: chi phí gán nhãn + huấn luyện lớn → để ở «Hướng phát triển», không làm thật.
+
 ### 05/12/2026 - AI khoanh vùng lỗi trên ảnh, mỗi lỗi có ảnh cắt riêng
 - Chủ dự án: «với mỗi lỗi sẽ chụp ảnh lại lỗi đó, khi ấn vào xem ảnh ở lỗi chỉ hiện lỗi đó».
 - `AiRoomInspection.spots` (record `Spot`: fix, photo, x, y, w, h thang 0-1000; giữ constructor cũ 7 tham số), lời dặn thêm cách khoanh,
