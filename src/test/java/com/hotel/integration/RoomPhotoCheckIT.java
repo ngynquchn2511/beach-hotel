@@ -157,7 +157,7 @@ class RoomPhotoCheckIT extends ItFixtures {
                 .andExpect(content().string(containsString("Phòng sạch, giường phẳng")))
                 .andExpect(content().string(containsString("Kiểm định ảnh AI")))
                 .andExpect(content().string(containsString("Đạt chuẩn đón khách")))
-                .andExpect(content().string(containsString("AI kiểm ảnh phòng hoạt động thế nào")))
+                .andExpect(content().string(not(containsString("AI kiểm ảnh phòng hoạt động thế nào"))))
                 .andExpect(content().string(containsString(c.photoList().get(0))));
         // Nhan vien dang nhap xem duoc anh
         mockMvc.perform(get(c.photoList().get(0)).with(as(staff))).andExpect(status().isOk());

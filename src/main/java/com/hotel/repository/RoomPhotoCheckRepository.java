@@ -18,6 +18,12 @@ public interface RoomPhotoCheckRepository extends JpaRepository<RoomPhotoCheck, 
 
     List<RoomPhotoCheck> findByCreatedAtGreaterThanEqualAndDecisionIsNotNull(LocalDateTime from);
 
+    // Thong ke do chinh xac AI: moi luot trong khoang, kem phong + loai phong (moi nhat truoc)
+    @org.springframework.data.jpa.repository.Query("select c from RoomPhotoCheck c join fetch c.room r left join fetch r.roomType "
+            + "where c.createdAt >= :from and c.createdAt < :to order by c.createdAt desc")
+    List<RoomPhotoCheck> findInRange(@org.springframework.data.repository.query.Param("from") LocalDateTime from,
+                                     @org.springframework.data.repository.query.Param("to") LocalDateTime to);
+
     List<RoomPhotoCheck> findByHousekeepingLogIdIn(Collection<Long> logIds);
 
     // Luot anh cua phong chua gan vao luot don nao (moi nhat truoc)

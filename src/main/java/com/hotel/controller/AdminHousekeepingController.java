@@ -220,6 +220,34 @@ public class AdminHousekeepingController {
         return "admin/housekeeping/stats";
     }
 
+    // Do chinh xac AI cham anh phong (le tan, quan ly): so voi quyet dinh nguoi kiem, theo ngay / thang / nam,
+    // kem danh sach cac luot AI da cham (anh, diem, ket luan) loc theo ket qua
+    @GetMapping("/ai-accuracy")
+    public String aiAccuracy(@RequestParam(required = false) String ky, @RequestParam(required = false) String ngay,
+                             @RequestParam(required = false) String kq, @RequestParam(defaultValue = "1") int page, Model model) {
+        com.hotel.util.ReportPeriod period = com.hotel.util.ReportPeriod.parse(ky, ngay, com.hotel.util.ReportPeriod.Grain.MONTH, LocalDate.now());
+        String filter = com.hotel.service.AiAccuracyReport.normalizeFilter(kq);
+        com.hotel.service.AiAccuracyReport report = photoService.accuracy(period, filter);
+        model.addAttribute("period", period);
+        model.addAttribute("r", report);
+        model.addAttribute("kq", filter);
+        model.addAttribute("pager", com.hotel.util.Pager.of(report.rows(), page, 12));
+        model.addAttribute("aiActive", photoService.aiActive());
+        model.addAttribute("aiAutoPass", housekeepingService.aiAutoPass());
+        model.addAttribute("aiMinScore", housekeepingService.aiMinScore());
+        java.util.Map<String, String> filterUrls = new java.util.LinkedHashMap<>();
+        for (String f : com.hotel.service.AiAccuracyReport.FILTERS) {
+            org.springframework.web.util.UriComponentsBuilder u = org.springframework.web.util.UriComponentsBuilder.fromPath("/admin/housekeeping/ai-accuracy")
+                    .queryParam("ky", period.grain().getParam()).queryParam("ngay", period.value());
+            if (!f.isEmpty()) {
+                u.queryParam("kq", f);
+            }
+            filterUrls.put(f, u.encode().build().toUriString());
+        }
+        model.addAttribute("filterUrls", filterUrls);
+        return "admin/housekeeping/ai-accuracy";
+    }
+
     // Tu duyet khi AI cham dat (le tan, quan ly)
     @PostMapping("/ai-settings")
     public String aiSettings(@RequestParam(defaultValue = "false") boolean autoPass, @RequestParam(required = false) Integer minScore,

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Độ chính xác AI chấm phòng</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link th:href="@{/css/eaut-theme.css}" rel="stylesheet">
+    <th:block th:replace="~{fragments/viz :: styles}"></th:block>
+    <style>
+        /* Ma tran AI - nguoi kiem */
+        .cm { display: grid; grid-template-columns: 92px 1fr 1fr; gap: 6px; font-size: .82rem; }
+        .cm .h { color: var(--vz-mut); font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: flex-end; justify-content: center; text-align: center; }
+        .cm .rh { justify-content: flex-start; align-items: center; text-align: left; }
+        .cm a.cell { border-radius: 12px; padding: 12px 10px; text-align: center; text-decoration: none; display: block; transition: transform .1s; }
+        .cm a.cell:hover { transform: translateY(-2px); }
+        .cm .cell b { display: block; font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+        .cm .cell span { font-size: .74rem; }
+        .cm .ok { background: #e2f5ea; color: #1d7a4c; }
+        .cm .miss { background: #fde8ec; color: #b8384f; }
+        .cm .fa { background: #fff4dc; color: #8a5a00; }
+        .band-now td { background: #f0f7ff !important; }
+
+        .ac-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+        .ac-tabs a { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--vz-line); color: var(--vz-ink); text-decoration: none;
+                     font-size: .82rem; font-weight: 600; background: #fff; }
+        .ac-tabs a .n { margin-left: 4px; color: var(--vz-mut); font-weight: 700; }
+        .ac-tabs a.on { background: var(--vz-ink); border-color: var(--vz-ink); color: #fff; }
+        .ac-tabs a.on .n { color: rgba(255,255,255,.75); }
+        .ac-tabs a.warn:not(.on) { border-color: #f3c1cc; color: #b8384f; }
+
+        .ac-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 14px; padding: 14px 0; border-bottom: 1px solid #eef3f7; align-items: start; }
+        .ac-row:last-child { border-bottom: 0; }
+        .ac-room { background: #eef4f9; border-radius: 10px; text-align: center; padding: 6px 0; font-weight: 800; color: var(--vz-ink); }
+        .ac-room small { display: block; font-weight: 500; font-size: .66rem; color: var(--vz-mut); line-height: 1.2; padding: 0 3px; }
+        .ac-meta { font-size: .78rem; color: var(--vz-mut); }
+        .ac-sum { font-size: .86rem; color: var(--vz-ink); margin-top: 4px; }
+        .ac-fix { font-size: .8rem; color: #b8384f; margin: 4px 0 0; padding-left: 18px; }
+        .ac-side { display: flex; align-items: center; gap: 10px; }
+        .ac-thumbs { display: flex; }
+        .ac-thumbs button { width: 48px; height: 48px; padding: 0; border: 2px solid #fff; border-radius: 8px; overflow: hidden; cursor: zoom-in;
+                            background: #dee2e6; margin-left: -12px; box-shadow: 0 1px 3px rgba(0,0,0,.15); position: relative; }
+        .ac-thumbs button:first-child { margin-left: 0; }
+        .ac-thumbs button:hover { z-index: 1; transform: translateY(-2px); }
+        .ac-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+        .ac-thumbs .more { position: absolute; inset: 0; background: rgba(19,57,94,.6); color: #fff; font-size: .75rem; font-weight: 800;
+                           display: flex; align-items: center; justify-content: center; }
+        .ac-score { --c: #2f9e44; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none;
+                    background: conic-gradient(var(--c) calc(var(--p) * 1%), #e9eef3 0); }
+        .ac-score span { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+                         font-size: .8rem; font-weight: 800; color: var(--c); }
+        .ac-vs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+        .ac-vs .bi-arrow-right { color: var(--vz-gray); font-size: .8rem; }
+        .vz-pill.auto { background: #efe7ff; color: #5521b5; }
+        @media (max-width: 576px) { .ac-row { grid-template-columns: 56px minmax(0, 1fr); } .ac-side { grid-column: 2; } }
+
+        .lb { position: fixed; inset: 0; background: rgba(16,24,40,.82); z-index: 1060; display: flex; align-items: center; justify-content: center; gap: 12px; }
+        .lb[hidden] { display: none; }
+        .lb img { max-width: 88vw; max-height: 86vh; border-radius: 10px; }
+        .lb button { background: rgba(255,255,255,.15); border: 0; color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: 1.3rem; }
+        .lb .cap { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: #fff; font-size: .85rem; }
+    </style>
+</head>
+<body class="eaut eaut-admin">
+
+<div th:replace="~{fragments/header :: header}"></div>
+
+<main class="container py-5">
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div th:replace="~{fragments/admin-sidebar :: sidebar}"></div>
+        </div>
+        <div class="col-md-9">
+            <a th:href="@{/admin/housekeeping}" class="small"><i class="bi bi-arrow-left"></i> Dọn phòng</a>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                <h3 class="fw-bold m-0">Độ chính xác AI chấm phòng <span class="text-muted fw-semibold" th:text="'· ' + ${period.label()}"></span></h3>
+                <div th:replace="~{fragments/period :: picker(${period}, '/admin/housekeeping/ai-accuracy', 'ngay,thang,nam')}"></div>
+            </div>
+            <p class="text-muted small mb-3">So kết luận của AI khi chấm ảnh phòng (<b>Đạt</b> / <b>Có lỗi</b>) với quyết định của người kiểm phòng
+                (<b>Đạt</b> / <b>Chưa đạt</b>). Chỉ những lượt có người kiểm mới tính vào độ chính xác.
+                <span th:unless="${aiActive}" class="text-danger">AI chấm ảnh đang tắt.</span>
+                <span th:if="${aiAutoPass}" th:text="'Đang bật tự duyệt từ ' + ${aiMinScore} + ' điểm.'"></span></p>
+
+            <div th:if="${r.total() == 0}" class="vz-card vz-empty"><i class="bi bi-camera"></i>Chưa có lượt AI chấm ảnh nào trong kỳ này.</div>
+
+            <th:block th:unless="${r.total() == 0}">
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-4"><div class="vz-kpi hero"><div class="lbl"><i class="bi bi-bullseye me-1"></i>Độ chính xác</div>
+                        <div class="val" id="acPct" th:text="${r.accuracy() != null} ? ${r.accuracy()} + '%' : '–'"></div>
+                        <div class="sub" th:text="${r.compared() > 0} ? ('Khớp ' + ${r.matched()} + '/' + ${r.compared()} + ' lượt có người kiểm') : 'Chưa có lượt nào có người kiểm để so'"></div></div></div>
+                    <div class="col-6 col-lg"><div class="vz-kpi"><div class="lbl"><i class="bi bi-camera me-1"></i>Lượt AI chấm</div>
+                        <div class="val" th:text="${r.total()}"></div>
+                        <div class="sub" th:text="${r.avgScore() != null} ? ('điểm TB ' + ${r.avgScore()} + '/100') : ''"></div></div></div>
+                    <div class="col-6 col-lg"><div class="vz-kpi"><div class="lbl"><i class="bi bi-exclamation-octagon me-1"></i>AI bỏ sót lỗi</div>
+                        <div class="val" th:classappend="${r.missed() > 0} ? 'bad'" th:text="${r.missed()}"></div>
+                        <div class="sub" th:text="${r.missRate() != null} ? (${r.missRate()} + '% phòng chưa đạt mà AI cho đạt') : 'AI cho đạt, người kiểm bắt làm lại'"></div></div></div>
+                    <div class="col-6 col-lg"><div class="vz-kpi"><div class="lbl"><i class="bi bi-bell me-1"></i>AI báo nhầm</div>
+                        <div class="val" th:text="${r.falseAlarm()}"></div>
+                        <div class="sub" th:text="${r.falseAlarmRate() != null} ? (${r.falseAlarmRate()} + '% phòng đạt mà AI báo lỗi') : 'AI báo lỗi, người kiểm cho đạt'"></div></div></div>
+                    <div class="col-6 col-lg"><div class="vz-kpi"><div class="lbl"><i class="bi bi-lightning-charge me-1"></i>AI tự duyệt</div>
+                        <div class="val" th:text="${r.autoPassed()}"></div>
+                        <div class="sub" th:text="${r.autoRate() != null} ? (${r.autoRate()} + '% lượt AI chấm') : ''"></div></div></div>
+                </div>
+
+                <!-- Xu huong -->
+                <div class="vz-card">
+                    <div class="vz-head"><div><h5 th:text="${period.grain().name() == 'DAY'} ? '14 ngày gần nhất' : (${period.grain().name() == 'MONTH'} ? 'Từng ngày trong tháng' : 'Từng tháng trong năm')">Xu hướng</h5>
+                        <div class="sub">Cột: số lượt có người kiểm · đường: độ chính xác (%) · bấm vào cột để xem kỳ đó</div></div>
+                        <div class="vz-key"><span><i style="background:var(--vz-green)"></i>Khớp</span><span><i style="background:var(--vz-red)"></i>Bỏ sót</span>
+                            <span><i style="background:var(--vz-amber)"></i>Báo nhầm</span><span><i class="line" style="border-color:var(--vz-ink)"></i>Độ chính xác</span></div></div>
+                    <div class="vz-chart" style="height:240px"><canvas id="acChart" role="img" aria-label="Độ chính xác AI theo thời gian"></canvas></div>
+                    <table class="vz-table d-none" id="acTrend">
+                        <tbody><tr th:each="b : ${r.trend()}" th:attr="data-l=${b.label()}, data-t=${b.title()}, data-href=@{/admin/housekeeping/ai-accuracy(ky=${b.ky()}, ngay=${b.ngay()})},
+                                data-n=${b.total()}, data-m=${b.matched()}, data-ms=${b.missed()}, data-fa=${b.falseAlarm()}, data-p=${b.percent()}">
+                            <td th:text="${b.title()}"></td><td th:text="${b.matched()} + '/' + ${b.compared()}"></td></tr></tbody>
+                    </table>
+                </div>
+
+                <div class="row g-3">
+                    <!-- Ma tran -->
+                    <div class="col-lg-5"><div class="vz-card h-100">
+                        <div class="vz-head"><div><h5>AI so với người kiểm</h5><div class="sub">Bấm vào ô để xem các lượt đó</div></div></div>
+                        <div class="cm">
+                            <div></div><div class="h">Người kiểm: Đạt</div><div class="h">Người kiểm: Chưa đạt</div>
+                            <div class="h rh">AI: Đạt</div>
+                            <a class="cell ok" th:href="${filterUrls['khop']}"><b th:text="${r.aiPassHumanPass()}"></b><span>Khớp</span></a>
+                            <a class="cell miss" th:href="${filterUrls['bo-sot']}"><b th:text="${r.missed()}"></b><span>AI bỏ sót</span></a>
+                            <div class="h rh">AI: Có lỗi</div>
+                            <a class="cell fa" th:href="${filterUrls['bao-nham']}"><b th:text="${r.falseAlarm()}"></b><span>AI báo nhầm</span></a>
+                            <a class="cell ok" th:href="${filterUrls['khop']}"><b th:text="${r.aiIssuesHumanFail()}"></b><span>Khớp</span></a>
+                        </div>
+                        <p class="small text-muted mt-3 mb-0">Bỏ sót nguy hiểm hơn báo nhầm: phòng bẩn có thể lọt tới khách nếu bật tự duyệt.
+                            Ngoài ra: <b th:text="${r.autoPassed()}"></b> lượt tự duyệt, <b th:text="${r.notCompared()}"></b> lượt chưa đối chiếu,
+                            <b th:text="${r.other()}"></b> lượt ảnh chưa chấm được.</p>
+                    </div></div>
+                    <!-- Theo muc diem -->
+                    <div class="col-lg-7"><div class="vz-card h-100">
+                        <div class="vz-head"><div><h5>Theo mức điểm AI</h5><div class="sub">Giúp chọn ngưỡng tự duyệt: mức điểm nào AI đúng gần như tuyệt đối</div></div></div>
+                        <table class="vz-table">
+                            <thead><tr><th>Điểm</th><th class="r">Lượt chấm</th><th class="r">Có người kiểm</th><th style="width:38%">Độ chính xác</th></tr></thead>
+                            <tbody><tr th:each="b : ${r.bands()}" th:classappend="${aiAutoPass and aiMinScore >= b.min() and aiMinScore <= b.max()} ? 'band-now'">
+                                <td class="fw-semibold"><span th:text="${b.label()}"></span>
+                                    <span th:if="${aiAutoPass and aiMinScore >= b.min() and aiMinScore <= b.max()}" class="vz-pill info ms-1"
+                                          th:title="'Ngưỡng tự duyệt ' + ${aiMinScore}">ngưỡng</span></td>
+                                <td class="r" th:text="${b.total()}" th:classappend="${b.total() == 0} ? 'zero'"></td>
+                                <td class="r" th:text="${b.compared()}" th:classappend="${b.compared() == 0} ? 'zero'"></td>
+                                <td><div th:if="${b.percent() != null}" class="d-flex align-items-center gap-2">
+                                        <div class="vz-bar flex-grow-1"><span th:style="'width:' + ${b.percent()} + '%;background:' + (${b.percent() >= 90} ? 'var(--vz-green)' : (${b.percent() >= 70} ? 'var(--vz-amber)' : 'var(--vz-red)'))"></span></div>
+                                        <b th:text="${b.percent()} + '%'" style="min-width:42px;text-align:right"></b></div>
+                                    <span th:unless="${b.percent() != null}" class="zero small">chưa có dữ liệu</span></td>
+                            </tr></tbody>
+                        </table>
+                    </div></div>
+                </div>
+            </th:block>
+
+            <!-- Danh sach luot AI da cham -->
+            <div class="vz-card mt-3" th:unless="${r.total() == 0}">
+                <div class="vz-head"><div><h5>Các phòng AI đã chấm</h5><div class="sub">Ảnh nhân viên chụp, điểm và kết luận AI, quyết định người kiểm · bấm ảnh để xem lớn</div></div></div>
+                <nav class="ac-tabs" aria-label="Lọc kết quả">
+                    <a th:each="e : ${filterUrls}" th:href="${e.value}" th:classappend="(${e.key == kq} ? 'on ' : '') + (${e.key == 'sai' or e.key == 'bo-sot'} ? 'warn' : '')"
+                       th:if="${e.key == '' or r.filterCounts()[e.key] > 0 or e.key == kq}">
+                        <span th:text="${T(com.hotel.service.AiAccuracyReport).filterLabel(e.key)}"></span><span class="n" th:text="${r.filterCounts()[e.key]}"></span></a>
+                </nav>
+                <div th:if="${#lists.isEmpty(pager.items)}" class="vz-empty"><i class="bi bi-funnel"></i>Không có lượt nào khớp bộ lọc.</div>
+                <div class="ac-row" th:each="c : ${pager.items}" th:with="o=${T(com.hotel.service.AiAccuracyReport).outcome(c)}">
+                    <div class="ac-room"><span th:text="${c.room.roomNumber}"></span><small th:text="${c.room.roomType != null} ? ${c.room.roomType.name} : ''"></small></div>
+                    <div>
+                        <div class="ac-meta"><i class="bi bi-clock me-1"></i><span th:text="${#temporals.format(c.createdAt, 'HH:mm dd/MM/yyyy')}"></span>
+                            <span th:if="${c.cleanerName}" th:text="' · dọn: ' + ${c.cleanerName}"></span>
+                            <span th:if="${c.decidedBy != null and !c.isAutoPassed()}" th:text="' · kiểm: ' + ${c.decidedBy}"></span>
+                            <span th:if="${c.photoQualityLabel() != null}" class="text-warning" th:text="' · ' + ${c.photoQualityLabel()}"></span></div>
+                        <div class="ac-vs">
+                            <span class="vz-pill dot" th:classappend="${c.verdict.name() == 'PASS'} ? 'ok' : (${c.verdict.name() == 'ISSUES'} ? 'bad' : 'muted')"
+                                  th:text="'AI: ' + (${c.verdict.name() == 'PASS'} ? 'Đạt' : (${c.verdict.name() == 'ISSUES'} ? 'Có lỗi' : (${c.verdict.name() == 'UNSURE'} ? 'Chưa chắc' : (${c.verdict.name() == 'PRIVACY'} ? 'Ảnh riêng tư' : 'Không chạy'))))"></span>
+                            <i class="bi bi-arrow-right" th:if="${c.decision != null}"></i>
+                            <span th:if="${c.decision != null and !c.isAutoPassed()}" class="vz-pill dot" th:classappend="${c.decision.name() == 'PASSED'} ? 'ok' : 'bad'"
+                                  th:text="'Người kiểm: ' + (${c.decision.name() == 'PASSED'} ? 'Đạt' : 'Chưa đạt')"></span>
+                            <span class="vz-pill" th:title="${T(com.hotel.service.AiAccuracyReport).outcomeHint(c)}"
+                                  th:classappend="${o.name() == 'KHOP'} ? 'ok' : (${o.name() == 'BO_SOT'} ? 'bad' : (${o.name() == 'BAO_NHAM'} ? 'warn' : (${o.name() == 'TU_DUYET'} ? 'auto' : 'muted')))">
+                                <i class="bi" th:classappend="${o.name() == 'KHOP'} ? 'bi-check2-all' : (${o.name() == 'BO_SOT'} ? 'bi-exclamation-octagon' : (${o.name() == 'BAO_NHAM'} ? 'bi-bell' : (${o.name() == 'TU_DUYET'} ? 'bi-lightning-charge' : 'bi-dash-circle')))"></i>
+                                <span th:text="${o.label}"></span></span>
+                        </div>
+                        <div class="ac-sum" th:if="${c.summary}"><i class="bi bi-stars me-1 text-primary"></i><span th:text="${c.summary}"></span></div>
+                        <ol class="ac-fix" th:unless="${#lists.isEmpty(c.fixList())}"><li th:each="f : ${c.fixList()}" th:text="${f}"></li></ol>
+                    </div>
+                    <div class="ac-side">
+                        <div class="ac-thumbs" th:if="${!#lists.isEmpty(c.photoList())}">
+                            <button type="button" class="js-zoom" th:each="u, s : ${c.photoList()}" th:classappend="${s.index >= 3} ? 'd-none'"
+                                    th:attr="data-group=${c.id}, data-src=@{${u}}, data-cap=${'Phòng ' + c.room.roomNumber + ' · ' + #temporals.format(c.createdAt, 'HH:mm dd/MM')}"
+                                    th:aria-label="'Xem ảnh ' + ${s.count}">
+                                <img th:if="${s.index < 3}" th:src="@{${u}}" loading="lazy" alt="">
+                                <span class="more" th:if="${s.index == 2 and #lists.size(c.photoList()) > 3}" th:text="'+' + ${#lists.size(c.photoList()) - 3}"></span>
+                            </button>
+                        </div>
+                        <span th:if="${#lists.isEmpty(c.photoList())}" class="small text-muted"><i class="bi bi-image"></i> không còn ảnh</span>
+                        <div class="ac-score" th:if="${c.score != null}" th:title="'Điểm AI: ' + ${c.score} + '/100'"
+                             th:style="'--p:' + ${c.score} + ';--c:' + (${c.score >= 85} ? '#2f9e44' : (${c.score >= 70} ? '#f08c00' : '#e03131'))">
+                            <span th:text="${c.score}"></span></div>
+                    </div>
+                </div>
+                <div th:replace="~{fragments/pagination :: pager(${pager})}"></div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div class="lb" id="lb" hidden role="dialog" aria-label="Ảnh phòng">
+    <button type="button" id="lb-prev" aria-label="Ảnh trước"><i class="bi bi-chevron-left"></i></button>
+    <img id="lb-img" alt="Ảnh phòng">
+    <button type="button" id="lb-next" aria-label="Ảnh sau"><i class="bi bi-chevron-right"></i></button>
+    <div class="cap" id="lb-cap"></div>
+</div>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+<th:block th:replace="~{fragments/viz :: scripts}"></th:block>
+<script>
+    (function () {
+        // Xem anh lon
+        var lb = document.getElementById('lb'), img = document.getElementById('lb-img'), cap = document.getElementById('lb-cap');
+        var list = [], i = 0;
+        function show() {
+            img.src = list[i].dataset.src;
+            cap.textContent = list[i].dataset.cap + (list.length > 1 ? '  ·  ' + (i + 1) + '/' + list.length : '');
+            document.getElementById('lb-prev').style.visibility = list.length > 1 ? 'visible' : 'hidden';
+            document.getElementById('lb-next').style.visibility = list.length > 1 ? 'visible' : 'hidden';
+        }
+        function step(n) { i = (i + n + list.length) % list.length; show(); }
+        document.querySelectorAll('.js-zoom').forEach(function (b) {
+            b.addEventListener('click', function () {
+                list = Array.prototype.slice.call(document.querySelectorAll('.js-zoom[data-group="' + b.dataset.group + '"]'));
+                i = list.indexOf(b); show(); lb.hidden = false;
+            });
+        });
+        document.getElementById('lb-prev').addEventListener('click', function (e) { e.stopPropagation(); step(-1); });
+        document.getElementById('lb-next').addEventListener('click', function (e) { e.stopPropagation(); step(1); });
+        lb.addEventListener('click', function (e) { if (e.target === lb || e.target === img) lb.hidden = true; });
+        document.addEventListener('keydown', function (e) {
+            if (lb.hidden) return;
+            if (e.key === 'Escape') lb.hidden = true;
+            if (e.key === 'ArrowLeft') step(-1);
+            if (e.key === 'ArrowRight') step(1);
+        });
+
+        // Bieu do xu huong: cot chong (khop / bo sot / bao nham) + duong do chinh xac
+        var canvas = document.getElementById('acChart');
+        if (!canvas || !window.VZ || !window.Chart) return;
+        var C = VZ.C, num = VZ.num;
+        var rows = Array.prototype.slice.call(document.querySelectorAll('#acTrend tr'));
+        var m = rows.map(function (t) { return num(t.dataset.m); }), ms = rows.map(function (t) { return num(t.dataset.ms); }),
+            fa = rows.map(function (t) { return num(t.dataset.fa); }), n = rows.map(function (t) { return num(t.dataset.n); }),
+            p = rows.map(function (t) { return t.dataset.p === undefined || t.dataset.p === '' ? null : num(t.dataset.p); });
+        var bar = { stack: 's', borderRadius: 2, categoryPercentage: .7, barPercentage: .9, yAxisID: 'y' };
+        new Chart(canvas, {
+            data: { labels: rows.map(function (t) { return t.dataset.l; }), datasets: [
+                Object.assign({ type: 'bar', label: 'Khớp', data: m, backgroundColor: C.green }, bar),
+                Object.assign({ type: 'bar', label: 'Bỏ sót', data: ms, backgroundColor: C.red }, bar),
+                Object.assign({ type: 'bar', label: 'Báo nhầm', data: fa, backgroundColor: C.amber }, bar),
+                { type: 'line', label: 'Độ chính xác', data: p, yAxisID: 'p', borderColor: C.ink, backgroundColor: C.ink, borderWidth: 2,
+                  pointRadius: 3, pointHoverRadius: 5, tension: .25, spanGaps: true }
+            ] },
+            options: {
+                interaction: { mode: 'index', intersect: false },
+                onClick: function (e, el) { if (el.length) location.href = rows[el[0].index].dataset.href; },
+                onHover: function (e, el) { e.native.target.style.cursor = el.length ? 'pointer' : 'default'; },
+                plugins: { tooltip: { callbacks: {
+                    title: function (it) { return rows[it[0].dataIndex].dataset.t; },
+                    label: function (c) { return c.dataset.type === 'line' ? (c.raw == null ? '' : 'Độ chính xác: ' + c.raw + '%') : c.dataset.label + ': ' + c.raw + ' lượt'; },
+                    footer: function (it) { return n[it[0].dataIndex] + ' lượt AI chấm'; } } } },
+                scales: {
+                    x: VZ.axisX({ stacked: true, ticks: { color: C.mut, maxRotation: 0, autoSkip: true, maxTicksLimit: 16, font: { size: 10.5 } } }),
+                    y: VZ.axisY({ stacked: true, beginAtZero: true, ticks: { color: C.mut, precision: 0, maxTicksLimit: 5 }, title: { display: true, text: 'lượt', color: C.mut } }),
+                    p: { position: 'right', min: 0, max: 100, grid: { display: false }, border: { display: false },
+                         ticks: { color: C.mut, stepSize: 25, callback: function (v) { return v + '%'; } } }
+                }
+            }
+        });
+    })();
+</script>
+</body>
+</html>

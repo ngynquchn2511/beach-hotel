@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 04/12/2026 (AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 05/12/2026 (Trang độ chính xác AI chấm phòng; AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -36,6 +36,22 @@
    - Thử AI với khóa thật: đóng gói jar, chạy cổng 8084, dùng curl đăng nhập `quanly.vanthanh@example.com` / `Songxanh@2026` (lấy `_csrf` từ trang `/admin`), POST `/admin/accounting/insights/analyze?month=...` hoặc `/ask/stream`; lệnh mạng phải tắt sandbox.
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
+
+### 05/12/2026 - Trang «Độ chính xác AI chấm phòng» (`/admin/housekeeping/ai-accuracy`)
+- Chủ dự án: «thêm cho admin xem thống kê độ chính xác của AI chấm phòng, dùng list hay biểu đồ, cho chọn ngày tháng cho trực quan»
+  + «admin xem được các phòng AI và ảnh AI đã chấm nữa».
+- Lễ tân / quản lý (ADMIN, STAFF; buồng phòng bị chặn trong `SecurityConfig`). Vào từ nút «Độ chính xác AI» trên bảng Dọn phòng,
+  dòng «Đồng thuận với người kiểm» (giờ là link), hoặc mục «AI chấm phòng» ở menu trái của ADMIN.
+- Chọn kỳ Ngày / Tháng / Năm bằng `fragments/period :: picker` như mọi trang biểu đồ.
+- `AiAccuracyReport` (service, hàm tĩnh `build` dễ test): mỗi lượt chấm xếp vào KHỚP / AI BỎ SÓT (AI đạt, người kiểm chưa đạt) /
+  AI BÁO NHẦM (AI có lỗi, người kiểm đạt) / TỰ DUYỆT / CHƯA ĐỐI CHIẾU / ẢNH CHƯA CHẤM ĐƯỢC (UNSURE, PRIVACY, NOT_RUN).
+  Độ chính xác = khớp / số lượt có người kiểm (không tính tự duyệt). Tỷ lệ bỏ sót, tỷ lệ báo nhầm, điểm TB, tỷ lệ tự duyệt.
+- Giao diện: thẻ số liệu; biểu đồ Chart.js cột chồng (khớp / bỏ sót / báo nhầm) + đường % chính xác (ngày: 14 ngày, tháng: từng
+  ngày, năm: từng tháng; bấm cột để xem kỳ đó); ma trận 2×2 AI - người kiểm (bấm ô để lọc); bảng độ chính xác theo mức điểm
+  (0-49, 50-69, 70-84, 85-100; tô dòng chứa ngưỡng tự duyệt); danh sách các phòng AI đã chấm (số phòng, giờ, người dọn,
+  người kiểm, ảnh thu nhỏ bấm xem lớn, điểm vòng tròn, AI → người kiểm, kết quả, tóm tắt + việc cần làm lại), lọc theo kết quả, phân trang 12.
+- `RoomPhotoCheckRepository.findInRange` (join fetch phòng + loại phòng). Không đổi cấu trúc DB.
+- Test `AiAccuracyIT` (số liệu theo tháng / năm / ngày, mức điểm, bộ lọc, trang hiển thị, buồng phòng bị chặn).
 
 ### 05/12/2026 - Bỏ nút «Cách hoạt động» + ghi chú ý tưởng Keypoint detection (chưa làm)
 - Chủ dự án: «bỏ chữ cách hoạt động của buồng phòng đi, không cần cái đó». Đã bỏ nút + khung 5 bước + CSS/JS liên quan

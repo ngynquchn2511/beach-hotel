@@ -344,6 +344,13 @@ public class RoomPhotoCheckService {
         return new Agreement(decided, agreed);
     }
 
+    // Thong ke do chinh xac AI cham anh theo ky (ngay / thang / nam) + danh sach luot cham theo bo loc
+    public AiAccuracyReport accuracy(com.hotel.util.ReportPeriod period, String filter) {
+        List<RoomPhotoCheck> checks = repository.findInRange(AiAccuracyReport.loadFrom(period).atStartOfDay(),
+                period.toExclusive().atStartOfDay());
+        return AiAccuracyReport.build(checks, period, AiAccuracyReport.normalizeFilter(filter));
+    }
+
     // ===== Tu duyet khi AI cham dat =====
 
     public static final String AUTO_INSPECTOR = "AI (tự duyệt)";

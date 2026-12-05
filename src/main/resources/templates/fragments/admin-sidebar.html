@@ -133,7 +133,7 @@
     <a th:href="@{/admin/room-alerts}" class="list-group-item list-group-item-action"
        th:classappend="${p.startsWith('/admin/room-alerts')} ? 'active'"><i class="bi bi-bell"></i>Khách chờ phòng trống</a>
     <a th:href="@{/admin/housekeeping}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
-       th:classappend="${p.startsWith('/admin/housekeeping')} ? 'active'">
+       th:classappend="${p.startsWith('/admin/housekeeping') and !p.startsWith('/admin/housekeeping/ai-accuracy')} ? 'active'">
         <span><i class="bi bi-stars"></i>Dọn phòng</span>
         <span th:if="${dirtyRoomCount != null and dirtyRoomCount > 0}" class="badge rounded-pill bg-info"
               th:text="${dirtyRoomCount}" title="Phòng chưa sạch"></span>
@@ -185,6 +185,8 @@
        th:classappend="${p.startsWith('/admin/banned-words')} ? 'active'"><i class="bi bi-slash-circle"></i>Từ cấm</a>
     <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/ai-moderation}" class="list-group-item list-group-item-action"
        th:classappend="${p.startsWith('/admin/ai-moderation')} ? 'active'"><i class="bi bi-shield-check"></i>Kiểm duyệt AI</a>
+    <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/housekeeping/ai-accuracy}" class="list-group-item list-group-item-action"
+       th:classappend="${p.startsWith('/admin/housekeeping/ai-accuracy')} ? 'active'"><i class="bi bi-bullseye"></i>AI chấm phòng</a>
     <div class="admin-sidebar-title" sec:authorize="hasRole('ADMIN')">Quản trị</div>
     <a th:href="@{/admin/pricing}" class="list-group-item list-group-item-action" sec:authorize="hasRole('ADMIN')"
        th:classappend="${p.startsWith('/admin/pricing')} ? 'active'"><i class="bi bi-tags"></i>Giá &amp; đặt cọc</a>
