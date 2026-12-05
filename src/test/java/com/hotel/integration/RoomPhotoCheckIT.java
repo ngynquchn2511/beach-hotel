@@ -80,7 +80,8 @@ class RoomPhotoCheckIT extends ItFixtures {
         return new AiRoomInspection("ISSUES", 62, "Phòng tắm còn khăn bẩn, thùng rác chưa đổ.",
                 List.of(new AiRoomInspection.Item("Khăn tắm và đồ dùng: đủ, gấp gọn", "ISSUE", "Khăn vứt trên sàn, ảnh 2"),
                         new AiRoomInspection.Item("Thùng rác: đã đổ, có túi mới", "ISSUE", "Thùng rác đầy, ảnh 3")),
-                List.of("Thay khăn tắm mới, gấp gọn trên giá (ảnh 2)", "Đổ thùng rác, lồng túi mới (ảnh 3)"), "OK", false);
+                List.of("Thay khăn tắm mới, gấp gọn trên giá (ảnh 2)", "Đổ thùng rác, lồng túi mới (ảnh 3)"), "OK", false,
+                List.of(new AiRoomInspection.Spot(1, 2, 120, 560, 300, 250), new AiRoomInspection.Spot(2, 3, 700, 600, 180, 300)));
     }
 
     private FakeGateway fake;
@@ -182,6 +183,9 @@ class RoomPhotoCheckIT extends ItFixtures {
                 .andExpect(content().string(containsString("Cần làm lại")))
                 .andExpect(content().string(containsString("Thay khăn tắm mới, gấp gọn trên giá (ảnh 2)")))
                 .andExpect(content().string(containsString("Việc cần làm lại")))
+                // Moi loi co anh cat dung cho loi (anh 2 cho viec 1, anh 3 cho viec 2)
+                .andExpect(content().string(containsString("data-box=\"0.12,0.56,0.3,0.25\"")))
+                .andExpect(content().string(containsString("Lỗi 2 · Đổ thùng rác")))
                 .andExpect(content().string(containsString("Vẫn báo xong")))
                 .andExpect(content().string(containsString("Sửa xong, chụp lại")));
 
@@ -232,6 +236,19 @@ class RoomPhotoCheckIT extends ItFixtures {
         assertThat(invokeApply(contradictory).getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.ISSUES);
         AiRoomInspection dark = new AiRoomInspection("PASS", 70, "Ảnh tối", List.of(), List.of(), "TOO_DARK", false);
         assertThat(invokeApply(dark).getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.UNSURE);
+        // Khoanh vung: sai so thu tu viec / anh / trung viec / qua nho bi bo, toa do tran ra ngoai anh bi ep vao 0-1000
+        AiRoomInspection spots = new AiRoomInspection("ISSUES", 50, "x", List.of(), List.of("Lau sàn", "Thay khăn"), "OK", false,
+                List.of(new AiRoomInspection.Spot(1, 1, 900, -50, 400, 300), new AiRoomInspection.Spot(1, 2, 0, 0, 100, 100),
+                        new AiRoomInspection.Spot(3, 1, 0, 0, 100, 100), new AiRoomInspection.Spot(2, 9, 0, 0, 100, 100),
+                        new AiRoomInspection.Spot(2, 1, 10, 10, 3, 3), new AiRoomInspection.Spot(2, 2, 500, 500, 200, 200)));
+        RoomPhotoCheck sp = invokeApply(spots);
+        assertThat(sp.getSpots()).isEqualTo("1|1|900|0|100|300\n2|2|500|500|200|200");
+        sp.setPhotos("/a.jpg");
+        assertThat(sp.spotFor(1)).isNotNull();
+        assertThat(sp.spotFor(2)).isNull(); // anh 2 khong ton tai
+        AiRoomInspection passWithSpots = new AiRoomInspection("PASS", 95, "x", List.of(), List.of("Lau"), "OK", false,
+                List.of(new AiRoomInspection.Spot(1, 1, 0, 0, 100, 100)));
+        assertThat(invokeApply(passWithSpots).getSpots()).isNull();
         AiRoomInspection junk = new AiRoomInspection("XYZ", 140, null, null, null, null, false);
         RoomPhotoCheck j = invokeApply(junk);
         assertThat(j.getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.UNSURE);

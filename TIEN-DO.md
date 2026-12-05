@@ -37,6 +37,19 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 05/12/2026 - AI khoanh vùng lỗi trên ảnh, mỗi lỗi có ảnh cắt riêng
+- Chủ dự án: «với mỗi lỗi sẽ chụp ảnh lại lỗi đó, khi ấn vào xem ảnh ở lỗi chỉ hiện lỗi đó».
+- `AiRoomInspection.spots` (record `Spot`: fix, photo, x, y, w, h thang 0-1000; giữ constructor cũ 7 tham số), lời dặn thêm cách khoanh,
+  `MAX_TOKENS` 1200 → 1600. `RoomPhotoCheckService.spotText` chuẩn hóa: bỏ vùng sai số việc / số ảnh / trùng việc / quá nhỏ,
+  ép tọa độ vào 0-1000, kết luận PASS thì không lưu vùng. Cột mới `room_photo_checks.spots` (`sql/2026-12-05_khoanh-vung-loi-anh.sql`,
+  đã kiểm chứng trên DB nháp + `ddl-auto=validate`, đã áp vào DB dev). `RoomPhotoCheck.spotList()`, `spotFor(n)` (ảnh đã xóa → null).
+- Giao diện: cạnh mỗi «Việc cần làm lại» có ảnh nhỏ cắt đúng vùng lỗi (canvas, nới rộng 60%, tối thiểu 1/4 ảnh, khung đỏ);
+  bấm vào → trình xem chỉ hiện vùng lỗi, nút «Xem cả ảnh» hiện toàn ảnh có khung đỏ + làm tối phần ngoài; ← → chuyển lỗi.
+  Không lưu thêm file ảnh: cắt trên trình duyệt từ ảnh gốc.
+- Thử thật với Haiku 5.5 trên 3 ảnh bộ test «có lỗi» (thùng rác tràn, bồn cầu, giường bừa): ~9 giây, 8.828 token vào / 845 ra;
+  khoanh trúng thùng rác, bồn cầu lệch xuống dưới một chút nhưng vẫn chứa chỗ lỗi, giường trúng vùng ga nhăn + quần áo.
+  Giao diện ghi «Vùng do AI khoanh, có thể lệch một chút».
+
 ### 05/12/2026 - Buồng phòng mặc định chỉ thấy việc của mình
 - Chủ dự án: «đang đăng nhập tài khoản Mơ mà sao phòng dọn của Toàn vẫn hiện».
 - `GET /admin/housekeeping` với tài khoản HOUSEKEEPER: mặc định = «Việc của tôi» (phòng giao cho mình + phòng chưa ai nhận);

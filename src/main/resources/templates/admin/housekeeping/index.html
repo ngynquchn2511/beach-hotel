@@ -91,6 +91,14 @@
         .aic-fixes { margin: 0; padding: 0; list-style: none; counter-reset: fx; }
         .aic-fixes li { counter-increment: fx; position: relative; padding: 4px 0 4px 28px; border-bottom: 1px dashed #f1f3f5; }
         .aic-fixes li:last-child { border-bottom: 0; }
+        .aic-fixes li.has-spot { display: flex; gap: 10px; align-items: flex-start; }
+        .aic-spot { position: relative; flex: none; width: 88px; height: 66px; padding: 0; border: 1px solid #ffc9c9; border-radius: 8px;
+                    overflow: hidden; background: #f1f3f5; cursor: zoom-in; }
+        .aic-spot canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .2s; }
+        .aic-spot.ready canvas { opacity: 1; }
+        .aic-spot span { position: absolute; left: 3px; bottom: 3px; font-size: .6rem; font-weight: 800; color: #fff;
+                         background: rgba(201,42,42,.85); border-radius: 4px; padding: 0 4px; }
+        .aic-spot:hover { box-shadow: 0 0 0 2px #ff8787; }
         .aic-fixes li::before { content: counter(fx); position: absolute; left: 0; top: 4px; width: 20px; height: 20px; border-radius: 50%;
                                 background: #fff0f0; color: #c92a2a; font-weight: 800; font-size: .7rem; display: grid; place-items: center; }
         .aic-items summary { cursor: pointer; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #6c757d;
@@ -162,6 +170,10 @@
         @keyframes pm-scan { from { top: 6%; } to { top: 92%; } }
         .lb-img { max-width: 96vw; max-height: 80vh; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
         #lb { flex-direction: column; gap: 10px; align-items: center; justify-content: center; background: rgba(10,14,22,.88); }
+        .lb-stage { position: relative; display: inline-block; line-height: 0; overflow: hidden; border-radius: 10px; }
+        .lb-stage[hidden], #lb-crop[hidden], .lb-tools[hidden], .lb-mark[hidden] { display: none; }
+        .lb-mark { position: absolute; border: 3px solid #ff3b30; border-radius: 4px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); pointer-events: none; }
+        .lb-tools { display: flex; align-items: center; gap: 10px; color: #adb5bd; font-size: .78rem; }
         .lb-cap { color: #e9ecef; font-size: .85rem; font-variant-numeric: tabular-nums; }
         .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0;
                   background: rgba(255,255,255,.14); color: #fff; font-size: 1.3rem; }
@@ -261,7 +273,7 @@
                     <li><b>Chụp ảnh</b><p>Nhân viên chụp 1-<span th:text="${maxPhotos}">4</span> ảnh phòng trống. Điện thoại tự xoay đúng chiều và thu nhỏ ảnh trước khi gửi (nhẹ khi mạng yếu).</p></li>
                     <li><b>Xử lý ảnh</b><p>Máy chủ thu nhỏ còn cạnh dài 1280 px và ghi lại JPEG - xóa hết thông tin kèm ảnh (vị trí GPS, loại máy).</p></li>
                     <li><b>AI chấm</b><p>Claude đóng vai giám sát buồng phòng, xem các ảnh cùng lúc và chấm từng hạng mục trong
-                        <span th:text="${#lists.size(checklist)}"></span> mục: <i>Đạt</i> / <i>Lỗi</i> / <i>Không thấy</i>, cho điểm 0-100 và ghi việc cần làm lại kèm số ảnh.</p></li>
+                        <span th:text="${#lists.size(checklist)}"></span> mục: <i>Đạt</i> / <i>Lỗi</i> / <i>Không thấy</i>, cho điểm 0-100, ghi việc cần làm lại và khoanh vùng chỗ lỗi trên ảnh.</p></li>
                     <li><b>Kiểm tra chéo</b><p>Hệ thống không tin mù quáng: AI nói đạt nhưng có mục lỗi → tính <i>Cần làm lại</i>; ảnh tối / mờ → <i>Chưa kết luận</i>; ảnh có người / giấy tờ → xóa ngay.</p></li>
                     <li><b>Quyết định</b><p><i>Cần làm lại</i>: báo nhân viên sửa trước. Đạt: chuyển lễ tân kiểm
                         <th:block th:if="${aiAutoPass and inspectionRequired}">- hoặc tự duyệt nếu từ <b class="d-inline" th:text="${aiMinScore}"></b> điểm và thấy rõ cả giường lẫn phòng tắm</th:block>.</p></li>
@@ -455,7 +467,14 @@
                                     </div>
                                     <div class="aic-sec" th:unless="${#lists.isEmpty(pc.fixList())}">
                                         <h6><i class="bi bi-tools me-1"></i>Việc cần làm lại</h6>
-                                        <ol class="aic-fixes"><li th:each="f : ${pc.fixList()}" th:text="${f}"></li></ol>
+                                        <ol class="aic-fixes">
+                                            <li th:each="f, st : ${pc.fixList()}" th:with="sp=${pc.spotFor(st.count)}" th:classappend="${sp != null} ? 'has-spot'">
+                                                <button th:if="${sp != null}" type="button" class="aic-spot js-spot" title="Bấm để xem chỗ lỗi"
+                                                        th:attr="data-src=@{${pc.photoList()[sp.photo() - 1]}},data-box=${sp.box()},data-cap=|Lỗi ${st.count} · ${f}|">
+                                                    <canvas width="192" height="144"></canvas><span th:text="'Ảnh ' + ${sp.photo()}"></span></button>
+                                                <span th:text="${f}"></span>
+                                            </li>
+                                        </ol>
                                     </div>
                                     <div class="aic-sec" th:unless="${#lists.isEmpty(pc.photoList())}">
                                         <div class="aic-photos">
@@ -640,8 +659,13 @@
 </div>
 <!-- Phong to anh -->
 <div class="pm-backdrop" id="lb" hidden role="dialog" aria-modal="true" aria-label="Xem ảnh phòng">
-    <img class="lb-img" id="lb-img" alt="Ảnh phòng">
+    <div class="lb-stage" id="lb-stage"><img class="lb-img" id="lb-img" alt="Ảnh phòng"><i class="lb-mark" id="lb-mark" hidden></i></div>
+    <canvas class="lb-img" id="lb-crop" hidden></canvas>
     <div class="lb-cap" id="lb-cap"></div>
+    <div class="lb-tools" id="lb-tools" hidden>
+        <button type="button" class="btn btn-sm btn-light" id="lb-mode"></button>
+        <span>Vùng do AI khoanh, có thể lệch một chút</span>
+    </div>
     <button type="button" class="lb-nav prev" id="lb-prev" aria-label="Ảnh trước"><i class="bi bi-chevron-left"></i></button>
     <button type="button" class="lb-nav next" id="lb-next" aria-label="Ảnh sau"><i class="bi bi-chevron-right"></i></button>
 </div>
@@ -736,21 +760,78 @@
             HTMLFormElement.prototype.submit.call(form);
         }
 
-        // Phong to anh: xem lan luot cac anh cua cung 1 lan kiem (nut / phim mui ten), bam nen de dong
+        // Vung cat quanh cho loi (toa do ty le 0-1): noi rong them cho thay boi canh, toi thieu 1/4 anh, theo ty le khung (neu co)
+        function spotRegion(W, H, b, aspect) {
+            var x = b[0] * W, y = b[1] * H, w = b[2] * W, h = b[3] * H;
+            x -= w * 0.3; y -= h * 0.3; w *= 1.6; h *= 1.6;
+            if (w < W * 0.25) { x -= (W * 0.25 - w) / 2; w = W * 0.25; }
+            if (h < H * 0.25) { y -= (H * 0.25 - h) / 2; h = H * 0.25; }
+            if (aspect) {
+                if (w / h < aspect) { var nw = h * aspect; x -= (nw - w) / 2; w = nw; }
+                else { var nh = w / aspect; y -= (nh - h) / 2; h = nh; }
+            }
+            w = Math.min(w, W); h = Math.min(h, H);
+            x = Math.max(0, Math.min(x, W - w)); y = Math.max(0, Math.min(y, H - h));
+            return [x, y, w, h];
+        }
+        // Ve vung loi len canvas + khung do quanh dung cho AI chi
+        function drawSpot(canvas, img, b, cw, ch, aspect) {
+            var W = img.naturalWidth, H = img.naturalHeight, r = spotRegion(W, H, b, aspect);
+            if (!cw) { var s = Math.min(window.innerWidth * 0.92 / r[2], window.innerHeight * 0.72 / r[3], 3); cw = r[2] * s; ch = r[3] * s; }
+            canvas.width = Math.round(cw); canvas.height = Math.round(ch);
+            var k = canvas.width / r[2], g = canvas.getContext('2d');
+            g.drawImage(img, r[0], r[1], r[2], r[3], 0, 0, canvas.width, canvas.height);
+            g.strokeStyle = '#ff3b30'; g.lineWidth = Math.max(2, canvas.width / 90);
+            g.strokeRect((b[0] * W - r[0]) * k, (b[1] * H - r[1]) * k, b[2] * W * k, b[3] * H * k);
+        }
+        function boxOf(el) { return el && el.dataset.box ? el.dataset.box.split(',').map(Number) : null; }
+
+        // Anh nho canh tung viec can lam lai: chi cat vung loi
+        document.querySelectorAll('.js-spot canvas').forEach(function (cv) {
+            var el = cv.parentNode, im = new Image();
+            im.onload = function () { drawSpot(cv, im, boxOf(el), 192, 144, 4 / 3); el.classList.add('ready'); };
+            im.src = el.dataset.src;
+        });
+
+        // Phong to anh: xem lan luot cac anh cua cung 1 lan kiem (nut / phim mui ten), bam nen de dong.
+        // Mo tu 1 loi: mac dinh chi hien vung loi, nut chuyen sang ca anh co khung do
         var lb = document.getElementById('lb'), lbImg = document.getElementById('lb-img'), lbCap = document.getElementById('lb-cap');
         var lbPrev = document.getElementById('lb-prev'), lbNext = document.getElementById('lb-next'), lbSet = [], lbAt = 0;
+        var lbStage = document.getElementById('lb-stage'), lbCrop = document.getElementById('lb-crop'), lbMark = document.getElementById('lb-mark');
+        var lbTools = document.getElementById('lb-tools'), lbModeBtn = document.getElementById('lb-mode'), lbFull = false;
+        function lbRender() {
+            var box = boxOf(lbSet[lbAt]), crop = !!box && !lbFull;
+            lbTools.hidden = !box; lbMark.hidden = !box;
+            lbCrop.hidden = !crop; lbStage.hidden = crop;
+            lbModeBtn.innerHTML = crop ? '<i class="bi bi-arrows-fullscreen me-1"></i>Xem cả ảnh' : '<i class="bi bi-bullseye me-1"></i>Chỉ xem chỗ lỗi';
+            if (box) {
+                lbMark.style.left = box[0] * 100 + '%'; lbMark.style.top = box[1] * 100 + '%';
+                lbMark.style.width = box[2] * 100 + '%'; lbMark.style.height = box[3] * 100 + '%';
+            }
+            if (crop && lbImg.complete && lbImg.naturalWidth) drawSpot(lbCrop, lbImg, box);
+        }
+        lbImg.addEventListener('load', lbRender);
         function lbShow(i) {
             lbAt = (i + lbSet.length) % lbSet.length;
-            lbImg.src = lbSet[lbAt].dataset.src; lbCap.textContent = lbSet[lbAt].dataset.cap || '';
+            lbCap.textContent = lbSet[lbAt].dataset.cap || '';
             lbPrev.hidden = lbNext.hidden = lbSet.length < 2;
+            if (lbImg.getAttribute('src') !== lbSet[lbAt].dataset.src) {
+                lbCrop.hidden = true; lbImg.src = lbSet[lbAt].dataset.src;
+            }
+            lbRender();
+        }
+        function lbOpen(b, group, sel) {
+            lbSet = Array.prototype.slice.call((b.closest(group) || b.parentNode).querySelectorAll(sel));
+            lbFull = false; lbShow(lbSet.indexOf(b)); lb.hidden = false;
         }
         document.querySelectorAll('.js-zoom').forEach(function (b) {
-            b.addEventListener('click', function () {
-                var box = b.closest('.aic-photos') || b.parentNode;
-                lbSet = Array.prototype.slice.call(box.querySelectorAll('.js-zoom'));
-                lbShow(lbSet.indexOf(b)); lb.hidden = false;
-            });
+            b.addEventListener('click', function () { lbOpen(b, '.aic-photos', '.js-zoom'); });
         });
+        document.querySelectorAll('.js-spot').forEach(function (b) {
+            b.addEventListener('click', function () { lbOpen(b, '.aic-fixes', '.js-spot'); });
+        });
+        lbModeBtn.addEventListener('click', function (ev) { ev.stopPropagation(); lbFull = !lbFull; lbRender(); });
+        lbCrop.addEventListener('click', function (ev) { ev.stopPropagation(); });
         lbPrev.addEventListener('click', function (ev) { ev.stopPropagation(); lbShow(lbAt - 1); });
         lbNext.addEventListener('click', function (ev) { ev.stopPropagation(); lbShow(lbAt + 1); });
         lbImg.addEventListener('click', function (ev) { ev.stopPropagation(); if (lbSet.length > 1) lbShow(lbAt + 1); });

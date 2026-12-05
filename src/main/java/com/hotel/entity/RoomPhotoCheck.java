@@ -58,6 +58,10 @@ public class RoomPhotoCheck {
     @Column(name = "fixes", length = 1000)
     private String fixes;
 
+    // Khoanh vung loi cho tung viec can lam lai: moi dong "fix|photo|x|y|w|h" (fix, photo tinh tu 1; toa do 0-1000)
+    @Column(name = "spots", length = 1000)
+    private String spots;
+
     @Column(name = "photo_quality", length = 12)
     private String photoQuality;
 
@@ -109,6 +113,40 @@ public class RoomPhotoCheck {
             String[] p = l.split("[|]", 3);
             return new String[]{p[0], p.length > 1 ? p[1] : "", p.length > 2 ? p[2] : ""};
         }).toList();
+    }
+
+    // Vung loi tren anh: toa do thang 0-1000 tu goc tren trai
+    public record Spot(int fix, int photo, int x, int y, int w, int h) {
+        // Cho data-box tren giao dien: ty le 0-1
+        public String box() {
+            return x / 1000.0 + "," + y / 1000.0 + "," + w / 1000.0 + "," + h / 1000.0;
+        }
+    }
+
+    public List<Spot> spotList() {
+        if (spots == null || spots.isBlank()) {
+            return List.of();
+        }
+        List<Spot> out = new java.util.ArrayList<>();
+        for (String line : spots.split("\n")) {
+            String[] p = line.trim().split("[|]");
+            try {
+                if (p.length == 6) {
+                    out.add(new Spot(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]),
+                            Integer.parseInt(p[3]), Integer.parseInt(p[4]), Integer.parseInt(p[5])));
+                }
+            } catch (NumberFormatException ignored) {
+                // dong hong: bo qua
+            }
+        }
+        return out;
+    }
+
+    // Vung loi cua viec can lam lai thu n (tinh tu 1) - chi khi anh do con (anh bi xoa thi null)
+    public Spot spotFor(int fix) {
+        int photoCount = photoList().size();
+        return spotList().stream().filter(s -> s.fix() == fix && s.photo() >= 1 && s.photo() <= photoCount)
+                .findFirst().orElse(null);
     }
 
     // So hang muc theo trang thai (OK / ISSUE / NOT_VISIBLE) - cho thanh tong hop tren the AI
