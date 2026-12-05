@@ -64,7 +64,7 @@
   (xanh ≥ 85, cam ≥ 70, đỏ), kết luận có biểu tượng (Đạt chuẩn đón khách / Cần làm lại / Chưa đủ cơ sở / Ảnh riêng tư / AI chưa chấm),
   thanh tổng hợp hạng mục (đạt · lỗi · không thấy), «Việc cần làm lại» đánh số, ảnh 4:3, bảng danh sách kiểm có nhãn trạng thái
   (tự mở khi có lỗi), chân thẻ: chất lượng ảnh, **lý do chưa tự duyệt** (`autoPassBlocker`), cảnh báo «vẫn báo xong».
-- Nút «Cách hoạt động» trên băng AI mở khung 5 bước (Chụp → Xử lý ảnh → AI chấm → Kiểm tra chéo → Quyết định) + 4 nguyên tắc.
+- Nút «Cách hoạt động» trên băng AI mở khung 5 bước (Chụp → Xử lý ảnh → AI chấm → Kiểm tra chéo → Quyết định) + 4 nguyên tắc. **(Đã bỏ 05/12 theo yêu cầu - không cần.)**
 - Màn chờ AI có 4 bước tiến trình (ước lượng theo thời gian); xem ảnh lớn có chú thích «Phòng X · ảnh n/m», nút / phím ← → chuyển ảnh.
 - `RoomPhotoCheck.itemCount(status)`, `photoQualityLabel()`; test `RoomPhotoCheckIT` thêm kiểm tra thẻ mới.
 

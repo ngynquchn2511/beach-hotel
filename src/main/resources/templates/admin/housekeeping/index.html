@@ -125,19 +125,6 @@
         .ai-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-radius: 12px; padding: 8px 12px;
                      background: linear-gradient(90deg, #f3eeff, #eaf5ff); border: 1px solid #ddd2fb; font-size: .84rem; }
         .ai-banner.off { background: #f8f9fa; border-color: #e9ecef; color: #6c757d; }
-        .ai-how-btn { border: 0; background: none; padding: 0; color: #4b2a8c; font-weight: 700; text-decoration: underline dotted; text-underline-offset: 3px; }
-        /* Cach AI kiem hoat dong */
-        .ai-how { background: #fff; border: 1px solid #e3e8ef; border-radius: 12px; padding: 14px 16px; font-size: .83rem; }
-        .ai-how[hidden] { display: none; }
-        .ai-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; counter-reset: st; margin: 0; padding: 0; list-style: none; }
-        .ai-flow li { counter-increment: st; border: 1px solid #edf0f3; border-radius: 10px; padding: 10px 12px 10px; background: #fbfcfe; position: relative; }
-        .ai-flow li::before { content: counter(st); position: absolute; top: -9px; left: 10px; width: 20px; height: 20px; border-radius: 50%;
-                              background: #4b2a8c; color: #fff; font-size: .7rem; font-weight: 800; display: grid; place-items: center; }
-        .ai-flow b { display: block; margin: 4px 0 2px; }
-        .ai-flow p { margin: 0; color: #495057; }
-        .ai-rules { margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 16px; color: #495057; }
-        .ai-rules div { display: flex; gap: 6px; }
-        .ai-rules i { color: #4b2a8c; }
         /* Cua so chup anh + phong to anh (tu viet, trang khong nap bootstrap.js) */
         .pm-backdrop { position: fixed; inset: 0; background: rgba(16, 24, 40, .55); z-index: 1060; display: flex;
                        align-items: flex-end; justify-content: center; padding: 0; backdrop-filter: blur(2px); }
@@ -239,8 +226,6 @@
                 <span th:if="${aiPhotoActive}">Dọn xong bấm <b>«Đã dọn xong»</b> → chụp 1-4 ảnh → AI chấm theo
                     <b th:text="${#lists.size(checklist)} + ' hạng mục'"></b> trong vài giây, thấy lỗi báo ngay để sửa trước khi lễ tân kiểm.</span>
                 <span th:unless="${aiPhotoActive}">Đang tắt (chưa có ANTHROPIC_API_KEY) - ảnh vẫn được lưu để lễ tân xem.</span>
-                <button type="button" class="ai-how-btn" id="ai-how-btn" aria-controls="ai-how" aria-expanded="false">
-                    <i class="bi bi-info-circle"></i> Cách hoạt động</button>
                 <span th:if="${aiPhotoActive and inspectionRequired and aiAutoPass}" class="badge rounded-pill text-bg-success"
                       th:title="'AI chấm đạt từ ' + ${aiMinScore} + ' điểm, thấy rõ giường và phòng tắm thì phòng sạch ngay, sẵn sàng đón khách'">
                     <i class="bi bi-lightning-charge-fill"></i> <span th:text="'Tự duyệt từ ' + ${aiMinScore} + ' điểm'"></span></span>
@@ -262,29 +247,6 @@
                     </select>
                 </form>
             </div>
-
-            <!-- Giai thich cach AI kiem anh -->
-            <section class="ai-how mb-3" id="ai-how" hidden>
-                <div class="d-flex align-items-center mb-3">
-                    <b><i class="bi bi-diagram-3 me-1"></i>AI kiểm ảnh phòng hoạt động thế nào</b>
-                    <button type="button" class="btn-close ms-auto" aria-label="Đóng" data-how-close></button>
-                </div>
-                <ol class="ai-flow">
-                    <li><b>Chụp ảnh</b><p>Nhân viên chụp 1-<span th:text="${maxPhotos}">4</span> ảnh phòng trống. Điện thoại tự xoay đúng chiều và thu nhỏ ảnh trước khi gửi (nhẹ khi mạng yếu).</p></li>
-                    <li><b>Xử lý ảnh</b><p>Máy chủ thu nhỏ còn cạnh dài 1280 px và ghi lại JPEG - xóa hết thông tin kèm ảnh (vị trí GPS, loại máy).</p></li>
-                    <li><b>AI chấm</b><p>Claude đóng vai giám sát buồng phòng, xem các ảnh cùng lúc và chấm từng hạng mục trong
-                        <span th:text="${#lists.size(checklist)}"></span> mục: <i>Đạt</i> / <i>Lỗi</i> / <i>Không thấy</i>, cho điểm 0-100, ghi việc cần làm lại và khoanh vùng chỗ lỗi trên ảnh.</p></li>
-                    <li><b>Kiểm tra chéo</b><p>Hệ thống không tin mù quáng: AI nói đạt nhưng có mục lỗi → tính <i>Cần làm lại</i>; ảnh tối / mờ → <i>Chưa kết luận</i>; ảnh có người / giấy tờ → xóa ngay.</p></li>
-                    <li><b>Quyết định</b><p><i>Cần làm lại</i>: báo nhân viên sửa trước. Đạt: chuyển lễ tân kiểm
-                        <th:block th:if="${aiAutoPass and inspectionRequired}">- hoặc tự duyệt nếu từ <b class="d-inline" th:text="${aiMinScore}"></b> điểm và thấy rõ cả giường lẫn phòng tắm</th:block>.</p></li>
-                </ol>
-                <div class="ai-rules">
-                    <div><i class="bi bi-eye"></i><span>AI chỉ kết luận theo điều thấy rõ trong ảnh - mục không có trong ảnh nào thì ghi «Không thấy», không đoán.</span></div>
-                    <div><i class="bi bi-person-check"></i><span>Người kiểm luôn có quyền cuối. Mỗi lần kiểm được so với AI để đo độ đồng thuận 30 ngày.</span></div>
-                    <div><i class="bi bi-cloud-slash"></i><span>AI tắt, lỗi, chậm hoặc hết lượt trong ngày: ảnh vẫn được lưu, nhân viên vẫn báo xong bình thường.</span></div>
-                    <div><i class="bi bi-lock"></i><span>Ảnh chỉ nhân viên xem được; chữ xuất hiện trong ảnh không được coi là lệnh cho AI.</span></div>
-                </div>
-            </section>
 
             <!-- O tong (bam de loc) -->
             <div class="hk-stats mb-4">
@@ -842,14 +804,8 @@
             if (ev.key === 'ArrowRight') lbShow(lbAt + 1);
         });
 
-        // Khung giai thich cach AI kiem anh
-        var how = document.getElementById('ai-how'), howBtn = document.getElementById('ai-how-btn');
-        function howToggle(show) { how.hidden = !show; howBtn.setAttribute('aria-expanded', String(show)); }
-        howBtn.addEventListener('click', function () { howToggle(how.hidden); });
-        how.querySelector('[data-how-close]').addEventListener('click', function () { howToggle(false); });
-
         // Tu tai lai moi 2 phut - tru khi dang chup anh / xem anh (khong mat anh dang chon)
-        setInterval(function () { if (pm.hidden && lb.hidden && how.hidden && !busy) location.reload(); }, 120000);
+        setInterval(function () { if (pm.hidden && lb.hidden && !busy) location.reload(); }, 120000);
     })();
 </script>
 <script>
