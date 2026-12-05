@@ -1,0 +1,21 @@
+<!--
+  Cau hinh gan nhan Label Studio cho mo hinh diem moc phong khach san (dan vao Settings > Labeling Interface > Code).
+  Moi do vat: 1 khung (RectangleLabels) + 4 diem goc (KeyPointLabels) theo huong nhin tu may anh.
+  Xem huong dan day du: ml/README.md
+-->
+<View>
+  <Header value="Khoanh từng đồ vật bằng khung, rồi chấm đủ 4 góc của nó (nhìn từ máy ảnh)"/>
+  <Image name="image" value="$image" zoom="true" zoomControl="true" rotateControl="false"/>
+  <RectangleLabels name="obj" toName="image" strokeWidth="2">
+    <Label value="chan" background="#1c7ed6" hint="Phần chăn gấp ở đầu / cuối giường: 4 góc = 2 góc mép trên + 2 góc mép gấp"/>
+    <Label value="goi" background="#f59f00" hint="Từng chiếc gối: 4 góc gối"/>
+    <Label value="khan" background="#2f9e44" hint="Khăn tắm / khăn mặt đã gấp: 4 góc"/>
+    <Label value="dem" background="#7048e8" hint="Mặt đệm: 4 góc đệm (để lấy trục giữa giường)"/>
+  </RectangleLabels>
+  <KeyPointLabels name="kp" toName="image" strokeWidth="2" smart="false">
+    <Label value="tren_trai" background="#e03131"/>
+    <Label value="tren_phai" background="#f08c00"/>
+    <Label value="duoi_phai" background="#2b8a3e"/>
+    <Label value="duoi_trai" background="#1971c2"/>
+  </KeyPointLabels>
+</View>

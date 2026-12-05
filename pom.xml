@@ -95,6 +95,12 @@
             <artifactId>h2</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Deep learning: chay mo hinh YOLO (ONNX) nhan dien do vat / diem moc trong anh phong ngay trong ung dung Java -->
+        <dependency>
+            <groupId>com.microsoft.onnxruntime</groupId>
+            <artifactId>onnxruntime</artifactId>
+            <version>1.18.0</version>
+        </dependency>
     </dependencies>
 
     <build>

@@ -1,0 +1,9 @@
+# Moi truong huan luyen deep learning (CPU). Co GPU NVIDIA thi cai torch ban CUDA theo pytorch.org
+# python -m venv ml/.venv
+# ml/.venv/Scripts/python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# ml/.venv/Scripts/python -m pip install -r ml/requirements.txt
+ultralytics>=8.3
+onnx
+onnxslim
+onnxruntime
+pillow

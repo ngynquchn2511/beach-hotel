@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 05/12/2026 (Trang độ chính xác AI chấm phòng; AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 05/12/2026 (Deep learning kiểm ảnh phòng - YOLO + keypoint; Trang độ chính xác AI chấm phòng; AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -36,6 +36,35 @@
    - Thử AI với khóa thật: đóng gói jar, chạy cổng 8084, dùng curl đăng nhập `quanly.vanthanh@example.com` / `Songxanh@2026` (lấy `_csrf` từ trang `/admin`), POST `/admin/accounting/insights/analyze?month=...` hoặc `/ask/stream`; lệnh mạng phải tắt sandbox.
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
+
+### 05/12/2026 - Deep learning kiểm ảnh phòng (YOLO nhận diện vật thể + keypoint đo chăn / gối / khăn)
+- Chủ dự án: «giờ kết hợp deep learning để nhận diện phòng đi» (sau khi hỏi về ý tưởng keypoint detection ở mục dưới).
+- **Chạy ngay trong Java** bằng ONNX Runtime (`com.microsoft.onnxruntime:onnxruntime` **1.18.0**; bản 1.22 lỗi «DLL initialization
+  routine failed» trên Windows + JDK 21). Gói `com.hotel.service.vision`:
+  - `YoloOnnx`: nạp file ONNX của Ultralytics, letterbox 640, giải mã đầu ra detect `[1,4+nc,N]` / pose `[1,4+nc+nk*3,N]`, NMS,
+    đọc tên lớp + `kpt_shape` từ metadata.
+  - `RoomVisionService` (interface `RoomVision`): mô hình nhận diện `classpath:models/room-detector.onnx` (YOLO11n COCO, 10 MB,
+    có trong repo) + mô hình điểm mốc `file:ml/models/room-keypoints.onnx` (chưa có → tự bỏ qua). Nạp lúc dùng lần đầu, lỗi thì tắt.
+  - `RoomGeometryRules`: luật từ 4 góc mỗi đồ vật (lớp `chan`, `goi`, `khan`, `dem`): CHAN_DEU (mép gấp lệch ≤ 3°), CHAN_THANG
+    (chăn so với đệm ≤ 3°), GOI_CAN (đối xứng qua trục giữa giường ≤ 5% bề rộng), KHAN_VUONG (≤ 5°). Ngưỡng ở `app.ai.vision.*`.
+  - `VisionReport`: kết quả + lưu / đọc cột mới `room_photo_checks.vision` (`sql/2026-12-05_deep-learning-anh-phong.sql`, đã áp DB dev).
+- Gắn vào `RoomPhotoCheckService.check`: deep learning chạy **trước** Claude → ảnh có người (≥ 60%, ≥ 1,5% ảnh) thì xóa ảnh, PRIVACY,
+  không gọi Claude; luật điểm mốc lỗi → thêm «Việc cần làm lại» + khoanh vùng, kết luận ISSUES, điểm ≤ 79, ghi hạng mục
+  «(đo bằng deep learning)»; Claude tắt mà luật lỗi → vẫn ISSUES. **Tự duyệt** thêm điều kiện: YOLO phải thấy giường + bồn cầu / bồn rửa.
+- Giao diện bảng Dọn phòng: nhãn «Deep learning» trên thanh AI; thẻ kiểm định có mục Deep learning (chip đồ vật + % tin cậy, bấm mở
+  ảnh có khung; cảnh báo chưa thấy giường / phòng tắm; «Có thể còn đồ của khách cũ»; bảng luật: số đo / ngưỡng).
+- Thư mục `ml/` (hướng dẫn `ml/README.md`): `export_detector.py`, `label-studio/room-keypoints.xml` (cấu hình gán nhãn: khung + 4 góc),
+  `labelstudio_to_yolo.py` (JSON Label Studio → YOLO-pose + data.yaml), `train_keypoints.py` (fine-tune YOLO11n-pose, in mAP, xuất ONNX
+  vào `ml/models/`), `make_synthetic.py` (ảnh giường tổng hợp để chạy thử quy trình). Môi trường `ml/.venv` (torch CPU + ultralytics,
+  không lên git), `ml/data/`, `ml/runs/` cũng không lên git.
+- Mô hình điểm mốc **tổng hợp** `src/test/resources/vision/synthetic-keypoints.onnx` chỉ để test quy trình, **không** dùng chấm phòng thật.
+  Train 400 ảnh vẽ, 30 epoch, CPU khoảng 20 phút: mAP50-95 điểm mốc 0,993 trên ảnh tổng hợp, nhưng ảnh mẫu chăn xéo ~10° chỉ đo ra 2,7°
+  (đặt góc dưới-trái chưa chuẩn) → test chỉ so Java với Python (khung, số đo khớp nhau), không coi đây là độ chính xác thật.
+- Test: `RoomGeometryRulesTest`, `YoloOnnxTest`, `DeepLearningPhotoCheckIT` (YOLO thật trên `bus.jpg` ra 4 người khớp Python;
+  mô hình điểm mốc tổng hợp đọc được đệm / chăn / gối trên ảnh mẫu, bắt được chăn gấp xéo; gộp kết quả; chặn tự duyệt).
+  Test chung tắt deep learning (`app.ai.vision.enabled=false` trong test properties).
+- **Việc còn lại để có keypoint thật:** chụp ~1000 ảnh phòng thật, gán nhãn bằng Label Studio, train (nên dùng Colab GPU), đặt
+  `ml/models/room-keypoints.onnx`, khởi động lại app. YOLO là AGPL-3.0 (đồ án được, thương mại cần giấy phép).
 
 ### 05/12/2026 - Trang «Độ chính xác AI chấm phòng» (`/admin/housekeeping/ai-accuracy`)
 - Chủ dự án: «thêm cho admin xem thống kê độ chính xác của AI chấm phòng, dùng list hay biểu đồ, cho chọn ngày tháng cho trực quan»

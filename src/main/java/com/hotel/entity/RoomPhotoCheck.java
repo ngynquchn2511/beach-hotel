@@ -62,6 +62,10 @@ public class RoomPhotoCheck {
     @Column(name = "spots", length = 1000)
     private String spots;
 
+    // Ket qua deep learning (YOLO nhan dien vat the + luat diem moc), dinh dang xem VisionReport
+    @Column(name = "vision", length = 3000)
+    private String vision;
+
     @Column(name = "photo_quality", length = 12)
     private String photoQuality;
 
@@ -166,6 +170,11 @@ public class RoomPhotoCheck {
             case "PARTIAL" -> "Thiếu góc quan trọng";
             default -> photoQuality;
         };
+    }
+
+    // Ket qua deep learning da giai ma (null neu mo hinh chua chay)
+    public com.hotel.service.vision.VisionReport visionReport() {
+        return com.hotel.service.vision.VisionReport.parse(vision);
     }
 
     public boolean hasIssues() {

@@ -54,6 +54,7 @@ public class AdminHousekeepingController {
         HousekeepingService.Board b = (HousekeepingService.Board) model.getAttribute("board");
         model.addAttribute("photoChecks", photoService.current(b.all().stream().map(HousekeepingService.Task::room).toList()));
         model.addAttribute("aiPhotoActive", photoService.aiActive());
+        model.addAttribute("visionActive", photoService.visionActive());
         model.addAttribute("aiAgreement", photoService.agreement());
         model.addAttribute("checklist", RoomPhotoCheckService.CHECKLIST);
         model.addAttribute("maxPhotos", RoomPhotoCheckService.MAX_PHOTOS);

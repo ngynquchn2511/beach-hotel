@@ -16,3 +16,9 @@ deploy/.env
 
 # Khoa API rieng tung may (phan tich AI admin)
 secrets.properties
+
+# Moi truong Python + du lieu huan luyen deep learning (anh phong that, ket qua train) - khong dua len GitHub
+ml/.venv/
+ml/data/
+ml/runs/
+ml/*.pt

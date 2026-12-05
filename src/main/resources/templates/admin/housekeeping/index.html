@@ -117,6 +117,13 @@
         .aic-pill.s-not_visible { background: #f1f3f5; color: #868e96; }
         .aic-foot { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid #f1f3f5; background: #fbfcfd; font-size: .75rem; color: #495057; }
         .aic-tag { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e3e8ef; background: #fff; border-radius: 6px; padding: 1px 7px; }
+        .aic-dl .dl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+        .aic-dl .dl-chip { border: 1px solid #d0ebff; background: #e7f5ff; color: #1864ab; border-radius: 999px; padding: 1px 9px; font-size: .74rem; font-weight: 600; cursor: zoom-in; }
+        .aic-dl .dl-chip.left { border-color: #ffd8a8; background: #fff4e6; color: #d9480f; }
+        .aic-dl .dl-warn { font-size: .78rem; color: #d9480f; margin-top: 6px; }
+        .aic-dl .dl-rules { list-style: none; padding: 0; margin: 8px 0 0; font-size: .8rem; display: grid; gap: 3px; }
+        .aic-dl .dl-rules li.ok i { color: #2f9e44; } .aic-dl .dl-rules li.bad { color: #c92a2a; }
+        .aic-dl .dl-rules .v { margin-left: 6px; font-variant-numeric: tabular-nums; color: #6c757d; }
         .aic-tag.warn { border-color: #ffd8a8; background: #fff4e6; color: #d9480f; }
         .aic-tag.bad { border-color: #ffc9c9; background: #fff5f5; color: #c92a2a; font-weight: 700; }
         @media (max-width: 575px) { .aic-photos { grid-template-columns: repeat(4, 1fr); } .aic-gauge { width: 56px; height: 56px; } .aic-gauge > div { width: 45px; height: 45px; } }
@@ -225,6 +232,8 @@
             <!-- Kiem phong bang anh + AI -->
             <div class="ai-banner mb-3" th:classappend="${aiPhotoActive} ? '' : 'off'" id="ai-kiem-anh">
                 <span class="ai-chip"><i class="bi bi-stars"></i>AI kiểm ảnh</span>
+                <span th:if="${visionActive}" class="badge rounded-pill text-bg-info" title="Mô hình YOLO chạy ngay trong ứng dụng: nhận diện đồ vật, người trong ảnh; có mô hình điểm mốc thì đo góc chăn, độ cân gối, khăn gấp">
+                    <i class="bi bi-cpu"></i> Deep learning</span>
                 <span th:if="${aiPhotoActive}">Dọn xong bấm <b>«Đã dọn xong»</b> → chụp 1-4 ảnh → AI chấm theo
                     <b th:text="${#lists.size(checklist)} + ' hạng mục'"></b> trong vài giây, thấy lỗi báo ngay để sửa trước khi lễ tân kiểm.</span>
                 <span th:unless="${aiPhotoActive}">Đang tắt (chưa có ANTHROPIC_API_KEY) - ảnh vẫn được lưu để lễ tân xem.</span>
@@ -449,6 +458,35 @@
                                                 <img th:src="@{${u}}" loading="lazy" th:alt="'Ảnh ' + ${st.count}"><span th:text="${st.count}"></span></button>
                                         </div>
                                     </div>
+                                    <!-- Deep learning: vat the YOLO nhan dien duoc + so do luat diem moc (bam chip de xem khung tren anh) -->
+                                    <th:block th:with="vr=${pc.visionReport()}"><div class="aic-sec aic-dl" th:if="${vr != null}">
+                                        <h6><i class="bi bi-cpu me-1"></i>Deep learning <span class="fw-normal text-lowercase"
+                                            th:text="'· ' + ${vr.models()} + ' · ' + ${vr.millis()} + ' ms'"></span></h6>
+                                        <div class="dl-chips">
+                                            <th:block th:each="d, st : ${vr.detections()}">
+                                                <button type="button" class="dl-chip js-dl" th:if="${st.index < 14 and d.label() != 'person' and d.photo() <= #lists.size(pc.photoList())}"
+                                                        th:classappend="${T(com.hotel.service.vision.VisionReport).LEFTOVER.contains(d.label())} ? 'left'"
+                                                        th:attr="data-src=@{${pc.photoList()[d.photo() - 1]}},data-box=${d.box()},data-cap=|${d.vi()} · ${d.conf()}% · ảnh ${d.photo()}|"
+                                                        th:text="|${d.vi()} ${d.conf()}%|"></button>
+                                            </th:block>
+                                            <span class="small text-muted" th:if="${#lists.isEmpty(vr.detections())}">Không nhận diện được đồ vật nào</span>
+                                        </div>
+                                        <div class="dl-warn" th:if="${!vr.saw('bed') or !vr.sawBathroom()}">
+                                            <i class="bi bi-eye-slash"></i>
+                                            <span th:text="'Mô hình chưa thấy ' + (${!vr.saw('bed') and !vr.sawBathroom()} ? 'giường và phòng tắm' : (${!vr.saw('bed')} ? 'giường' : 'bồn cầu / bồn rửa')) + ' trong ảnh'"></span></div>
+                                        <div class="dl-warn" th:unless="${#lists.isEmpty(vr.leftovers())}">
+                                            <i class="bi bi-bag"></i>
+                                            <span th:text="'Có thể còn đồ của khách cũ: ' + ${#strings.listJoin(vr.leftovers().![vi()], ', ')} + ' - kiểm lại'"></span></div>
+                                        <ul class="dl-rules" th:unless="${#lists.isEmpty(vr.rules())}">
+                                            <li th:each="rl : ${vr.rules()}" th:classappend="${rl.pass()} ? 'ok' : 'bad'">
+                                                <i class="bi" th:classappend="${rl.pass()} ? 'bi-check-circle-fill' : 'bi-x-circle-fill'"></i>
+                                                <b th:text="${rl.label()}"></b>
+                                                <span class="v" th:text="${rl.valueText()} + ' / ≤ ' + ${rl.limitText()}"></span>
+                                            </li>
+                                        </ul>
+                                        <div class="small text-muted" th:if="${!vr.keypointModel()}"><i class="bi bi-info-circle"></i>
+                                            Chưa có mô hình điểm mốc (keypoint) - chưa đo góc chăn, độ cân gối, khăn gấp.</div>
+                                    </div></th:block>
                                     <details class="aic-sec aic-items" th:if="${nAll > 0}" th:open="${vn == 'ISSUES'}">
                                         <summary><i class="bi bi-list-check"></i><span th:text="|Danh sách kiểm (${nOk}/${nAll} đạt)|"></span></summary>
                                         <table class="aic-table">
@@ -794,6 +832,9 @@
         });
         document.querySelectorAll('.js-spot').forEach(function (b) {
             b.addEventListener('click', function () { lbOpen(b, '.aic-fixes', '.js-spot'); });
+        });
+        document.querySelectorAll('.js-dl').forEach(function (b) {
+            b.addEventListener('click', function () { lbOpen(b, '.aic-dl', '.js-dl'); });
         });
         lbModeBtn.addEventListener('click', function (ev) { ev.stopPropagation(); lbFull = !lbFull; lbRender(); });
         lbCrop.addEventListener('click', function (ev) { ev.stopPropagation(); });
