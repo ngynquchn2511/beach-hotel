@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 05/12/2026 (Deep learning kiểm ảnh phòng - YOLO + keypoint; Trang độ chính xác AI chấm phòng; AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 15/12/2026 (Báo cáo Word: mục 2.8 chỉ giữ 5 biểu đồ tuần tự); 05/12/2026 (Deep learning kiểm ảnh phòng - YOLO + keypoint; Trang độ chính xác AI chấm phòng; AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -152,6 +152,9 @@
   Bảng 3.1 (61 bảng, số dòng đếm DB dev 04/12: 218.677), cây thư mục + Bảng 3.2 (46.020 / 23.762 dòng, 81 / 97 / 58 / 80, 129 trang,
   69 migration, 166 tệp test, 2.072 ca), 3.4, Bảng 3.3, 4.1 (đoạn bản hoàn thiện 04/12), 4.2 (hạn chế AI chấm nhầm), 4.3, Phụ lục 1
   (buồng phòng chụp ảnh, xác thực email đang tắt, AI cần khóa). Word cập nhật mục lục / danh mục: **98 trang**. PDF chỉ xuất ra thư mục tạm.
+- **07/12/2026:** căn giữa mục lục / danh mục hình / bảng theo yêu cầu chủ dự án: bỏ thụt đầu dòng 1,27 cm của kiểu TOC 1-3 (giữ thụt bậc 0 / 0,6 / 1,2 cm), các dòng giờ chạy từ lề trái 3 cm đến lề phải 2 cm; cập nhật lại 3 bảng, vẫn 98 trang. Bản trước khi sửa: `docs/BaoCao-DoAn.truoc-khi-sua-07-12.docx`.
+- **07/12/2026 (lần 2):** thêm deep learning vào báo cáo: Bảng 1.2 (dòng Deep learning: YOLO11n / ONNX Runtime 1.18), 4.1 (hai lớp AI kiểm ảnh: YOLO11n nhận diện đồ vật / người, YOLO11n-pose + luật hình học, rồi Claude), 4.2 (mô hình điểm mốc chưa train trên ảnh thật, COCO không nhận ra vết bẩn), 4.3 (train điểm mốc trên ~1.000 ảnh), Bảng 2.18 thêm cột `spots`, `vision`. **Xóa Phụ lục** (cả 2 mục) theo yêu cầu chủ dự án. Đề mục theo yêu cầu chủ dự án: **cấp 1 viết hoa + in đậm; cấp 2, 3 chỉ in đậm, chữ thường, bỏ nghiêng** (kiểu Heading 1-3 + định dạng trực tiếp; 70 đề mục cấp 2, 3 lấy lại đúng chữ gốc từ bản `-07-12b` sau lần viết hoa nhầm). Cập nhật mục lục / danh mục: **96 trang**. Bản trước lần này: `docs/BaoCao-DoAn.truoc-khi-sua-07-12b.docx`.
+- **15/12/2026:** chủ dự án yêu cầu «giữ lại 5 biểu đồ tuần tự, cập nhật mục lục, mục lục ảnh, ngoài ra không làm gì khác». Mục 2.8 từ 20 hình còn 5 hình, khớp 5 biểu đồ hoạt động: 2.8.1 Đặt phòng trực tuyến (Hình 2.19), 2.8.2 Hủy đơn và hoàn cọc (2.20), 2.8.3 Trả phòng và thu tiền (2.21), 2.8.4 Đặt lịch spa (2.22), 2.8.5 Lãi lỗ tháng và phân tích AI (2.23). Các hình sau lùi 15 số (thành phần 2.24, triển khai 2.25, phác thảo 2.26 - 2.30, ERD 2.31 - 2.37); câu mở đầu 2.8 «20 tình huống … sáu nhóm» đổi thành «5 tình huống tiêu biểu». Word cập nhật 3 bảng mục lục / danh mục: **81 trang**. File `sq*.drawio` trong `docs/thiet-ke` vẫn giữ đủ 20 cái, chỉ bỏ khỏi Word. Bản trước lần này chỉ lưu ở thư mục tạm của phiên (không có trong repo).
 
 ### 04/12/2026 (đêm) - Thiết kế lại trang «Phòng tôi đã dọn» / «Lịch sử dọn phòng»
 - Chủ dự án: «thiết kế lại phòng đã dọn cho hợp lý, list này không tốt lắm, làm như 1 chuyên gia».
