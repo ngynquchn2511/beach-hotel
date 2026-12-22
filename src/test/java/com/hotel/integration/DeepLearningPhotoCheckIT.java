@@ -51,12 +51,17 @@ class DeepLearningPhotoCheckIT extends ItFixtures {
     static class FakeVision implements RoomVision {
         VisionReport next;
         int calls;
+        int stateCalls;
 
         public boolean active() { return true; }
         public boolean keypointsActive() { return true; }
         public VisionReport analyze(List<byte[]> images) {
             calls++;
             return next;
+        }
+        public VisionReport judgeStates(List<byte[]> images, VisionReport r) {
+            stateCalls++;
+            return r;
         }
     }
 
@@ -262,6 +267,137 @@ class DeepLearningPhotoCheckIT extends ItFixtures {
                 .andExpect(flash().attribute("successMessage", containsString("chưa chấm được ảnh")));
         assertThat(latest().getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.NOT_RUN);
         assertThat(reload().isAwaitingInspection()).isTrue();
+    }
+
+    // ---- Mo hinh trang thai tu huan luyen (StateKind): cham DAT / KHONG DAT khong can mang ----
+
+    private static VisionReport.Rule state(com.hotel.service.vision.StateKind k, int badPct) {
+        boolean ok = badPct < 50;
+        return new VisionReport.Rule(k.code, k.label, ok, badPct, 50, "%", (ok ? k.okText : k.fixText) + " (ảnh 1)", 1, 100, 300, 700, 500);
+    }
+
+    private static VisionReport states(VisionReport.Rule... rules) {
+        return new VisionReport("YOLO11n (COCO) + mô hình trạng thái", 90, false, List.of(det("bed", 88), det("toilet", 80)), List.of(rules));
+    }
+
+    // Mo hinh that chay trong Java phai ra cung ket luan voi Python tren cung anh:
+    //   phong-bua.jpg: giuong bua 0,980, phong bua 0,995; phong-gon.jpg: 0,000 va 0,000
+    @Test
+    void realStateModels_sameAnswerAsPython_onMessyAndTidyRoom() throws Exception {
+        RoomVisionService real = new RoomVisionService(new DefaultResourceLoader(), true, "classpath:models/room-detector.onnx",
+                "classpath:vision/khong-co.onnx", 0.35f, 3, 5, 5);
+        for (String name : List.of("phong-bua", "phong-gon")) {
+            byte[] img = new DefaultResourceLoader().getResource("classpath:vision/" + name + ".jpg").getInputStream().readAllBytes();
+            assertThat(real.analyze(List.of(img)).rules()).isEmpty();
+            VisionReport r = real.judgeStates(List.of(img), real.analyze(List.of(img)));
+            boolean messy = name.equals("phong-bua");
+            for (var kind : List.of(com.hotel.service.vision.StateKind.BED, com.hotel.service.vision.StateKind.ROOM)) {
+                VisionReport.Rule rule = r.rules().stream().filter(x -> x.code().equals(kind.code)).findFirst().orElseThrow();
+                assertThat(rule.pass()).as(name + " " + kind).isEqualTo(!messy);
+                assertThat(rule.limit()).isEqualTo(30);
+                assertThat(rule.value()).as(name + " " + kind).isBetween(messy ? 90.0 : 0.0, messy ? 100.0 : 8.0);
+            }
+        }
+    }
+
+    // Thieu mo hinh trang thai -> chi nhan dien vat the nhu cu, web khong loi
+    @Test
+    void missingStateModels_areSkipped() throws Exception {
+        RoomVisionService real = new RoomVisionService(new DefaultResourceLoader(), true, "classpath:models/room-detector.onnx",
+                "classpath:vision/khong-co.onnx", 0.35f, 3, 5, 5);
+        org.springframework.test.util.ReflectionTestUtils.setField(real, "statesDir", "classpath:khong-co/");
+        byte[] img = new DefaultResourceLoader().getResource("classpath:vision/phong-gon.jpg").getInputStream().readAllBytes();
+        VisionReport r = real.judgeStates(List.of(img), real.analyze(List.of(img)));
+        assertThat(r.saw("bed")).isTrue();
+        assertThat(r.rules()).isEmpty();
+    }
+
+    @Test
+    void offline_messyBed_isNotPassed_withFixAndSpot() throws Exception {
+        photoService.setGatewayForTest(null);
+        vision.next = states(state(com.hotel.service.vision.StateKind.BED, 93), state(com.hotel.service.vision.StateKind.ROOM, 5));
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("a.jpg")).with(csrf()).with(as(housekeeper)))
+                .andExpect(flash().attribute("errorMessage", containsString("KHÔNG ĐẠT (chấm trên máy, không cần mạng)")));
+        RoomPhotoCheck c = latest();
+        assertThat(c.getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.ISSUES);
+        assertThat(c.isOnDevice()).isTrue();
+        assertThat(c.fixList()).hasSize(1).first().asString().contains("Giường chưa gọn");
+        assertThat(c.spotFor(1)).isNotNull();
+        assertThat(reload().isBeingCleaned()).isTrue();
+        mockMvc.perform(get("/admin/housekeeping").param("mine", "false").with(as(staff)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("KHÔNG ĐẠT · khả năng bừa 93%")))
+                .andExpect(content().string(containsString("KHÔNG ĐẠT - cần làm lại")));
+    }
+
+    @Test
+    void offline_allGood_passesProvisionally_butInspectorStillConfirms() throws Exception {
+        photoService.setGatewayForTest(null);
+        housekeepingService.setInspectionRequired(false);
+        housekeepingService.setAiAutoPass(true, 70);
+        vision.next = states(state(com.hotel.service.vision.StateKind.BED, 8), state(com.hotel.service.vision.StateKind.ROOM, 5));
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("a.jpg")).with(csrf()).with(as(housekeeper)))
+                .andExpect(flash().attribute("successMessage", containsString("ĐẠT sơ bộ")));
+        RoomPhotoCheck c = latest();
+        assertThat(c.getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.PASS);
+        assertThat(c.getSummary()).contains("giường gọn, phòng gọn");
+        assertThat(c.isAutoPassed()).isFalse();
+        assertThat(reload().getStatus()).isEqualTo(RoomStatus.NOT_READY);
+        assertThat(reload().isAwaitingInspection()).isTrue();
+        mockMvc.perform(get("/admin/housekeeping").param("mine", "false").with(as(staff)))
+                .andExpect(content().string(containsString("ĐẠT sơ bộ - chờ người xác nhận")));
+    }
+
+    // Bon cau / thung rac: mo hinh chi duoc canh bao, khong duoc noi "sach"
+    @Test
+    void offline_dirtyToilet_failsEvenWhenBedIsTidy() throws Exception {
+        photoService.setGatewayForTest(null);
+        vision.next = states(state(com.hotel.service.vision.StateKind.BED, 8), state(com.hotel.service.vision.StateKind.TOILET, 81));
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("a.jpg")).with(csrf()).with(as(housekeeper)));
+        assertThat(latest().getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.ISSUES);
+        assertThat(latest().fixList()).hasSize(1).first().asString().contains("cọ lại bồn cầu");
+        assertThat(com.hotel.service.vision.StateKind.TOILET.goodWord).isNull();
+        assertThat(com.hotel.service.vision.StateKind.BIN.goodWord).isNull();
+    }
+
+    @Test
+    void offline_withoutBed_isNotEnoughToPass() throws Exception {
+        photoService.setGatewayForTest(null);
+        vision.next = states(state(com.hotel.service.vision.StateKind.ROOM, 5));
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("a.jpg")).with(csrf()).with(as(housekeeper)));
+        assertThat(latest().getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.NOT_RUN);
+        assertThat(reload().isAwaitingInspection()).isTrue();
+    }
+
+    // Co mang: deep learning chi loc anh co nguoi / do rieng tu, sach hay ban do Claude quyet
+    @Test
+    void online_cleanOrDirtyIsDecidedByLanguageAiOnly() throws Exception {
+        vision.next = states();
+        fake.next = RoomPhotoCheckIT.fullPass(95);
+        housekeepingService.setAiAutoPass(true, 85);
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("a.jpg")).file(photo("b.jpg"))
+                .with(csrf()).with(as(housekeeper)));
+        RoomPhotoCheck c = latest();
+        assertThat(vision.stateCalls).isZero();
+        assertThat(c.getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.PASS);
+        assertThat(c.isOnDevice()).isFalse();
+        assertThat(c.isAutoPassed()).isTrue();
+    }
+
+    @Test
+    void privateItemInPhoto_deletesPhotos_withoutCallingLanguageAi() throws Exception {
+        vision.next = new VisionReport("YOLO11n (COCO)", 60, false, List.of(det("bed", 90), det("laptop", 82), det("cup", 75)), List.of());
+        fake.next = RoomPhotoCheckIT.fullPass(95);
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("a.jpg")).with(csrf()).with(as(housekeeper)));
+        RoomPhotoCheck c = latest();
+        assertThat(c.getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.PRIVACY);
+        assertThat(c.getPhotos()).isNull();
+        assertThat(c.getInputTokens()).isNull();
+        assertThat(c.getSummary()).contains("đồ riêng tư").contains("đã xóa ảnh");
+        assertThat(vision.stateCalls).isZero();
+        assertThat(reload().isBeingCleaned()).isTrue();
+        // Khong chac hoac khong phai do rieng tu -> khong chan
+        assertThat(new VisionReport("x", 1, false, List.of(det("laptop", 45), det("cup", 90)), List.of()).privateItems()).isEmpty();
     }
 
     private Room reload() {

@@ -129,6 +129,7 @@ public class AdminHousekeepingController {
                             ? check.getSummary()
                             : check.isNotRoomPhoto() ? "Ảnh gửi lên không phải ảnh phòng - hãy chụp lại phòng "
                                     + check.getRoom().getRoomNumber() + ", thấy rõ giường và phòng tắm"
+                            : check.isOnDevice() ? "KHÔNG ĐẠT (chấm trên máy, không cần mạng): " + String.join("; ", check.fixList())
                             : "AI thấy phòng " + check.getRoom().getRoomNumber() + " còn chỗ cần làm lại - xem ngay trên thẻ phòng, sửa xong chụp lại");
                     return back(mine) + anchor;
                 }
@@ -149,6 +150,8 @@ public class AdminHousekeepingController {
                 ready = true;
                 msg = "AI chấm đạt " + check.getScore() + "/100 - phòng " + check.getRoom().getRoomNumber()
                         + " đã sạch, sẵn sàng đón khách mới";
+            } else if (check != null && check.isOnDevice()) {
+                msg += " · ĐẠT sơ bộ (chấm trên máy, không cần mạng): " + check.visionReport().goodWords();
             } else if (check != null && check.getVerdict() == RoomPhotoCheck.Verdict.PASS) {
                 msg += " · AI chấm ảnh: đạt" + (check.getScore() != null ? " (" + check.getScore() + "/100)" : "");
                 String why = !ready && housekeepingService.aiAutoPass() ? RoomPhotoCheckService.autoPassBlocker(check, minScore) : null;

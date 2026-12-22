@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 23/12/2026 (Sửa lỗi ảnh không phải phòng vẫn báo sạch); 16/12/2026 (Báo cáo Word sửa theo nhận xét giảng viên); 15/12/2026 (Báo cáo Word: mục 2.8 chỉ giữ 5 biểu đồ tuần tự); 05/12/2026 (Deep learning kiểm ảnh phòng - YOLO + keypoint; Trang độ chính xác AI chấm phòng; AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 23/12/2026 (Mô hình tự huấn luyện chấm phòng khi mất mạng; Sửa lỗi ảnh không phải phòng vẫn báo sạch); 16/12/2026 (Báo cáo Word sửa theo nhận xét giảng viên); 15/12/2026 (Báo cáo Word: mục 2.8 chỉ giữ 5 biểu đồ tuần tự); 05/12/2026 (Deep learning kiểm ảnh phòng - YOLO + keypoint; Trang độ chính xác AI chấm phòng; AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -37,11 +37,25 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 23/12/2026 - Mô hình tự huấn luyện chấm phòng sạch / bẩn khi mất mạng
+- **Chia vai (chủ dự án chốt):** có mạng → deep learning chỉ lọc ảnh có người / đồ riêng tư (điện thoại, laptop, túi xách, ba lô, vali; chắc ≥ 60%,
+  ≥ 0,3% ảnh) → xóa ảnh, `PRIVACY`, không gọi Claude; sạch hay bẩn do Claude quyết hoàn toàn. Claude không chạy được (mất mạng, hết hạn mức)
+  → `RoomVision.judgeStates` chấm KHÔNG ĐẠT / ĐẠT sơ bộ; đạt trên máy luôn chờ người kiểm, không tự duyệt.
+- 5 mô hình ONNX trong `resources/models`: `room-bed-state`, `room-room-state`, `room-toilet-state`, `room-bin-state` (YOLO11n-cls) + `room-bin-detector`.
+  Bồn cầu, thùng rác chỉ cảnh báo khi bẩn, không bao giờ kết luận «sạch». Thiếu file mô hình nào thì bỏ qua mô hình đó.
+- Tập kiểm tra độc lập: giường 86,6% (172 ảnh), cả phòng 87,2% (133), bồn cầu 91,3% nhưng chỉ bắt 38,9% bồn bẩn (150), thùng rác 83,9% (112); tìm thùng rác mAP50 0,868.
+  Số đầy đủ `ml/reports`, nhãn + nguồn ảnh `ml/labels` (3.034 nhãn, AI xem ảnh gán, **chủ dự án nên soát lại**), cách chạy lại `ml/README.md`.
+- Huấn luyện chạy nhẹ máy (`ml/state_light.py`: nửa số nhân, ưu tiên thấp). Chưa làm bồn rửa: không có ảnh bẩn để học.
+- Ảnh thử: thư mục `anh-test-don-phong` (có người, đồ riêng tư, phòng bừa, phòng gọn), không đưa lên git.
+- Báo cáo Word cập nhật phần dọn phòng (Mở đầu, 1.1, Bảng 1.2, 2.3.3, Bảng 3.5, 3.6, sai số, gán nhãn, 4.1 - 4.3, TLTK [19] [20]): **84 trang**, đã xuất PDF.
+  Bản trước: `docs/BaoCao-DoAn.truoc-khi-sua-23-12.docx`.
+- Test: `DeepLearningPhotoCheckIT` 17 ca; toàn bộ 2.099 ca đạt.
+
 ### 23/12/2026 - Trang AI chấm phòng: lọc tại chỗ, nút đang chọn mất chữ; ghi rõ % của YOLO
 
 - `body.eaut a:not(.btn)` trong `eaut-theme.css` đè màu chữ của tab đang chọn → thêm `!important` ở trang AI chấm phòng, So sánh lãi lỗ, dải ngày Đặt cọc. Tab mới viết bằng thẻ `a` phải nhớ điều này.
 - Bấm bộ lọc / số trang / ô ma trận chỉ thay `#ac-list` bằng fetch, không tải lại trang.
-- % của YOLO là độ chắc chắn nhận đúng đồ vật, không phải điểm sạch: thẻ kiểm định ghi rõ «chắc 88%» + chú thích. YOLO **không** phân biệt giường gọn / bừa, việc đó do Claude chấm.
+- % của YOLO là độ chắc chắn nhận đúng đồ vật, không phải điểm sạch: thẻ kiểm định ghi rõ «chắc 88%» + chú thích. YOLO COCO **không** phân biệt giường gọn / bừa; việc đó do Claude chấm, mất mạng thì mô hình trạng thái tự huấn luyện chấm (mục trên).
 
 ### 23/12/2026 - Sửa lỗi: ảnh không phải ảnh phòng vẫn báo «phòng sạch»
 

@@ -31,6 +31,12 @@ public record VisionReport(String models, long millis, boolean keypointModel, Li
             return x / 1000.0 + "," + y / 1000.0 + "," + w / 1000.0 + "," + h / 1000.0;
         }
 
+        /** Chu cho trang thai KHONG DAT ("bừa", "bẩn"); null neu la luat do hinh hoc */
+        public String badWord() {
+            StateKind k = StateKind.of(code);
+            return k == null ? null : k.badWord;
+        }
+
         public String valueText() {
             return RoomGeometryRules.fmt(value) + unit;
         }
@@ -53,7 +59,7 @@ public record VisionReport(String models, long millis, boolean keypointModel, Li
                 {"handbag", "Túi xách"}, {"backpack", "Ba lô"}, {"suitcase", "Vali"}, {"umbrella", "Ô (dù)"},
                 {"book", "Sách"}, {"teddy bear", "Gấu bông"}, {"toothbrush", "Bàn chải"}, {"keyboard", "Bàn phím"},
                 {"mouse", "Chuột máy tính"}, {"scissors", "Kéo"}, {"oven", "Lò nướng"}, {"bench", "Ghế dài"}, {"tie", "Cà vạt"},
-                {"chan", "Chăn gấp"}, {"goi", "Gối"}, {"khan", "Khăn"}, {"dem", "Đệm"}
+                {"chan", "Chăn gấp"}, {"goi", "Gối"}, {"khan", "Khăn"}, {"dem", "Đệm"}, {"thung_rac", "Thùng rác"}
         };
         for (String[] p : m) {
             VI.put(p[0], p[1]);
@@ -80,13 +86,23 @@ public record VisionReport(String models, long millis, boolean keypointModel, Li
         return detections.stream().anyMatch(d -> "person".equals(d.label()) && d.conf() >= PERSON_CONF && d.w() * d.h() >= PERSON_MIN_AREA);
     }
 
+    /** Do rieng tu cua khach: khong gui anh ra ngoai, xoa anh nhu khi thay nguoi */
+    public static final Set<String> PRIVATE_ITEMS = Set.of("cell phone", "laptop", "handbag", "backpack", "suitcase");
+    public static final int PRIVATE_MIN_AREA = 3_000; // 0,3% anh: dien thoai rat nho, qua nho thi khong doc duoc gi
+
+    /** Ten tieng Viet cac do rieng tu thay ro trong anh, rong neu khong co */
+    public List<String> privateItems() {
+        return detections.stream().filter(d -> PRIVATE_ITEMS.contains(d.label()) && d.conf() >= PERSON_CONF && d.w() * d.h() >= PRIVATE_MIN_AREA)
+                .map(d -> VI.get(d.label())).distinct().toList();
+    }
+
     public boolean saw(String label) {
         return detections.stream().anyMatch(d -> label.equals(d.label()));
     }
 
     /** Do dac chi co trong phong: thay it nhat 1 mon thi moi coi la anh phong (dien thoai, sach, chai... o dau cung co) */
     static final Set<String> ROOM_ANCHOR = Set.of("bed", "toilet", "sink", "couch", "tv", "chair", "dining table",
-            "refrigerator", "hair drier", "chan", "goi", "khan", "dem");
+            "refrigerator", "hair drier", "chan", "goi", "khan", "dem", "thung_rac");
 
     public boolean looksLikeRoom() {
         return detections.stream().anyMatch(d -> ROOM_ANCHOR.contains(d.label()));
@@ -105,6 +121,22 @@ public record VisionReport(String models, long millis, boolean keypointModel, Li
 
     public List<Det> leftovers() {
         return detections.stream().filter(d -> LEFTOVER.contains(d.label())).toList();
+    }
+
+    /** Luat trang thai do mo hinh tu huan luyen cham (chi co khi AI ngon ngu khong chay) */
+    public List<Rule> stateRules() {
+        return rules.stream().filter(r -> StateKind.of(r.code()) != null).toList();
+    }
+
+    public boolean judged(StateKind k) {
+        return rules.stream().anyMatch(r -> r.code().equals(k.code));
+    }
+
+    /** "giường gọn, bồn cầu sạch" - cac hang muc da cham dat */
+    public String goodWords() {
+        return stateRules().stream().filter(Rule::pass).map(r -> StateKind.of(r.code()).goodWord)
+                .filter(java.util.Objects::nonNull).distinct()
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     public List<Rule> failedRules() {

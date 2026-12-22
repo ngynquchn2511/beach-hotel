@@ -1,0 +1,63 @@
+{
+ "model": "YOLO11n-cls 224px, fine-tune",
+ "classes": [
+  "ban",
+  "sach"
+ ],
+ "images": {
+  "ban": {
+   "train": 62,
+   "val": 15,
+   "test": 18
+  },
+  "sach": {
+   "train": 138,
+   "val": 34,
+   "test": 132
+  }
+ },
+ "val": {
+  "n": 49,
+  "threshold": 0.45,
+  "accuracy": 0.816,
+  "accuracy_ci95": [
+   0.686,
+   0.9
+  ],
+  "bad_recall": 0.4,
+  "bad_recall_ci95": [
+   0.198,
+   0.643
+  ],
+  "bad_precision": 1.0,
+  "good_recall": 1.0,
+  "confusion": {
+   "bad_as_bad": 6,
+   "bad_as_good": 9,
+   "good_as_bad": 0,
+   "good_as_good": 34
+  }
+ },
+ "test": {
+  "n": 150,
+  "threshold": 0.45,
+  "accuracy": 0.913,
+  "accuracy_ci95": [
+   0.857,
+   0.949
+  ],
+  "bad_recall": 0.389,
+  "bad_recall_ci95": [
+   0.203,
+   0.614
+  ],
+  "bad_precision": 0.778,
+  "good_recall": 0.985,
+  "confusion": {
+   "bad_as_bad": 7,
+   "bad_as_good": 11,
+   "good_as_bad": 2,
+   "good_as_good": 130
+  }
+ }
+}

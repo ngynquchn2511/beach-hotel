@@ -1,0 +1,23 @@
+{
+ "model": "YOLO11n 320px, 1 lop thung_rac",
+ "train": {
+  "train": [
+   568,
+   220
+  ],
+  "val": [
+   100,
+   40
+  ],
+  "test": [
+   144,
+   0
+  ]
+ },
+ "test_mAP50": 0.868,
+ "test_mAP50_95": 0.621,
+ "test_precision": 0.882,
+ "test_recall": 0.795,
+ "room_photos": 192,
+ "room_photos_with_bin_found_conf40": 8
+}

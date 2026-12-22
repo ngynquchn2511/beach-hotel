@@ -20,6 +20,8 @@ import java.util.List;
  *     con chai / coc / tui xach cua khach cu khong. File: app.ai.vision.detector (mac dinh dong goi trong jar).
  *  2. Diem moc (keypoint): mo hinh YOLO-pose tu huan luyen tren anh phong that (ml/README.md) - do goc chan, do can goi,
  *     do vuong khan (RoomGeometryRules). File: app.ai.vision.keypoints; chua co file thi buoc nay tu bo qua.
+ *  3. Trang thai (tu huan luyen, ml/state_train.py), CHI chay khi AI ngon ngu khong cham duoc (judgeStates): giuong, ca phong, thung rac, bon cau DAT hay KHONG DAT (StateKind);
+ *     thung rac tim bang mo hinh phat hien tu huan luyen rieng (COCO khong co lop nay). Thu muc: app.ai.vision.states.
  * Nap mo hinh luc dung lan dau; nap loi thi tat (log canh bao), kiem anh van chay bang AI ngon ngu nhu cu.
  */
 @Slf4j
@@ -36,6 +38,17 @@ public class RoomVisionService implements RoomVision {
     private volatile boolean loaded;
     private YoloOnnx detector;
     private YoloOnnx keypoints;
+    private YoloOnnx binDetector;
+    private final java.util.Map<StateKind, StateClassifier> states = new java.util.EnumMap<>(StateKind.class);
+
+    // Thu muc chua mo hinh trang thai + mo hinh tim thung rac; de trong = tat
+    @Value("${app.ai.vision.states:classpath:models/}")
+    private String statesDir = "classpath:models/";
+
+    // Giuong chiem gan het anh thi khong thay phong -> khong cham "phong gon"
+    private static final double ROOM_MAX_BED = 0.55;
+    // Thung rac trong phong khong the to hon the nay; mo hinh doi khi nham ca chiec giuong thanh thung rac
+    private static final double BIN_MAX_AREA = 0.35;
 
     public RoomVisionService(ResourceLoader loader,
                              @Value("${app.ai.vision.enabled:true}") boolean enabled,
@@ -66,6 +79,41 @@ public class RoomVisionService implements RoomVision {
         if (keypoints != null && keypoints.keypoints() < 4) {
             log.warn("Mo hinh diem moc {} co {} diem moc / doi tuong, can 4 - bo qua", keypointPath, keypoints.keypoints());
             keypoints = null;
+        }
+        if (detector == null || statesDir == null || statesDir.isBlank()) {
+            return;
+        }
+        String dir = statesDir.endsWith("/") ? statesDir : statesDir + "/";
+        for (StateKind k : StateKind.values()) {
+            YoloOnnx m = open(dir + "room-" + k.file + "-state.onnx", "trang thai " + k.code);
+            if (m == null) {
+                continue;
+            }
+            try {
+                states.put(k, StateClassifier.of(k, m));
+            } catch (IllegalArgumentException e) {
+                log.warn("Deep learning: {} - bo qua", e.getMessage());
+            }
+        }
+        if (states.containsKey(StateKind.BIN)) {
+            binDetector = open(dir + "room-bin-detector.onnx", "tim thung rac");
+        }
+    }
+
+    // Cham trang thai tung vat to nhat trong anh; anh co giuong va thay duoc phong thi cham ca phong
+    private void judge(BufferedImage img, List<YoloOnnx.Raw> found, int photo, List<VisionReport.Rule> out) throws ai.onnxruntime.OrtException {
+        double area = (double) img.getWidth() * img.getHeight();
+        for (StateClassifier c : states.values()) {
+            StateKind k = c.kind();
+            YoloOnnx.Raw r = found.stream().filter(o -> o.label().equals(k.object == null ? "bed" : k.object))
+                    .max(java.util.Comparator.comparingDouble(YoloOnnx.Raw::area)).orElse(null);
+            if (r == null || r.area() < k.minArea * area || (k.object == null && r.area() > ROOM_MAX_BED * area)) {
+                continue;
+            }
+            VisionReport.Rule rule = c.judge(img, k.object == null ? null : r, photo);
+            if (!rule.pass() || k.goodWord != null) {
+                out.add(rule);
+            }
         }
     }
 
@@ -128,7 +176,8 @@ public class RoomVisionService implements RoomVision {
             int w = img.getWidth(), h = img.getHeight();
             try {
                 if (detector != null) {
-                    for (YoloOnnx.Raw r : detector.run(img, minScore, 0.5f)) {
+                    List<YoloOnnx.Raw> found = detector.run(img, minScore, 0.5f);
+                    for (YoloOnnx.Raw r : found) {
                         if (VisionReport.roomLabel(r.label())) {
                             dets.add(det(r, photo, w, h));
                         }
@@ -154,6 +203,40 @@ public class RoomVisionService implements RoomVision {
         return new VisionReport(models, System.currentTimeMillis() - t0, keypoints != null, dets, rules);
     }
 
+    @Override
+    public VisionReport judgeStates(List<byte[]> images, VisionReport r) {
+        if (!active() || r == null || states.isEmpty()) {
+            return r;
+        }
+        long t0 = System.currentTimeMillis();
+        List<VisionReport.Det> dets = new ArrayList<>(r.detections());
+        List<VisionReport.Rule> rules = new ArrayList<>(r.rules());
+        int photo = 0;
+        for (byte[] bytes : images) {
+            photo++;
+            try {
+                BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytes));
+                if (img == null) {
+                    continue;
+                }
+                List<YoloOnnx.Raw> found = new ArrayList<>(detector.run(img, minScore, 0.5f));
+                if (binDetector != null) {
+                    for (YoloOnnx.Raw b : binDetector.run(img, 0.4f, 0.5f)) {
+                        if (b.area() > BIN_MAX_AREA * img.getWidth() * img.getHeight()) {
+                            continue;
+                        }
+                        dets.add(det(b, photo, img.getWidth(), img.getHeight()));
+                        found.add(b);
+                    }
+                }
+                judge(img, found, photo, rules);
+            } catch (Exception e) {
+                log.warn("Deep learning: loi khi cham trang thai anh {} - {}", photo, e.getMessage());
+            }
+        }
+        return new VisionReport(r.models() + " + trạng thái (tự huấn luyện)", r.millis() + System.currentTimeMillis() - t0, r.keypointModel(), dets, rules);
+    }
+
     private static VisionReport.Det det(YoloOnnx.Raw r, int photo, int w, int h) {
         return new VisionReport.Det(r.label(), Math.round(r.score() * 100), photo,
                 RoomGeometryRules.norm(r.x(), w), RoomGeometryRules.norm(r.y(), h), RoomGeometryRules.norm(r.w(), w), RoomGeometryRules.norm(r.h(), h));
@@ -161,7 +244,9 @@ public class RoomVisionService implements RoomVision {
 
     @PreDestroy
     void close() {
-        for (YoloOnnx m : new YoloOnnx[]{detector, keypoints}) {
+        List<YoloOnnx> all = new ArrayList<>(java.util.Arrays.asList(detector, keypoints, binDetector));
+        states.values().forEach(s -> all.add(s.model()));
+        for (YoloOnnx m : all) {
             if (m != null) {
                 try {
                     m.close();

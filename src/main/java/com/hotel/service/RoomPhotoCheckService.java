@@ -191,8 +191,16 @@ public class RoomPhotoCheckService {
             return repository.save(b.photos(null).verdict(RoomPhotoCheck.Verdict.PRIVACY).vision(vr.toText(3000))
                     .summary("Mô hình nhận diện thấy người trong ảnh - đã xóa ảnh. Chỉ chụp phòng trống.").build());
         }
+        List<String> privateItems = vr == null ? List.of() : vr.privateItems();
+        if (!privateItems.isEmpty()) {
+            urls.forEach(fileStorageService::delete);
+            return repository.save(b.photos(null).verdict(RoomPhotoCheck.Verdict.PRIVACY).vision(vr.toText(3000))
+                    .summary(cut("Mô hình nhận diện thấy đồ riêng tư của khách (" + String.join(", ", privateItems).toLowerCase(Locale.ROOT)
+                            + ") - đã xóa ảnh, không gửi đi. Cất đồ, ghi vào Đồ thất lạc rồi chụp lại.", 300)).build());
+        }
         AiGateway.Result<AiRoomInspection> r = callAi(room, images);
         if (r == null) {
+            vr = judgeOffline(images, vr);
             RoomPhotoCheck c = b.verdict(RoomPhotoCheck.Verdict.NOT_RUN).build();
             if (visionSaysNotRoom(vr, images)) {
                 c.setVerdict(RoomPhotoCheck.Verdict.UNSURE);
@@ -223,7 +231,11 @@ public class RoomPhotoCheckService {
 
     // Da gui anh ma AI khong cham DAT (loi, chua chac, co loi, anh sai) -> phai co nguoi kiem, ke ca khi tat che do kiem phong
     public static boolean needsHumanCheck(RoomPhotoCheck c) {
-        return c != null && c.getVerdict() != RoomPhotoCheck.Verdict.PASS;
+        return c != null && (c.getVerdict() != RoomPhotoCheck.Verdict.PASS || c.isOnDevice());
+    }
+
+    private static boolean stateRule(com.hotel.service.vision.VisionReport.Rule r) {
+        return com.hotel.service.vision.StateKind.of(r.code()) != null;
     }
 
     private com.hotel.service.vision.VisionReport runVision(List<AiGateway.Image> images) {
@@ -238,6 +250,19 @@ public class RoomPhotoCheckService {
         }
     }
 
+    // Mat mang / het han muc AI ngon ngu: mo hinh trang thai tu huan luyen cham thay ngay tren may
+    private com.hotel.service.vision.VisionReport judgeOffline(List<AiGateway.Image> images, com.hotel.service.vision.VisionReport vr) {
+        if (vision == null || vr == null) {
+            return vr;
+        }
+        try {
+            return vision.judgeStates(images.stream().map(AiGateway.Image::data).toList(), vr);
+        } catch (RuntimeException e) {
+            log.warn("Deep learning: loi cham trang thai - {}", e.getMessage());
+            return vr;
+        }
+    }
+
     // Gop ket qua deep learning vao luot cham: luat diem moc khong dat -> them viec can lam lai (kem vung khoanh),
     // ket luan thanh CO LOI, diem toi da 79 (duoi nguong tu duyet). Luat dat -> ghi them hang muc OK
     static void mergeVision(RoomPhotoCheck c, com.hotel.service.vision.VisionReport vr) {
@@ -248,13 +273,22 @@ public class RoomPhotoCheckService {
         if (c.getVerdict() == RoomPhotoCheck.Verdict.PRIVACY) {
             return;
         }
+        // Claude da cham thi sach hay ban do Claude quyet; mo hinh trang thai tren may chi dung khi Claude khong chay
+        boolean languageAi = c.getVerdict() != RoomPhotoCheck.Verdict.NOT_RUN;
+        List<com.hotel.service.vision.VisionReport.Rule> used = vr.rules().stream().filter(r -> !languageAi || !stateRule(r)).toList();
         List<String> items = new ArrayList<>(c.getItems() == null || c.getItems().isBlank() ? List.of() : List.of(c.getItems().split("\n")));
-        for (com.hotel.service.vision.VisionReport.Rule rule : vr.rules()) {
+        for (com.hotel.service.vision.VisionReport.Rule rule : used) {
             items.add((rule.pass() ? "OK" : "ISSUE") + "|" + clean(rule.label(), 60) + " (đo bằng deep learning)|" + clean(rule.message(), 120));
         }
         c.setItems(items.isEmpty() ? c.getItems() : cut(String.join("\n", items), 2000));
-        List<com.hotel.service.vision.VisionReport.Rule> failed = vr.failedRules();
+        List<com.hotel.service.vision.VisionReport.Rule> failed = used.stream().filter(r -> !r.pass()).toList();
         if (failed.isEmpty()) {
+            boolean bed = vr.judged(com.hotel.service.vision.StateKind.BED);
+            if (!languageAi && bed) {
+                c.setVerdict(RoomPhotoCheck.Verdict.PASS);
+                c.setSummary("Chấm trên máy, không cần mạng: " + vr.goodWords()
+                        + ". Mục khác chưa xét - người kiểm xác nhận.");
+            }
             return;
         }
         List<String> fixes = new ArrayList<>(c.getVerdict() == RoomPhotoCheck.Verdict.PASS ? List.of() : c.fixList());
@@ -492,6 +526,9 @@ public class RoomPhotoCheckService {
     public static String autoPassBlocker(RoomPhotoCheck c, int minScore) {
         if (c == null || c.getVerdict() != RoomPhotoCheck.Verdict.PASS) {
             return null;
+        }
+        if (c.isOnDevice()) {
+            return "chấm trên máy (không có mạng) chưa xét đủ các hạng mục";
         }
         if (c.getScore() == null || c.getScore() < minScore) {
             return "điểm AI " + (c.getScore() == null ? "?" : c.getScore()) + " dưới mức tự duyệt " + minScore;

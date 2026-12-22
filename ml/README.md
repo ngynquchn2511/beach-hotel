@@ -1,15 +1,66 @@
 # Deep learning kiểm ảnh phòng
 
-Hệ thống chấm ảnh phòng dùng **hai lớp AI kết hợp**:
+Hệ thống chấm ảnh phòng dùng **deep learning trên máy kết hợp AI ngôn ngữ**:
 
 | Lớp | Mô hình | Làm gì | Trạng thái |
 |---|---|---|---|
 | Deep learning (thị giác máy tính) | **YOLO11n** nhận diện vật thể, đã huấn luyện sẵn trên COCO (80 lớp) | Thấy giường / bồn cầu / bồn rửa chưa; ảnh có người không (có thì xóa ảnh ngay, không gửi đi đâu); còn chai, cốc, túi xách của khách cũ không | **Đang chạy** (file `src/main/resources/models/room-detector.onnx`, đóng gói trong jar) |
 | Deep learning (điểm mốc) | **YOLO11n-pose** tự huấn luyện trên ảnh phòng thật | Tìm 4 góc của chăn gấp, gối, khăn, đệm → đo góc / khoảng cách → luật chấm | **Có sẵn quy trình**. Cần ảnh thật đã gán nhãn để train, xong đặt file vào `ml/models/room-keypoints.onnx` |
+| Deep learning (trạng thái) | **YOLO11n-cls tự huấn luyện** (4 mô hình) | Giường gọn / bừa, cả phòng gọn / bừa, bồn cầu bẩn, thùng rác đầy → **ĐẠT / KHÔNG ĐẠT không cần mạng** | **Đang chạy** (`src/main/resources/models/room-*-state.onnx`) |
 | AI ngôn ngữ đa phương thức | Claude | Vết bẩn, rác, tóc, thiếu đồ, đánh giá tổng thể | Đang chạy (cần `ANTHROPIC_API_KEY`) |
 
 Mô hình chạy **ngay trong ứng dụng Java** bằng ONNX Runtime (CPU, khoảng 100–300 ms một ảnh), không cần máy chủ Python.
 Python chỉ dùng để huấn luyện và xuất mô hình.
+
+## Mô hình trạng thái: phòng sạch hay bẩn, không cần mạng
+
+### Kết quả trên tập kiểm tra độc lập
+
+Ảnh kiểm tra bốc **ngẫu nhiên** trước khi huấn luyện, không dùng để học hay chọn ngưỡng. Trong ngoặc là khoảng tin cậy 95% (Wilson).
+
+| Mô hình | Số ảnh kiểm tra | Đúng chung | Bắt được ảnh xấu | Nhận đúng ảnh tốt | Ngưỡng |
+|---|---|---|---|---|---|
+| Giường gọn / bừa | 172 | 86,6% (81–91) | 77,3% (63–87) | 89.8% | 0.3 |
+| Cả phòng gọn / bừa | 133 | 87,2% (80–92) | 76,1% (62–86) | 93.1% | 0.3 |
+| Bồn cầu sạch / bẩn | 150 | 91,3% (86–95) | 38,9% (20–61) | 98.5% | 0.45 |
+| Thùng rác trống / đầy | 112 | 83,9% (76–90) | 62,5% (43–79) | 89.8% | 0.5 |
+
+Mô hình **tìm** thùng rác (YOLO11n tinh chỉnh, 1 lớp): mAP50 0,868; mAP50-95 0,621 trên 144 ảnh kiểm tra. Đa số là thùng ngoài đường, khác thùng nhỏ trong phòng khách sạn. Bỏ khung lớn hơn 35% ảnh vì có lúc nhầm chiếc giường thành thùng rác (giới hạn này đặt sau khi xem 192 ảnh kiểm tra của bộ «cả phòng»).
+
+Mô hình «cả phòng» được huấn luyện 2 lần: lần đầu đúng 74,4%, thêm nhãn rồi huấn luyện lại đạt số trên, cùng một tập kiểm tra.
+
+- «Bắt được ảnh xấu» = trong các ảnh thật sự bừa / bẩn, mô hình báo được bao nhiêu. «Nhận đúng ảnh tốt» = ảnh gọn / sạch không bị báo nhầm.
+- **Bồn cầu và thùng rác còn bỏ sót nhiều nên chỉ được cảnh báo**: thấy bẩn thì báo, không thấy thì ứng dụng không nói «sạch» (`StateKind.goodWord = null`).
+- Không làm mô hình **bồn rửa**: gần như không có ảnh bồn rửa phòng tắm bẩn, ảnh «bẩn» toàn là bồn bếp có bát đĩa. Học trên đó, mô hình sẽ phân biệt bếp với phòng tắm chứ không phải sạch với bẩn.
+
+### Cách ra kết luận
+
+| Tình huống | Kết luận |
+|---|---|
+| Không có mạng, có mục không đạt | **KHÔNG ĐẠT**, kèm việc cần làm lại và khoanh vùng trên ảnh |
+| Không có mạng, thấy giường và mọi mục đều đạt | **ĐẠT sơ bộ**, vẫn chờ người xác nhận (chưa xét sàn, khăn, phòng tắm) |
+| Không có mạng, không thấy giường | Không kết luận, chờ người kiểm |
+| Có mạng | Deep learning chỉ lọc trước ảnh có người hoặc đồ riêng tư (xóa ảnh, không gửi đi); sạch hay bẩn do Claude chấm. Các mô hình trạng thái không chạy |
+
+### Dữ liệu
+
+- Ảnh: COCO 2017 và Open Images V7. Nhãn, nguồn và giấy phép **từng ảnh** ở `ml/labels/state-*.csv` (ảnh gốc không đưa lên git). Nhiều ảnh COCO có giấy phép **phi thương mại**: dùng cho học tập được, muốn dùng thương mại phải thay dữ liệu.
+- Nhãn do trợ lý AI (Claude) xem từng ảnh rồi gán theo quy ước, **chủ dự án nên xem lại**. Quy ước: chăn ga nhàu, vo đống hoặc để đồ trên giường = `bua`; rác nhô lên / nhìn thấy rác = `day`; vết ố, nước vàng, hỏng vỡ = `ban`; `bo` = không rõ, có người / thú, sai vật (không dùng).
+- Chọn ảnh để gán nhãn theo **học chủ động** (active learning): ưu tiên ảnh mô hình đang phân vân và lớp còn thiếu.
+
+### Làm lại từ đầu
+
+```powershell
+ml/.venv/Scripts/python ml/state_index.py              # danh mục ảnh + giấy phép
+ml/.venv/Scripts/python ml/state_crops.py bed 3200     # tải, cắt vùng giường (room / toilet / bin tương tự)
+ml/.venv/Scripts/python ml/state_label.py bed next 288 random   # tập kiểm tra; sau đó: next 192 bua | kho, set gon ... bua ...
+ml/.venv/Scripts/python ml/state_train.py bed          # tinh chỉnh YOLO11n-cls, chọn ngưỡng trên val, đo trên test, xuất ONNX
+ml/.venv/Scripts/python ml/state_bin_detector.py       # mô hình tìm thùng rác (COCO không có lớp này)
+```
+
+Báo cáo số đo: `ml/reports/state-*.json`. Chép file `ml/runs/state/room-*.onnx` vào `src/main/resources/models/` rồi khởi động lại app.
+Ngưỡng nằm sẵn trong metadata `threshold` của file ONNX. Tắt riêng phần này: `AI_VISION_STATES=` (để trống).
+Script huấn luyện chỉ dùng khoảng nửa số nhân CPU (`state_light.py`).
 
 ## Luật chấm từ điểm mốc (`RoomGeometryRules.java`)
 

@@ -182,6 +182,15 @@ public class RoomPhotoCheck {
         return "NOT_A_ROOM".equals(photoQuality);
     }
 
+    // Ket luan do mo hinh tu huan luyen cham ngay tren may (AI ngon ngu khong chay): chi xet cac hang muc trong StateKind
+    public boolean isOnDevice() {
+        if (inputTokens != null || score != null || (verdict != Verdict.PASS && verdict != Verdict.ISSUES)) {
+            return false;
+        }
+        com.hotel.service.vision.VisionReport vr = visionReport();
+        return vr != null && !vr.stateRules().isEmpty();
+    }
+
     public boolean hasIssues() {
         return verdict == Verdict.ISSUES || verdict == Verdict.PRIVACY || (verdict == Verdict.UNSURE && isNotRoomPhoto());
     }

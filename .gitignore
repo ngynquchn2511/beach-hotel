@@ -22,3 +22,6 @@ ml/.venv/
 ml/data/
 ml/runs/
 ml/*.pt
+# Anh thu kiem phong (co nguoi that)
+anh-test-don-phong/
+ml/__pycache__/

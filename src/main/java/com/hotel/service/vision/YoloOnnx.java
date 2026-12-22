@@ -46,6 +46,7 @@ public final class YoloOnnx implements AutoCloseable {
     private final List<String> names;
     private final int keypoints;
     private final String task;
+    private final double threshold;
 
     public YoloOnnx(byte[] model) throws OrtException {
         env = OrtEnvironment.getEnvironment();
@@ -59,6 +60,21 @@ public final class YoloOnnx implements AutoCloseable {
         names = parseNames(meta.get("names"));
         keypoints = parseKeypoints(meta.get("kpt_shape"));
         task = meta.getOrDefault("task", keypoints > 0 ? "pose" : "detect");
+        threshold = parseThreshold(meta.get("threshold"));
+    }
+
+    private static double parseThreshold(String s) {
+        try {
+            double v = s == null ? 0.5 : Double.parseDouble(s.trim());
+            return v > 0 && v < 1 ? v : 0.5;
+        } catch (NumberFormatException e) {
+            return 0.5;
+        }
+    }
+
+    /** Nguong KHONG DAT ghi trong metadata luc huan luyen (mac dinh 0.5) */
+    public double threshold() {
+        return threshold;
     }
 
     public List<String> names() {
@@ -92,6 +108,19 @@ public final class YoloOnnx implements AutoCloseable {
         }
     }
 
+    /** Mo hinh phan loai (task classify): xac suat tung lop, theo thu tu names() */
+    public float[] classify(BufferedImage image) throws OrtException {
+        image = shrink(image, size);
+        float[] input = toTensor(image, letterbox(image.getWidth(), image.getHeight(), size), size);
+        try (OnnxTensor t = OnnxTensor.createTensor(env, FloatBuffer.wrap(input), new long[]{1, 3, size, size});
+             OrtSession.Result r = session.run(Map.of(inputName, t))) {
+            FloatBuffer buf = ((OnnxTensor) r.get(0)).getFloatBuffer();
+            float[] p = new float[buf.remaining()];
+            buf.get(p);
+            return p;
+        }
+    }
+
     static Letterbox letterbox(int w, int h, int size) {
         float scale = Math.min((float) size / w, (float) size / h);
         float nw = w * scale, nh = h * scale;
@@ -99,6 +128,21 @@ public final class YoloOnnx implements AutoCloseable {
     }
 
     /** Anh -> mang float [3][size][size] RGB 0-1, vien xam 114 nhu Ultralytics */
+    // Thu nho tung buoc / 2 truoc khi dan vao khung: anh dien thoai 4000 px thu thang ve 224 se bi rang cua, khac anh luc train (PIL)
+    static BufferedImage shrink(BufferedImage src, int size) {
+        BufferedImage cur = src;
+        while (Math.max(cur.getWidth(), cur.getHeight()) >= size * 2) {
+            int w = Math.max(1, cur.getWidth() / 2), h = Math.max(1, cur.getHeight() / 2);
+            BufferedImage half = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = half.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(cur, 0, 0, w, h, null);
+            g.dispose();
+            cur = half;
+        }
+        return cur;
+    }
+
     static float[] toTensor(BufferedImage src, Letterbox lb, int size) {
         BufferedImage canvas = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = canvas.createGraphics();

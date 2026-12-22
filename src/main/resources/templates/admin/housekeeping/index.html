@@ -420,8 +420,8 @@
                                              th:classappend="${vn == 'PRIVACY'} ? 'bi-shield-exclamation' : (${vn == 'NOT_RUN'} ? 'bi-camera' : 'bi-question-lg')"></i></div></div>
                                         <div class="min-w-0 flex-fill">
                                             <div class="aic-verdict" th:switch="${vn}">
-                                                <th:block th:case="'PASS'"><i class="bi bi-check-circle-fill"></i>Đạt chuẩn đón khách</th:block>
-                                                <th:block th:case="'ISSUES'"><i class="bi bi-x-octagon-fill"></i>Cần làm lại</th:block>
+                                                <th:block th:case="'PASS'"><i class="bi bi-check-circle-fill"></i><span th:text="${pc.isOnDevice()} ? 'ĐẠT sơ bộ - chờ người xác nhận' : 'Đạt chuẩn đón khách'"></span></th:block>
+                                                <th:block th:case="'ISSUES'"><i class="bi bi-x-octagon-fill"></i><span th:text="${pc.isOnDevice()} ? 'KHÔNG ĐẠT - cần làm lại' : 'Cần làm lại'"></span></th:block>
                                                 <th:block th:case="'UNSURE'"><i class="bi bi-question-circle-fill"></i><span th:text="${pc.isNotRoomPhoto()} ? 'Không phải ảnh phòng' : 'Chưa đủ cơ sở kết luận'"></span></th:block>
                                                 <th:block th:case="'PRIVACY'"><i class="bi bi-shield-exclamation"></i>Ảnh có thông tin riêng tư</th:block>
                                                 <th:block th:case="*"><i class="bi bi-dash-circle"></i>AI chưa chấm</th:block></div>
@@ -473,7 +473,7 @@
                                             <span class="small text-muted" th:if="${#lists.isEmpty(vr.detections())}">Không nhận diện được đồ vật nào</span>
                                         </div>
                                         <div class="small text-muted mt-1" th:unless="${#lists.isEmpty(vr.detections())}"><i class="bi bi-info-circle"></i>
-                                            % là độ chắc chắn nhận đúng đồ vật, <b>không phải điểm sạch đẹp</b>. Mô hình này không chấm giường gọn hay bừa.</div>
+                                            % là độ chắc chắn nhận đúng đồ vật, <b>không phải điểm sạch đẹp</b>. Gọn hay bừa do Claude chấm; mất mạng thì mô hình tự huấn luyện trên máy chấm thay.</div>
                                         <div class="dl-warn" th:if="${!vr.saw('bed') or !vr.sawBathroom()}">
                                             <i class="bi bi-eye-slash"></i>
                                             <span th:text="'Mô hình chưa thấy ' + (${!vr.saw('bed') and !vr.sawBathroom()} ? 'giường và phòng tắm' : (${!vr.saw('bed')} ? 'giường' : 'bồn cầu / bồn rửa')) + ' trong ảnh'"></span></div>
@@ -484,7 +484,9 @@
                                             <li th:each="rl : ${vr.rules()}" th:classappend="${rl.pass()} ? 'ok' : 'bad'">
                                                 <i class="bi" th:classappend="${rl.pass()} ? 'bi-check-circle-fill' : 'bi-x-circle-fill'"></i>
                                                 <b th:text="${rl.label()}"></b>
-                                                <span class="v" th:text="${rl.valueText()} + ' / ≤ ' + ${rl.limitText()}"></span>
+                                                <span class="v" th:if="${rl.badWord() == null}" th:text="${rl.valueText()} + ' / ≤ ' + ${rl.limitText()}"></span>
+                                                <span class="v" th:if="${rl.badWord() != null}"
+                                                      th:text="${rl.pass() ? 'ĐẠT' : 'KHÔNG ĐẠT'} + ' · khả năng ' + ${rl.badWord()} + ' ' + ${rl.valueText()} + ' (ảnh ' + ${rl.photo()} + ')'"></span>
                                             </li>
                                         </ul>
                                         <div class="small text-muted" th:if="${!vr.keypointModel()}"><i class="bi bi-info-circle"></i>

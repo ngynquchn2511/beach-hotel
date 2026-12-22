@@ -1,0 +1,63 @@
+{
+ "model": "YOLO11n-cls 224px, fine-tune",
+ "classes": [
+  "bua",
+  "gon"
+ ],
+ "images": {
+  "bua": {
+   "train": 217,
+   "val": 54,
+   "test": 44
+  },
+  "gon": {
+   "train": 226,
+   "val": 57,
+   "test": 128
+  }
+ },
+ "val": {
+  "n": 111,
+  "threshold": 0.3,
+  "accuracy": 0.883,
+  "accuracy_ci95": [
+   0.81,
+   0.93
+  ],
+  "bad_recall": 0.889,
+  "bad_recall_ci95": [
+   0.778,
+   0.948
+  ],
+  "bad_precision": 0.873,
+  "good_recall": 0.877,
+  "confusion": {
+   "bad_as_bad": 48,
+   "bad_as_good": 6,
+   "good_as_bad": 7,
+   "good_as_good": 50
+  }
+ },
+ "test": {
+  "n": 172,
+  "threshold": 0.3,
+  "accuracy": 0.866,
+  "accuracy_ci95": [
+   0.807,
+   0.909
+  ],
+  "bad_recall": 0.773,
+  "bad_recall_ci95": [
+   0.63,
+   0.872
+  ],
+  "bad_precision": 0.723,
+  "good_recall": 0.898,
+  "confusion": {
+   "bad_as_bad": 34,
+   "bad_as_good": 10,
+   "good_as_bad": 13,
+   "good_as_good": 115
+  }
+ }
+}
