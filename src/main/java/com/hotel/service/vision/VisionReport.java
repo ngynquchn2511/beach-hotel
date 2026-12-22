@@ -84,6 +84,14 @@ public record VisionReport(String models, long millis, boolean keypointModel, Li
         return detections.stream().anyMatch(d -> label.equals(d.label()));
     }
 
+    /** Do dac chi co trong phong: thay it nhat 1 mon thi moi coi la anh phong (dien thoai, sach, chai... o dau cung co) */
+    static final Set<String> ROOM_ANCHOR = Set.of("bed", "toilet", "sink", "couch", "tv", "chair", "dining table",
+            "refrigerator", "hair drier", "chan", "goi", "khan", "dem");
+
+    public boolean looksLikeRoom() {
+        return detections.stream().anyMatch(d -> ROOM_ANCHOR.contains(d.label()));
+    }
+
     public boolean sawBathroom() {
         return saw("toilet") || saw("sink");
     }

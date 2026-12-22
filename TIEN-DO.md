@@ -1,7 +1,7 @@
 # Tiến độ dự án Sóng Xanh Resort (beach-hotel)
 
 > File bàn giao giữa các phiên làm việc với Claude. Mở phiên mới, bảo Claude: **"đọc file TIEN-DO.md"**.
-> Cập nhật lần cuối: 16/12/2026 (Báo cáo Word sửa theo nhận xét giảng viên); 15/12/2026 (Báo cáo Word: mục 2.8 chỉ giữ 5 biểu đồ tuần tự); 05/12/2026 (Deep learning kiểm ảnh phòng - YOLO + keypoint; Trang độ chính xác AI chấm phòng; AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
+> Cập nhật lần cuối: 23/12/2026 (Sửa lỗi ảnh không phải phòng vẫn báo sạch); 16/12/2026 (Báo cáo Word sửa theo nhận xét giảng viên); 15/12/2026 (Báo cáo Word: mục 2.8 chỉ giữ 5 biểu đồ tuần tự); 05/12/2026 (Deep learning kiểm ảnh phòng - YOLO + keypoint; Trang độ chính xác AI chấm phòng; AI tự duyệt phòng + lịch sử dọn phòng; Kiểm phòng bằng ảnh + AI; Kiểm duyệt đánh giá / bình luận bằng AI; Chống spam nội dung đánh giá / bình luận; So sánh lãi lỗ các năm + Excel chi tiết thu / chi; tạm tắt xác thực email khi đăng ký; Bộ chọn kỳ Ngày/Tháng/Năm cho mọi trang biểu đồ quản trị; Lãi lỗ kiểu dashboard; tương tác đánh giá; khách quá giờ ở báo cáo cuối ngày; tìm kiếm Spa & nhà hàng; sửa /admin/).
 
 ## 1. Dự án
 
@@ -36,6 +36,13 @@
    - Thử AI với khóa thật: đóng gói jar, chạy cổng 8084, dùng curl đăng nhập `quanly.vanthanh@example.com` / `Songxanh@2026` (lấy `_csrf` từ trang `/admin`), POST `/admin/accounting/insights/analyze?month=...` hoặc `/ask/stream`; lệnh mạng phải tắt sandbox.
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
+
+### 23/12/2026 - Sửa lỗi: ảnh không phải ảnh phòng vẫn báo «phòng sạch»
+
+- Nguyên nhân: khóa Claude bị từ chối (401) → lượt chấm `NOT_RUN`, mà chế độ kiểm phòng đang tắt → `finish` cho phòng sạch ngay. `UNSURE` / `NOT_A_ROOM` cũng lọt như vậy.
+- Đã gửi ảnh mà AI không chấm **đạt** → luôn «Chờ kiểm», ai bấm và chế độ kiểm phòng bật hay tắt cũng vậy (`RoomPhotoCheckService.needsHumanCheck`, `HousekeepingService.finish(roomId, staff, needInspection)`), kể cả khi bấm báo xong lại không kèm ảnh.
+- Ảnh không phải phòng (Claude báo `NOT_A_ROOM`, hoặc Claude lỗi và YOLO không thấy đồ đạc nào của phòng - `VisionReport.looksLikeRoom`) → giữ «Đang dọn», yêu cầu chụp lại; «Vẫn báo xong» thì chuyển người kiểm.
+- Test: thêm 3 ca trong `DeepLearningPhotoCheckIT`; toàn bộ 2.091 test qua. **Còn lại:** chủ dự án thay khóa Claude mới trong `secrets.properties`.
 
 ### 05/12/2026 - Deep learning kiểm ảnh phòng (YOLO nhận diện vật thể + keypoint đo chăn / gối / khăn)
 - Chủ dự án: «giờ kết hợp deep learning để nhận diện phòng đi» (sau khi hỏi về ý tưởng keypoint detection ở mục dưới).

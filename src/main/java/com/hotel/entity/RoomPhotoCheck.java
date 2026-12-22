@@ -177,8 +177,13 @@ public class RoomPhotoCheck {
         return com.hotel.service.vision.VisionReport.parse(vision);
     }
 
+    // Anh gui len khong phai anh phong (AI ngon ngu hoac mo hinh nhan dien ket luan)
+    public boolean isNotRoomPhoto() {
+        return "NOT_A_ROOM".equals(photoQuality);
+    }
+
     public boolean hasIssues() {
-        return verdict == Verdict.ISSUES || verdict == Verdict.PRIVACY;
+        return verdict == Verdict.ISSUES || verdict == Verdict.PRIVACY || (verdict == Verdict.UNSURE && isNotRoomPhoto());
     }
 
     public boolean isAutoPassed() {

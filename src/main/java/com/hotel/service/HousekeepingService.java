@@ -514,12 +514,18 @@ public class HousekeepingService {
     // Don xong: bat kiem phong + nguoi bam la nhan vien buong -> "Cho kiem"; con lai -> sach ngay
     @Transactional
     public boolean finish(Long roomId, User staff) {
+        return finish(roomId, staff, false);
+    }
+
+    // needInspection: anh gui kem chua duoc AI cham dat -> luon "Cho kiem", ai bam va che do kiem phong bat hay tat cung vay
+    @Transactional
+    public boolean finish(Long roomId, User staff, boolean needInspection) {
         Room room = requireDirty(roomId);
         if (room.isAwaitingInspection()) {
             throw new BusinessException("Phòng " + room.getRoomNumber() + " đã báo dọn xong, đang chờ kiểm");
         }
         String name = staff != null ? staff.getFullName() : null;
-        if (inspectionRequired() && staff != null && staff.getRole() == UserRole.HOUSEKEEPER) {
+        if (needInspection || (inspectionRequired() && staff != null && staff.getRole() == UserRole.HOUSEKEEPER)) {
             if (room.getCleaningStartedAt() == null) {
                 room.setCleaningStartedAt(LocalDateTime.now());
             }
@@ -529,7 +535,7 @@ public class HousekeepingService {
             room.setInspectionRequestedAt(LocalDateTime.now());
             roomRepository.save(room);
             notify(EnumSet.of(Audience.FRONT_DESK), null, Level.INFO, "Phòng " + room.getRoomNumber() + " chờ kiểm",
-                    name + " vừa dọn xong");
+                    (name != null ? name : "Nhân viên") + " vừa dọn xong");
             return false;
         }
         User cleaner = room.getCleaningAssignee() != null ? room.getCleaningAssignee()

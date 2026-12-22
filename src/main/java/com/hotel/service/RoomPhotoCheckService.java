@@ -39,7 +39,8 @@ import java.util.stream.Collectors;
 // dat -> chuyen nhu cu, nguoi kiem thay anh + goi y AI ngay tren the phong, khong phai len tan phong moi lan.
 // Rieng tu: chi chup phong trong. AI bao anh co nguoi / giay to -> xoa anh ngay, yeu cau chup lai.
 // Anh duoc thu nho (canh dai toi da 1280 px) va ghi lai JPEG -> mat EXIF (vi tri GPS, may chup), nhe khi luu + gui AI.
-// AI tat / loi / qua gio / het tran ngay -> van luu anh, nguoi kiem tu xem (khong bao gio chan nhan vien bao xong vi AI)
+// AI tat / loi / qua gio / het tran ngay -> van luu anh, phong chuyen "Cho kiem" de nguoi kiem tu xem (khong tu thanh sach);
+// mo hinh nhan dien khong thay do dac nao cua phong -> coi la khong phai anh phong, yeu cau chup lai
 @Service
 public class RoomPhotoCheckService {
 
@@ -193,6 +194,12 @@ public class RoomPhotoCheckService {
         AiGateway.Result<AiRoomInspection> r = callAi(room, images);
         if (r == null) {
             RoomPhotoCheck c = b.verdict(RoomPhotoCheck.Verdict.NOT_RUN).build();
+            if (visionSaysNotRoom(vr, images)) {
+                c.setVerdict(RoomPhotoCheck.Verdict.UNSURE);
+                c.setPhotoQuality("NOT_A_ROOM");
+                c.setSummary("Không thấy giường, phòng tắm hay đồ đạc nào của phòng trong ảnh.");
+                c.setFixes("Chụp lại đúng phòng " + room.getRoomNumber() + ": thấy rõ giường và phòng tắm");
+            }
             mergeVision(c, vr);
             return repository.save(c);
         }
@@ -206,6 +213,17 @@ public class RoomPhotoCheckService {
         RoomPhotoCheck c = apply(b, a).build();
         mergeVision(c, vr);
         return repository.save(c);
+    }
+
+    // AI ngon ngu khong cham duoc: dua vao YOLO. Anh webp Java khong doc duoc thi mo hinh khong xem -> khong ket luan
+    private static boolean visionSaysNotRoom(com.hotel.service.vision.VisionReport vr, List<AiGateway.Image> images) {
+        return vr != null && vr.models() != null && vr.models().contains("YOLO11n") && !vr.looksLikeRoom()
+                && images.stream().allMatch(i -> "image/jpeg".equals(i.mediaType()));
+    }
+
+    // Da gui anh ma AI khong cham DAT (loi, chua chac, co loi, anh sai) -> phai co nguoi kiem, ke ca khi tat che do kiem phong
+    public static boolean needsHumanCheck(RoomPhotoCheck c) {
+        return c != null && c.getVerdict() != RoomPhotoCheck.Verdict.PASS;
     }
 
     private com.hotel.service.vision.VisionReport runVision(List<AiGateway.Image> images) {

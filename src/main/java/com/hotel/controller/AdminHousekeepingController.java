@@ -127,6 +127,8 @@ public class AdminHousekeepingController {
                 if (check.hasIssues() && !force) {
                     redirectAttributes.addFlashAttribute("errorMessage", check.getVerdict() == RoomPhotoCheck.Verdict.PRIVACY
                             ? check.getSummary()
+                            : check.isNotRoomPhoto() ? "Ảnh gửi lên không phải ảnh phòng - hãy chụp lại phòng "
+                                    + check.getRoom().getRoomNumber() + ", thấy rõ giường và phòng tắm"
                             : "AI thấy phòng " + check.getRoom().getRoomNumber() + " còn chỗ cần làm lại - xem ngay trên thẻ phòng, sửa xong chụp lại");
                     return back(mine) + anchor;
                 }
@@ -134,7 +136,9 @@ public class AdminHousekeepingController {
             if (force) {
                 photoService.markSentAnyway(roomId);
             }
-            boolean ready = housekeepingService.finish(roomId, staff(user));
+            // Bam bao xong khong kem anh sau 1 lan anh chua dat -> van tinh theo lan anh do
+            boolean needHuman = RoomPhotoCheckService.needsHumanCheck(check != null ? check : photoService.currentFor(roomId));
+            boolean ready = housekeepingService.finish(roomId, staff(user), needHuman);
             String msg = ready ? "Phòng đã sạch, sẵn sàng đón khách" : "Đã báo dọn xong - chờ lễ tân kiểm phòng";
             int minScore = housekeepingService.aiMinScore();
             // AI cham dat + du dieu kien -> tu duyet: phong sach ngay, san sang don khach moi (khong cho le tan kiem)
@@ -153,6 +157,8 @@ public class AdminHousekeepingController {
                 }
             } else if (check != null && check.getVerdict() == RoomPhotoCheck.Verdict.UNSURE) {
                 msg += " · AI chưa kết luận được từ ảnh, lễ tân sẽ xem ảnh";
+            } else if (check != null && check.getVerdict() == RoomPhotoCheck.Verdict.NOT_RUN) {
+                msg += " · AI đang tắt hoặc tạm lỗi, chưa chấm được ảnh";
             }
             if (ready) {
                 photoService.linkLatestLog(roomId);

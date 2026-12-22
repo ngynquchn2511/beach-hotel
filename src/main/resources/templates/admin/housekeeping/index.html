@@ -422,7 +422,7 @@
                                             <div class="aic-verdict" th:switch="${vn}">
                                                 <th:block th:case="'PASS'"><i class="bi bi-check-circle-fill"></i>Đạt chuẩn đón khách</th:block>
                                                 <th:block th:case="'ISSUES'"><i class="bi bi-x-octagon-fill"></i>Cần làm lại</th:block>
-                                                <th:block th:case="'UNSURE'"><i class="bi bi-question-circle-fill"></i>Chưa đủ cơ sở kết luận</th:block>
+                                                <th:block th:case="'UNSURE'"><i class="bi bi-question-circle-fill"></i><span th:text="${pc.isNotRoomPhoto()} ? 'Không phải ảnh phòng' : 'Chưa đủ cơ sở kết luận'"></span></th:block>
                                                 <th:block th:case="'PRIVACY'"><i class="bi bi-shield-exclamation"></i>Ảnh có thông tin riêng tư</th:block>
                                                 <th:block th:case="*"><i class="bi bi-dash-circle"></i>AI chưa chấm</th:block></div>
                                             <p class="aic-sum" th:if="${pc.summary}" th:text="${pc.summary}"></p>
@@ -543,7 +543,7 @@
                                     </form>
                                     <form th:if="${pc != null and pc.hasIssues()}" method="post"
                                           th:action="@{/admin/housekeeping/{id}/finish(id=${t.room.id}, mine=${mine}, force=true)}"
-                                          onsubmit="return confirm('AI thấy phòng còn lỗi. Vẫn báo dọn xong? Người kiểm sẽ thấy cảnh báo này.')">
+                                          onsubmit="return confirm('AI thấy phòng còn lỗi hoặc ảnh không đúng. Vẫn báo dọn xong? Người kiểm sẽ thấy cảnh báo này.')">
                                         <button type="submit" class="btn btn-sm btn-outline-warning w-100">Vẫn báo xong</button>
                                     </form>
                                     <form method="post" th:action="@{/admin/housekeeping/{id}/release(id=${t.room.id}, mine=${mine})}"

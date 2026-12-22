@@ -218,6 +218,51 @@ class DeepLearningPhotoCheckIT extends ItFixtures {
         assertThat(c.fixList()).hasSize(1);
     }
 
+    // Loi 23/12: khoa Claude bi tu choi + tat kiem phong, gui anh so do lop -> phong van thanh sach
+    @Test
+    void notARoomPhoto_languageAiOff_inspectionOff_roomNeverBecomesClean() throws Exception {
+        photoService.setGatewayForTest(null);
+        housekeepingService.setInspectionRequired(false);
+        User admin = persistUser(UserRole.ADMIN, null);
+        vision.next = new VisionReport("YOLO11n (COCO)", 60, false, List.of(det("book", 70)), List.of());
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("so-do.jpg")).with(csrf()).with(as(admin)))
+                .andExpect(flash().attribute("errorMessage", containsString("không phải ảnh phòng")));
+        assertThat(latest().isNotRoomPhoto()).isTrue();
+        assertThat(reload().isBeingCleaned()).isTrue();
+        mockMvc.perform(get("/admin/housekeeping").with(as(admin)))
+                .andExpect(content().string(containsString("Không phải ảnh phòng")))
+                .andExpect(content().string(containsString("Vẫn báo xong")));
+
+        // Bo qua anh, bam bao xong -> cho nguoi kiem, khong tu sach
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).with(csrf()).with(as(admin)));
+        assertThat(reload().getStatus()).isEqualTo(RoomStatus.NOT_READY);
+        assertThat(reload().isAwaitingInspection()).isTrue();
+    }
+
+    @Test
+    void languageAiSaysNotARoom_blocks_andForceStillNeedsInspector() throws Exception {
+        housekeepingService.setInspectionRequired(false);
+        vision.next = null;
+        fake.next = new com.hotel.service.ai.AiRoomInspection("PASS", 90, "Ảnh là sơ đồ", List.of(), List.of(), "NOT_A_ROOM", false);
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("a.jpg")).with(csrf()).with(as(housekeeper)))
+                .andExpect(flash().attribute("errorMessage", containsString("không phải ảnh phòng")));
+        assertThat(reload().isBeingCleaned()).isTrue();
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).param("force", "true").with(csrf()).with(as(housekeeper)));
+        assertThat(reload().isAwaitingInspection()).isTrue();
+        assertThat(latest().isSentAnyway()).isTrue();
+    }
+
+    @Test
+    void roomPhoto_languageAiOff_inspectionOff_waitsForInspector() throws Exception {
+        photoService.setGatewayForTest(null);
+        housekeepingService.setInspectionRequired(false);
+        vision.next = new VisionReport("YOLO11n (COCO)", 60, false, List.of(det("bed", 90)), List.of());
+        mockMvc.perform(multipart("/admin/housekeeping/{id}/finish", room.getId()).file(photo("a.jpg")).with(csrf()).with(as(housekeeper)))
+                .andExpect(flash().attribute("successMessage", containsString("chưa chấm được ảnh")));
+        assertThat(latest().getVerdict()).isEqualTo(RoomPhotoCheck.Verdict.NOT_RUN);
+        assertThat(reload().isAwaitingInspection()).isTrue();
+    }
+
     private Room reload() {
         return roomRepository.findById(room.getId()).orElseThrow();
     }
