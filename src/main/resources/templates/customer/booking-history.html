@@ -8,6 +8,11 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link th:href="@{/css/eaut-theme.css}" rel="stylesheet">
+    <style>
+        .history-links { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .15rem .75rem; }
+        .history-links a { text-decoration: none; white-space: nowrap; color: var(--blue-dark, #0b5ed7); }
+        .history-links a:hover { text-decoration: underline; }
+    </style>
 </head>
 <body class="eaut" th:style="'--page-bg: url(' + @{/page-images/lichsudatphong.jpg} + ')'">
 
@@ -28,46 +33,52 @@
     </div>
 
     <div class="bg-white rounded shadow-sm p-2 p-md-3 table-responsive" th:if="${not #lists.isEmpty(bookings)}">
-        <table class="table table-striped table-hover align-middle mb-0">
+        <table class="table table-striped table-hover align-middle mb-0 history-table">
             <thead>
             <tr>
                 <th th:text="#{history.col.id}">Mã đơn</th>
                 <th th:text="#{history.col.room}">Phòng</th>
-                <th th:text="#{history.col.in}">Ngày nhận</th>
-                <th th:text="#{history.col.out}">Ngày trả</th>
-                <th th:text="#{history.col.combo}">Combo</th>
-                <th th:text="#{history.col.total}">Tổng tiền</th>
+                <th th:text="#{history.col.stay}">Thời gian ở</th>
+                <th class="text-end" th:text="#{history.col.total}">Tổng tiền</th>
                 <th th:text="#{history.col.status}">Trạng thái</th>
                 <th th:text="#{history.col.payment}">Thanh toán</th>
-                <th></th>
+                <th class="text-end"></th>
             </tr>
             </thead>
             <tbody>
-            <tr th:each="b : ${bookings}">
-                <td class="fw-bold" style="color: var(--blue-dark)" th:text="'#' + ${b.code}"></td>
-                <td th:text="#{common.room(${b.room.roomNumber})}"></td>
-                <td th:text="${#temporals.format(b.checkInDate, 'dd/MM/yyyy')} + ' ' + ${b.checkInTime}"></td>
-                <td th:text="${#temporals.format(b.checkOutDate, 'dd/MM/yyyy')} + ' ' + ${b.checkOutTime}"></td>
-                <td th:text="${b.combo != null} ? ${b.combo.localizedName} : '-'"></td>
-                <td th:text="${#numbers.formatDecimal(b.totalAmount, 1, 'POINT', 0, 'COMMA')} + 'VND'"></td>
-                <td><span th:class="'badge ' + ${b.status.badgeClass}" th:text="#{'enum.BookingStatus.' + ${b.status}}"></span></td>
-                <td th:with="pay=${payments[b.id]}">
-                    <span th:if="${pay != null and pay.status.name() == 'PAID'}" class="badge bg-success"
-                          th:text="#{'enum.PaymentMethod.' + ${pay.paymentMethod}}"></span>
-                    <span th:unless="${pay != null and pay.status.name() == 'PAID'}" class="text-muted small" th:text="#{history.unpaid}">Chưa thanh toán</span>
+            <tr th:each="b : ${bookings}" th:with="pay=${payments[b.id]}, paid=${pay != null and pay.status.name() == 'PAID'}">
+                <td class="fw-bold text-nowrap" style="color: var(--blue-dark)" th:text="'#' + ${b.code}"></td>
+                <td>
+                    <div class="fw-semibold text-nowrap" th:text="#{common.room(${b.room.roomNumber})}"></div>
+                    <div class="small text-muted" th:if="${b.combo != null}"><i class="bi bi-gift me-1"></i><span th:text="${b.combo.localizedName}"></span></div>
                 </td>
                 <td class="text-nowrap">
-                    <a th:href="@{/customer/bookings/{id}(id=${b.id})}" class="btn btn-sm btn-outline-primary" th:text="#{common.viewDetails}">Xem chi tiết</a>
-                    <a th:if="${payments[b.id] != null and payments[b.id].status.name() == 'PAID'}" target="_blank"
-                       th:href="@{/customer/bookings/{id}/invoice(id=${b.id})}" class="btn btn-sm btn-outline-success" th:text="#{history.invoice}">Hóa đơn</a>
-                    <a th:if="${payments[b.id] != null and payments[b.id].status.name() == 'PAID'}" target="_blank"
-                       th:href="@{/customer/bookings/{id}/invoice.pdf(id=${b.id})}" class="btn btn-sm btn-outline-success"
-                       th:title="#{invoice.pdf}"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+                    <div><span th:text="${#temporals.format(b.checkInDate, 'dd/MM/yyyy')}"></span>
+                        <i class="bi bi-arrow-right mx-1 text-muted"></i><span th:text="${#temporals.format(b.checkOutDate, 'dd/MM/yyyy')}"></span></div>
+                    <div class="small text-muted" th:text="${b.checkInTime} + ' – ' + ${b.checkOutTime} + ' · ' + #{my.nights(${b.nights})}"></div>
+                </td>
+                <td class="text-end fw-semibold text-nowrap" th:text="${#numbers.formatDecimal(b.totalAmount, 1, 'POINT', 0, 'COMMA')} + ' VND'"></td>
+                <td>
+                    <span th:class="'badge ' + ${b.status.badgeClass}" th:text="#{'enum.BookingStatus.' + ${b.status}}"></span>
+                    <div th:if="${reviews[b.id] != null}" class="small text-warning mt-1" th:title="#{history.reviewed}">
+                        <i class="bi bi-star-fill"></i> <span th:text="${reviews[b.id].rating} + '/5'"></span></div>
+                </td>
+                <td>
+                    <span th:if="${paid}" class="badge bg-success" th:text="#{'enum.PaymentMethod.' + ${pay.paymentMethod}}"></span>
+                    <span th:unless="${paid}" class="text-muted small" th:text="#{history.unpaid}">Chưa thanh toán</span>
+                </td>
+                <td class="text-end history-actions">
                     <a th:if="${b.status.name() == 'CHECKED_OUT' and reviews[b.id] == null}"
-                       th:href="@{/customer/bookings/{id}(id=${b.id})} + '#danh-gia'" class="btn btn-sm btn-primary"><i class="bi bi-star me-1"></i><span th:text="#{history.review}">Đánh giá</span></a>
-                    <span th:if="${reviews[b.id] != null}" class="badge bg-warning" th:text="${reviews[b.id].rating} + ' ★'"></span>
-                    <a th:href="@{/customer/bookings/{id}/rebook(id=${b.id})}" class="btn btn-sm btn-outline-secondary"
-                       th:title="#{history.rebookTitle}"><i class="bi bi-arrow-repeat me-1"></i><span th:text="#{history.rebook}">Đặt lại</span></a>
+                       th:href="@{/customer/bookings/{id}(id=${b.id})} + '#danh-gia'" class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-star me-1"></i><span th:text="#{history.review}">Đánh giá</span></a>
+                    <a th:unless="${b.status.name() == 'CHECKED_OUT' and reviews[b.id] == null}"
+                       th:href="@{/customer/bookings/{id}(id=${b.id})}" class="btn btn-sm btn-outline-primary text-nowrap" th:text="#{common.viewDetails}">Xem chi tiết</a>
+                    <div class="history-links small mt-1">
+                        <a th:if="${b.status.name() == 'CHECKED_OUT' and reviews[b.id] == null}"
+                           th:href="@{/customer/bookings/{id}(id=${b.id})}" th:text="#{history.details}">Chi tiết</a>
+                        <a th:href="@{/customer/bookings/{id}/rebook(id=${b.id})}" th:title="#{history.rebookTitle}"><i class="bi bi-arrow-repeat"></i> <span th:text="#{history.rebook}">Đặt lại</span></a>
+                        <a th:if="${paid}" target="_blank" th:href="@{/customer/bookings/{id}/invoice(id=${b.id})}"><i class="bi bi-receipt"></i> <span th:text="#{history.invoice}">Hóa đơn</span></a>
+                        <a th:if="${paid}" target="_blank" th:href="@{/customer/bookings/{id}/invoice.pdf(id=${b.id})}" th:title="#{invoice.pdf}"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+                    </div>
                 </td>
             </tr>
             </tbody>
