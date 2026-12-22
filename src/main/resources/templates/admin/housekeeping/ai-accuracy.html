@@ -26,9 +26,11 @@
         .ac-tabs a { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--vz-line); color: var(--vz-ink); text-decoration: none;
                      font-size: .82rem; font-weight: 600; background: #fff; }
         .ac-tabs a .n { margin-left: 4px; color: var(--vz-mut); font-weight: 700; }
-        .ac-tabs a.on { background: var(--vz-ink); border-color: var(--vz-ink); color: #fff; }
+        .ac-tabs a.on, .ac-tabs a.on:hover { background: var(--vz-ink); border-color: var(--vz-ink); color: #fff !important; }
+        #ac-list { scroll-margin-top: 90px; transition: opacity .15s; }
+        #ac-list.loading { opacity: .5; pointer-events: none; }
         .ac-tabs a.on .n { color: rgba(255,255,255,.75); }
-        .ac-tabs a.warn:not(.on) { border-color: #f3c1cc; color: #b8384f; }
+        .ac-tabs a.warn:not(.on) { border-color: #f3c1cc; color: #b8384f !important; }
 
         .ac-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 14px; padding: 14px 0; border-bottom: 1px solid #eef3f7; align-items: start; }
         .ac-row:last-child { border-bottom: 0; }
@@ -156,7 +158,7 @@
             </th:block>
 
             <!-- Danh sach luot AI da cham -->
-            <div class="vz-card mt-3" th:unless="${r.total() == 0}">
+            <div class="vz-card mt-3" id="ac-list" th:unless="${r.total() == 0}">
                 <div class="vz-head"><div><h5>Các phòng AI đã chấm</h5><div class="sub">Ảnh nhân viên chụp, điểm và kết luận AI, quyết định người kiểm · bấm ảnh để xem lớn</div></div></div>
                 <nav class="ac-tabs" aria-label="Lọc kết quả">
                     <a th:each="e : ${filterUrls}" th:href="${e.value}" th:classappend="(${e.key == kq} ? 'on ' : '') + (${e.key == 'sai' or e.key == 'bo-sot'} ? 'warn' : '')"
@@ -227,11 +229,12 @@
             document.getElementById('lb-next').style.visibility = list.length > 1 ? 'visible' : 'hidden';
         }
         function step(n) { i = (i + n + list.length) % list.length; show(); }
-        document.querySelectorAll('.js-zoom').forEach(function (b) {
-            b.addEventListener('click', function () {
-                list = Array.prototype.slice.call(document.querySelectorAll('.js-zoom[data-group="' + b.dataset.group + '"]'));
-                i = list.indexOf(b); show(); lb.hidden = false;
-            });
+        // Nghe o document: danh sach duoc thay moi khi loc / sang trang
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('.js-zoom');
+            if (!b) return;
+            list = Array.prototype.slice.call(document.querySelectorAll('.js-zoom[data-group="' + b.dataset.group + '"]'));
+            i = list.indexOf(b); show(); lb.hidden = false;
         });
         document.getElementById('lb-prev').addEventListener('click', function (e) { e.stopPropagation(); step(-1); });
         document.getElementById('lb-next').addEventListener('click', function (e) { e.stopPropagation(); step(1); });
@@ -241,6 +244,35 @@
             if (e.key === 'Escape') lb.hidden = true;
             if (e.key === 'ArrowLeft') step(-1);
             if (e.key === 'ArrowRight') step(1);
+        });
+
+        // Bam nut loc / so trang / o ma tran: chi thay danh sach ngay tai cho, khong tai lai trang nen khong nhay len dau.
+        // Loi mang, het phien dang nhap -> mo link binh thuong
+        var turn = 0;
+        function loadList(url, push, reveal) {
+            var box = document.getElementById('ac-list'), my = ++turn;
+            box.classList.add('loading');
+            fetch(url, { credentials: 'same-origin' }).then(function (r) {
+                if (!r.ok) throw new Error(r.status);
+                return r.text();
+            }).then(function (html) {
+                if (my !== turn) return;
+                var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('ac-list');
+                if (!fresh) throw new Error('khong co danh sach');
+                box.replaceWith(document.adoptNode(fresh));
+                if (push) history.pushState({ acList: true }, '', url);
+                if (reveal) fresh.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }).catch(function () { if (my === turn) location.href = url; });
+        }
+        document.addEventListener('click', function (e) {
+            if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            var a = e.target.closest('.ac-tabs a, #ac-list .pagination a, .cm a.cell');
+            if (!a) return;
+            e.preventDefault();
+            loadList(a.href, true, !a.closest('.ac-tabs'));
+        });
+        window.addEventListener('popstate', function () {
+            if (document.getElementById('ac-list')) loadList(location.href, false, false);
         });
 
         // Bieu do xu huong: cot chong (khop / bo sot / bao nham) + duong do chinh xac

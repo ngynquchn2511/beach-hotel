@@ -37,6 +37,12 @@
 
 ## 3. Đã làm (theo thứ tự gần nhất trước)
 
+### 23/12/2026 - Trang AI chấm phòng: lọc tại chỗ, nút đang chọn mất chữ; ghi rõ % của YOLO
+
+- `body.eaut a:not(.btn)` trong `eaut-theme.css` đè màu chữ của tab đang chọn → thêm `!important` ở trang AI chấm phòng, So sánh lãi lỗ, dải ngày Đặt cọc. Tab mới viết bằng thẻ `a` phải nhớ điều này.
+- Bấm bộ lọc / số trang / ô ma trận chỉ thay `#ac-list` bằng fetch, không tải lại trang.
+- % của YOLO là độ chắc chắn nhận đúng đồ vật, không phải điểm sạch: thẻ kiểm định ghi rõ «chắc 88%» + chú thích. YOLO **không** phân biệt giường gọn / bừa, việc đó do Claude chấm.
+
 ### 23/12/2026 - Sửa lỗi: ảnh không phải ảnh phòng vẫn báo «phòng sạch»
 
 - Nguyên nhân: khóa Claude bị từ chối (401) → lượt chấm `NOT_RUN`, mà chế độ kiểm phòng đang tắt → `finish` cho phòng sạch ngay. `UNSURE` / `NOT_A_ROOM` cũng lọt như vậy.

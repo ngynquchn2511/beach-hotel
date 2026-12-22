@@ -426,7 +426,7 @@
                                                 <th:block th:case="'PRIVACY'"><i class="bi bi-shield-exclamation"></i>Ảnh có thông tin riêng tư</th:block>
                                                 <th:block th:case="*"><i class="bi bi-dash-circle"></i>AI chưa chấm</th:block></div>
                                             <p class="aic-sum" th:if="${pc.summary}" th:text="${pc.summary}"></p>
-                                            <p class="aic-sum text-muted" th:if="${vn == 'NOT_RUN'}">AI đang tắt hoặc tạm lỗi - người kiểm xem ảnh trực tiếp.</p>
+                                            <p class="aic-sum text-muted" th:if="${vn == 'NOT_RUN'}">AI đang tắt hoặc tạm lỗi (có thể mất mạng) - độ sạch, gọn của phòng CHƯA được chấm, người kiểm phải xem ảnh trực tiếp.</p>
                                             <div class="aic-tally" th:if="${nAll > 0}">
                                                 <div class="aic-bar" th:title="|${nOk} đạt · ${nIs} lỗi · ${nNv} không thấy trong ảnh|">
                                                     <i class="ok" th:if="${nOk > 0}" th:style="'width:' + ${nOk * 100 / nAll} + '%'"></i>
@@ -460,17 +460,20 @@
                                     </div>
                                     <!-- Deep learning: vat the YOLO nhan dien duoc + so do luat diem moc (bam chip de xem khung tren anh) -->
                                     <th:block th:with="vr=${pc.visionReport()}"><div class="aic-sec aic-dl" th:if="${vr != null}">
-                                        <h6><i class="bi bi-cpu me-1"></i>Deep learning <span class="fw-normal text-lowercase"
+                                        <h6><i class="bi bi-cpu me-1"></i>Deep learning - nhận diện đồ vật <span class="fw-normal text-lowercase"
                                             th:text="'· ' + ${vr.models()} + ' · ' + ${vr.millis()} + ' ms'"></span></h6>
                                         <div class="dl-chips">
                                             <th:block th:each="d, st : ${vr.detections()}">
                                                 <button type="button" class="dl-chip js-dl" th:if="${st.index < 14 and d.label() != 'person' and d.photo() <= #lists.size(pc.photoList())}"
                                                         th:classappend="${T(com.hotel.service.vision.VisionReport).LEFTOVER.contains(d.label())} ? 'left'"
-                                                        th:attr="data-src=@{${pc.photoList()[d.photo() - 1]}},data-box=${d.box()},data-cap=|${d.vi()} · ${d.conf()}% · ảnh ${d.photo()}|"
-                                                        th:text="|${d.vi()} ${d.conf()}%|"></button>
+                                                        th:attr="data-src=@{${pc.photoList()[d.photo() - 1]}},data-box=${d.box()},data-cap=|${d.vi()} · nhận diện chắc ${d.conf()}% · ảnh ${d.photo()}|"
+                                                        th:title="|Mô hình chắc ${d.conf()}% đây là: ${d.vi()}. Không phải điểm sạch đẹp|"
+                                                        th:text="|${d.vi()} · chắc ${d.conf()}%|"></button>
                                             </th:block>
                                             <span class="small text-muted" th:if="${#lists.isEmpty(vr.detections())}">Không nhận diện được đồ vật nào</span>
                                         </div>
+                                        <div class="small text-muted mt-1" th:unless="${#lists.isEmpty(vr.detections())}"><i class="bi bi-info-circle"></i>
+                                            % là độ chắc chắn nhận đúng đồ vật, <b>không phải điểm sạch đẹp</b>. Mô hình này không chấm giường gọn hay bừa.</div>
                                         <div class="dl-warn" th:if="${!vr.saw('bed') or !vr.sawBathroom()}">
                                             <i class="bi bi-eye-slash"></i>
                                             <span th:text="'Mô hình chưa thấy ' + (${!vr.saw('bed') and !vr.sawBathroom()} ? 'giường và phòng tắm' : (${!vr.saw('bed')} ? 'giường' : 'bồn cầu / bồn rửa')) + ' trong ảnh'"></span></div>

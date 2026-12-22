@@ -183,7 +183,8 @@ class DeepLearningPhotoCheckIT extends ItFixtures {
         mockMvc.perform(get("/admin/housekeeping").param("mine", "false").with(as(staff)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Deep learning")))
-                .andExpect(content().string(containsString("Giường 90%")))
+                .andExpect(content().string(containsString("Giường · chắc 90%")))
+                .andExpect(content().string(containsString("không phải điểm sạch đẹp")))
                 .andExpect(content().string(containsString("Có thể còn đồ của khách cũ: Cốc")))
                 .andExpect(content().string(containsString("5,2° / ≤ 3°")));
     }

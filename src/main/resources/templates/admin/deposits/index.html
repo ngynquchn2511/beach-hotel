@@ -11,7 +11,7 @@
         .day-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; }
         .day-strip a { display: block; text-align: center; padding: 6px 2px; border-radius: 8px; background: #f4f7fa; color: inherit;
                        text-decoration: none; font-size: .75rem; line-height: 1.25; }
-        .day-strip a.active { background: #2a78d6; color: #fff; }
+        .day-strip a.active, .day-strip a.active:hover { background: #2a78d6; color: #fff !important; }
         .day-strip a .n { font-weight: 800; font-size: .95rem; }
         .day-strip a.zero .n { opacity: .4; }
         .dp-chart-on .day-strip { display: none; }
